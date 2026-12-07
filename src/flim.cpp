@@ -279,6 +279,92 @@ static bool png_memory_sink(void *ctx, const void *data, size_t n) {
     return true;
 }
 
+// Dark theme for the side-menu and top-bar icon sheets (same method as tools/dark_sprites.py, used for the PC
+// server's files). The neutral grey/white pixels get their lightness inverted into a dark-theme range, so a white
+// sticker outline or white line becomes a soft dark grey and a grey glyph becomes light grey. Accent pixels that
+// blend into those white details (their anti-aliased edges) lose the white part too, so no light fringe is left.
+// A light area not joined to any white detail (the glow of the "light" icon) is kept.
+static void dark_grey(int lum, uint8_t *o) {
+    int v = 46 + (255 - lum) * (226 - 46) / 255;
+    o[0] = (uint8_t) (v > 4 ? v - 4 : 0); o[1] = (uint8_t) v; o[2] = (uint8_t) (v + 6 > 255 ? 255 : v + 6);
+}
+
+static void dark_icon_sheet(uint8_t *raw, size_t rowBytes, uint32_t w, uint32_t h, uint32_t firstRow) {
+    if (firstRow >= h) return;
+    size_t n = (size_t) w * h;
+    uint8_t *flag = (uint8_t *) calloc(n, 1);         // bit 1: neutral, bit 2: part of a white detail
+    uint32_t *stack = (uint32_t *) malloc(n * sizeof(uint32_t));
+    uint8_t *src = (uint8_t *) malloc(rowBytes * h);
+    if (!flag || !stack || !src) { free(flag); free(stack); free(src); return; }
+    memcpy(src, raw, rowBytes * h);
+#define PX(buf, x, y) ((buf) + (size_t) (y) * rowBytes + 1 + (size_t) (x) * 4)
+    uint32_t hist[3][256];
+    memset(hist, 0, sizeof(hist));
+    uint32_t nAcc = 0, sp = 0;
+    for (uint32_t y = firstRow; y < h; y++)
+        for (uint32_t x = 0; x < w; x++) {
+            const uint8_t *q = PX(src, x, y);
+            if (!q[3]) continue;
+            int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
+            int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
+            if (hi - lo <= 40) {
+                flag[(size_t) y * w + x] = 3;
+                stack[sp++] = y * w + x;
+                dark_grey((q[0] * 30 + q[1] * 59 + q[2] * 11) / 100, PX(raw, x, y));
+            } else if (q[3] == 255 && hi - lo > 100) {
+                hist[0][q[0]]++; hist[1][q[1]]++; hist[2][q[2]]++; nAcc++;
+            }
+        }
+    if (nAcc) {
+        int acc[3];
+        for (int k = 0; k < 3; k++) {
+            uint32_t c = 0; int v = 0;
+            while (v < 255 && c + hist[k][v] <= nAcc / 2) c += hist[k][v++];
+            acc[k] = v;
+        }
+        uint8_t dark[3];
+        dark_grey(255, dark);
+        double span = 0;
+        for (int k = 0; k < 3; k++) span += (double) (255 - acc[k]) * (255 - acc[k]);
+        if (span < 1) span = 1;
+        auto whiteness = [&](const uint8_t *q) {
+            double t = 0;
+            for (int k = 0; k < 3; k++) t += (double) (q[k] - acc[k]) * (255 - acc[k]);
+            t /= span;
+            return t < 0 ? 0.0 : (t > 1 ? 1.0 : t);
+        };
+        while (sp) {
+            uint32_t m = stack[--sp], y = m / w, x = m % w;
+            for (uint32_t yy = (y > firstRow ? y - 1 : y); yy <= y + 1 && yy < h; yy++)
+                for (uint32_t xx = (x ? x - 1 : 0); xx <= x + 1 && xx < w; xx++) {
+                    size_t j = (size_t) yy * w + xx;
+                    const uint8_t *q = PX(src, xx, yy);
+                    if (!(flag[j] & 2) && q[3] && whiteness(q) > 0.2) { flag[j] |= 2; stack[sp++] = (uint32_t) j; }
+                }
+        }
+        for (uint32_t y = firstRow; y < h; y++)
+            for (uint32_t x = 0; x < w; x++) {
+                size_t j = (size_t) y * w + x;
+                const uint8_t *q = PX(src, x, y);
+                if (!q[3] || (flag[j] & 1)) continue;
+                bool near = (flag[j] & 2) != 0;
+                for (uint32_t yy = (y >= firstRow + 2 ? y - 2 : firstRow); !near && yy <= y + 2 && yy < h; yy++)
+                    for (uint32_t xx = (x >= 2 ? x - 2 : 0); !near && xx <= x + 2 && xx < w; xx++)
+                        near = (flag[(size_t) yy * w + xx] & 2) != 0;
+                if (!near) continue;
+                double t = whiteness(q);
+                if (t <= 0) continue;
+                uint8_t *o = PX(raw, x, y);
+                for (int k = 0; k < 3; k++) {
+                    int v = (int) (q[k] - t * (255 - dark[k]) + 0.5);
+                    o[k] = (uint8_t) (v < 0 ? 0 : (v > 255 ? 255 : v));
+                }
+            }
+    }
+#undef PX
+    free(flag); free(stack); free(src);
+}
+
 static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, bool dark, int kind,
                              uint8_t *out, size_t outCap, size_t *outLen) {
     static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
@@ -382,7 +468,7 @@ static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, 
             if (kind < 4 && sat >= 0.16 && hue >= 5 && hue <= 65)
                 hsv_to_rgb(hueDegrees, sat, val, row[i], row[i + 1], row[i + 2]);
 
-            if (!dark) continue;
+            if (!dark || kind == 1 || kind == 2) continue; // menu and top bar: dark_icon_sheet below
             if (kind == 4 || kind == 5 || kind == 6) {
                 int r = row[i], g = row[i + 1], b = row[i + 2];
                 int hi = r > g ? r : g; if (b > hi) hi = b;
@@ -428,6 +514,7 @@ static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, 
             }
         }
     }
+    if (dark && (kind == 1 || kind == 2)) dark_icon_sheet(raw, rowBytes, w, h, kind == 1 ? 386 : 0);
     uLongf deflatedCap = compressBound((uLong) rawLen);
     uint8_t *deflated = (uint8_t *) malloc(deflatedCap);
     if (!deflated) { free(raw); return false; }
