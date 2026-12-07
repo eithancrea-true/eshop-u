@@ -6,6 +6,7 @@ obj/
 *.elf
 *.map
 *.wps
+*.wps.sig
 *.strip.elf
 
 # Private keys and certificates: never publish
@@ -66,3 +67,6 @@ docs/GLOBAL_ADMIN.md
 
 # Global reviews server (owner only)
 reviews/
+
+# Update signing key (private): never publish. Losing it means users must reinstall by hand.
+keys/

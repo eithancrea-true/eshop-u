@@ -149,11 +149,11 @@
       '.pg-prev{background-position:0 -122px!important;}.pg-next{background-position:0 -184px!important;}' +
       '.pg-prev:focus,.pg-prev.pressed{background-position:0 -246px!important;}.pg-next:focus,.pg-next.pressed{background-position:0 -308px!important;}' :
       '#side .hint,#side-balance .side-ico,#side-search .side-ico,#side-back .side-ico.ico-back,#side-back .side-ico.ico-close,.vw-close{' +
-      'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=136)!important;}' +
+      'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=161)!important;}' +
       (DARK_MODE ? 'body.dark-mode #side-back .side-ico.ico-back,body.dark-mode #side-back:focus .side-ico.ico-back,' +
         'body.dark-mode #side-back.pressed .side-ico.ico-back,body.dark-mode #side-back:active .side-ico.ico-back{' +
-        'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=136)!important;}' : '') +
-      '#topbar .top-ico{background-image:url(/ninja/img/geisha/' + topSet + '.png?v=134)!important;}' +
+        'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=161)!important;}' : '') +
+      '#topbar .top-ico{background-image:url(/ninja/img/geisha/' + topSet + '.png?v=161)!important;}' +
       '.pg-arrow{background-image:url(/ninja/img/geisha/' + pageSet + '.png?v=134)!important;}';
     var css = '#top-search,.top-search{border-color:' + c.main + '!important;}' + pcIcons +
       (DARK_MODE ? 'body.dark-mode #side .hint{background-image:url(/ninja/img/geisha/menu' + sprite + '.png?v=136)!important;}' : '') +
@@ -489,37 +489,65 @@
       download: { pkg: n, binary: p.binary || '', md5: p.md5 || '', ver: p.version || '', size: (p.filesize || 0) * 1024 }
     };
   }
-  // Infer square vs. rectangular Homebrew App Store icons from the actual image size.
-  // Keep only a few requests active at once so large catalogs do not flood the console.
+  // Square vs. rectangular Homebrew App Store icons, measured from the image itself.
+  // Results are remembered per icon URL (ICON_SHAPES), so later visits show the right shape at once;
+  // a new measurement updates the elements already on screen without redrawing the page.
+  var ICON_SHAPES = load('iconShapes', {});
+  var iconShapesDirty = false;
+  function knownIconShape(it) {
+    var v = ICON_SHAPES[it.icon];
+    if (v === 's' || v === 'r') it.icon_shape = v === 's' ? 'square' : 'rectangular';
+  }
+  function applyIconShape(it) {
+    // A static copy: the live list from getElementsByClassName is safe here, but copy for older WebKit.
+    var live = document.getElementsByClassName('ish-' + it.id), els = [], i;
+    for (i = 0; i < live.length; i++) els.push(live[i]);
+    for (i = 0; i < els.length; i++) (it.icon_shape === 'square' ? addClass : delClass)(els[i], 'icon-square');
+  }
+  function isSquareImage(w, h) {
+    // Allow a little slack: some square icons are 256x240 or have a 1-2 px border.
+    return w > 0 && h > 0 && Math.max(w, h) / Math.min(w, h) <= 1.15;
+  }
   function detectHbasIconShapes() {
-    // Probe only the first visible shelf after initial paint. Older Wii U WebKit
-    // can stall when hundreds of image dimensions are requested at startup.
-    var queue = HB.slice(0, 16), next = 0, active = 0, changed = false, total = queue.length;
-    function finish() {
-      if (next >= total && active === 0 && changed && parseHash().view === 'home') route();
+    // Only icons not measured before; the ones on screen first. Two at a time, with a short
+    // pause between images, so the Wii U browser never gets hundreds of requests at once.
+    var onScreen = {}, first = [], rest = [], i;
+    var links = document.getElementsByTagName('a');
+    for (i = 0; i < links.length; i++) { var a = links[i].getAttribute('data-arg'); if (a) onScreen[a] = 1; }
+    for (i = 0; i < HB.length; i++) {
+      if (ICON_SHAPES[HB[i].icon]) continue;
+      (onScreen[HB[i].id] ? first : rest).push(HB[i]);
+    }
+    var queue = first.concat(rest), next = 0, active = 0;
+    function save1() {
+      if (!iconShapesDirty) return;
+      iconShapesDirty = false;
+      save('iconShapes', ICON_SHAPES);
     }
     function pump() {
-      while (active < 2 && next < total) {
+      while (active < 2 && next < queue.length) {
         (function (it) {
-          var im = new Image();
+          var im = new Image(), done = false;
           active++;
-          function setShape(square) {
+          function setShape(square, known) {
+            if (done) return;
+            done = true;
             var shape = square ? 'square' : 'rectangular';
-            if (it.icon_shape !== shape) { it.icon_shape = shape; changed = true; }
+            if (known) { ICON_SHAPES[it.icon] = square ? 's' : 'r'; iconShapesDirty = true; }
+            if (it.icon_shape !== shape) { it.icon_shape = shape; applyIconShape(it); }
             active--;
-            pump();
+            if (next >= queue.length && active === 0) save1();
+            else setTimeout(pump, 40);
           }
-          im.onload = function () {
-            var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
-            setShape(w > 0 && h > 0 && Math.max(w, h) / Math.min(w, h) <= 1.1);
-          };
-          im.onerror = function () { setShape(false); };
+          im.onload = function () { setShape(isSquareImage(im.naturalWidth || im.width, im.naturalHeight || im.height), true); };
+          im.onerror = function () { setShape(false, false); }; // not remembered: retried next time
+          setTimeout(function () { setShape(it.icon_shape === 'square', false); }, 15000);
           im.src = it.icon;
         }(queue[next++]));
       }
-      finish();
     }
-    setTimeout(pump, 900);
+    setInterval(save1, 5000);
+    if (queue.length) setTimeout(pump, 900);
   }
   function loadHbas(done) {
     var x = new XMLHttpRequest();
@@ -532,6 +560,7 @@
       for (var i = 0; i < pk.length; i++) {
         if (!pk[i].name || !/^[A-Za-z0-9_.+-]{1,64}$/.test(pk[i].name)) continue;
         var it = hbItem(pk[i]);
+        knownIconShape(it);
         HB.push(it);
         byId[it.id] = it;
         data.items.push(it);
@@ -568,7 +597,8 @@
     if (src) return pic(src);
     return genArt(it, kind === 'tile' ? 'icon' : kind);
   }
-  function iconShapeClass(it) { return it && it.icon_shape === 'square' ? ' icon-square' : ''; }
+  // 'ish-<id>' lets a later measurement find this item's elements (applyIconShape).
+  function iconShapeClass(it) { return it ? ' ish-' + it.id + (it.icon_shape === 'square' ? ' icon-square' : '') : ''; }
   // Image proportions are stored with each app: Homebrew App Store icons are wide, custom stores can use square icons.
   function pic(src) {
     var mat = DARK_MODE ? '#252c38' : '#ffffff';
@@ -924,7 +954,8 @@
       archiveFilterTile('nintendo', T('archive_nintendo')) + archiveFilterTile('switch', T('archive_switch')) + archiveFilterTile('reviews', T('archive_reviews')) +
       '</div><div class="section-title">' + esc(T('archive_genres')) + '</div><div class="pgrid archive-genres">';
     for (var i = 0; i < ARCHIVE_DATA.genres.length; i++) h += archiveGenreTile(ARCHIVE_DATA.genres[i]);
-    h += '</div><div class="archive-total">' + esc(T('archive_video_count', ARCHIVE_DATA.videos.length)) + '</div></div>';
+    h += '</div><div class="archive-total">' + esc(T('archive_video_count', ARCHIVE_DATA.videos.length)) + '</div></div>' +
+      '<div class="note archive-notice">' + esc(T('archive_notice')) + '</div>';
     return h;
   };
   views['archive-filter'] = function (arg) {
@@ -1221,7 +1252,7 @@
     }
     return 0;
   }
-  function checkPluginUpdate(force) {
+  function checkPluginUpdate(force, done) {
     if (PLUGIN_UPDATE.state === 'checking' || (!force && PLUGIN_UPDATE.checkedAt && new Date().getTime() - PLUGIN_UPDATE.checkedAt < 900000)) return;
     PLUGIN_UPDATE.state = 'checking';
     var x = new XMLHttpRequest();
@@ -1231,7 +1262,7 @@
       if (x.status === 200) {
         try {
           var j = JSON.parse(x.responseText);
-          if (j && j.ok && j.version && j.url && /^[0-9a-f]{64}$/i.test(j.sha256 || '') && +j.size > 0) {
+          if (j && j.ok && j.version && j.url && /^[0-9a-f]{64}$/i.test(j.sha256 || '') && /^[0-9a-f]{16,150}$/i.test(j.sig || '') && +j.size > 0) {
             PLUGIN_UPDATE.info = j;
             PLUGIN_UPDATE.state = PLUGIN_UPDATE.state === 'downloaded' ? 'downloaded' :
               (versionCompare(j.version, PLUG && PLUG.v) > 0 ? 'available' : 'current');
@@ -1239,6 +1270,7 @@
         } catch (e) { PLUGIN_UPDATE.state = 'error'; }
       } else PLUGIN_UPDATE.state = 'error';
       refreshIf(['settings']);
+      if (done) done();
     };
     try { x.open('GET', '/__eshopu__/plugin-update/?t=' + new Date().getTime(), true); x.send(null); }
     catch (e) { PLUGIN_UPDATE.checkedAt = new Date().getTime(); PLUGIN_UPDATE.state = 'error'; refreshIf(['settings']); }
@@ -1259,6 +1291,22 @@
     if (!PLUG) h += '<div class="note">' + esc(T('plugin_update_need')) + '</div>';
     return h;
   }
+  // Every time the store opens: offer a newer plugin, unless that version is already downloaded
+  // and only waits for a restart.
+  function offerPluginUpdate() {
+    if (!PLUG) return;
+    checkPluginUpdate(true, function () {
+      var info = PLUGIN_UPDATE.info;
+      if (PLUGIN_UPDATE.state !== 'available' || !info) return;
+      if (load('pluginStaged', '') === info.version) { PLUGIN_UPDATE.state = 'downloaded'; refreshIf(['settings']); return; }
+      var tryShow = function (n) {
+        if (dialogOpen || CUR) { if (n < 20) setTimeout(function () { tryShow(n + 1); }, 1500); return; }
+        dialog('<b>' + esc(T('plugin_update_title')) + '</b><br>' + esc(T('plugin_update_available', info.version, PLUG.v || '?')),
+          [{ label: T('plugin_update_later') }, { label: T('plugin_update_download'), primary: true, fn: function () { setTimeout(startPluginUpdate, 50); } }]);
+      };
+      setTimeout(function () { tryShow(0); }, 1200);
+    });
+  }
   function startPluginUpdate() {
     var info = PLUGIN_UPDATE.info;
     if (!PLUG || PLUGIN_UPDATE.state !== 'available' || !info) {
@@ -1267,8 +1315,8 @@
     // Older installed plugins know how to replace a .wps in Aroma's folder but do not know the
     // staged-update destination. Use the safe staging path only once that support exists.
     var staged = versionCompare(PLUG.v, '1.4.2') >= 0;
-    var it = { id: PLUGIN_UPDATE_ID, name: 'eShop-U', icon: 'img/eshop-u-logo.svg', kind: 'plugin',
-      download: { url: info.url, dest: staged ? 'plugin-update' : 'plugins', file: 'eshop-u.wps', sha256: info.sha256, size: info.size, ver: info.version } };
+    var it = { id: PLUGIN_UPDATE_ID, name: 'eShop-U', icon: 'img/eshop-u-icon.svg', icon_shape: 'square', kind: 'plugin',
+      download: { url: info.url, dest: staged ? 'plugin-update' : 'plugins', file: 'eshop-u.wps', sha256: info.sha256, sig: info.sig, size: info.size, ver: info.version } };
     byId[PLUGIN_UPDATE_ID] = it;
     startDownload(PLUGIN_UPDATE_ID);
   }
@@ -1634,7 +1682,7 @@
     } else {
       var url = /^http:\/\//.test(d.url) || LOCAL === '/__plugin__' ? d.url : 'http://' + location.host + d.url;
       q = '/dl?url=' + encodeURIComponent(url) + '&dest=' + encodeURIComponent(d.dest) + '&file=' + encodeURIComponent(d.file) +
-        '&sha=' + encodeURIComponent(d.sha256 || '') + '&size=' + (d.size || 0);
+        '&sha=' + encodeURIComponent(d.sha256 || '') + '&size=' + (d.size || 0) + (d.sig ? '&sig=' + encodeURIComponent(d.sig) : '');
     }
     api(q, function (j) {
       if (j && j.ok) { CUR = { id: it.id, state: 'connect', got: 0, total: 0, cancelRequested: false }; monitor(); }
@@ -1799,7 +1847,10 @@
         if (!it.hb) { SVER[it.id] = it.download.ver || ''; save('sver', SVER); }
         sound('ok');
       } else if (!cancelled) sound('error');
-      if (isPluginUpdate) PLUGIN_UPDATE.state = ok ? 'downloaded' : 'available';
+      if (isPluginUpdate) {
+        PLUGIN_UPDATE.state = ok ? 'downloaded' : 'available';
+        if (ok) save('pluginStaged', it.download.ver || '');
+      }
       var v = parseHash().view;
       if (v === 'queue' && !dialogOpen) route(); // show the finished state and the history
       if (v === 'queue' && !QUEUE.length && !cancelled) {
@@ -3581,6 +3632,7 @@
         }
         if (PLUG) newsSeen();
         if (PLUG) loadRates();
+        if (PLUG) offerPluginUpdate();
         if (PLUG || tries === 1) report('plugin:' + (PLUG ? JSON.stringify(PLUG) : 'none') + ':try' + tries);
         if (tries === 1 || PLUG) loadMii();
         if (PLUG || tries >= 3) hello();

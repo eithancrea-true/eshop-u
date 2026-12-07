@@ -230,16 +230,11 @@ def main():
         except (OSError, ValueError) as e:
             print("  fallo  %s (%s)" % (name, e))
             bad += 1
-    try:
-        with open(os.path.join(OUT, "menu.png"), "rb") as f:
-            menu = f.read()
-        for suffix, hue in (("", 30), ("-blue", 210), ("-green", 140), ("-pretendo", 270), ("-protarium", 350)):
-            name = "menu%s-dark.png" % suffix
-            with open(os.path.join(OUT, name), "wb") as f:
-                f.write(dark_menu_sprite(menu, hue))
-            print("  ok     %s" % name)
+    try:  # dark side-menu and top-bar sprites, from the light ones (tools/dark_sprites.py)
+        import dark_sprites
+        dark_sprites.main()
     except (OSError, ValueError) as e:
-        print("  fallo  menu oscuro (%s)" % e)
+        print("  fallo  sprites oscuros (%s)" % e)
         bad += 1
     print("Listo." if not bad else "%d imagenes fallaron; vuelve a intentarlo." % bad)
     return 1 if bad else 0

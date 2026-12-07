@@ -97,7 +97,7 @@ def load_plugin_update():
     """Download and cache the latest stable Aroma plugin release from the fixed GitHub repo."""
     with plugin_update_lock:
         old = read_json(PLUGIN_UPDATE_META, {})
-        if (old.get("version") and old.get("size") and old.get("sha256") and
+        if (old.get("version") and old.get("size") and old.get("sha256") and old.get("sig") and
                 time.time() - old.get("checked", 0) < PLUGIN_UPDATE_TTL and os.path.isfile(PLUGIN_UPDATE_FILE)):
             return old
 
@@ -133,12 +133,22 @@ def load_plugin_update():
         if published_digest.startswith("sha256:") and published_digest[7:].lower() != digest:
             raise ValueError("release asset digest mismatch")
 
+        # The plugin installs an update only with the maintainer's signature (eshop-u.wps.sig on the release).
+        sig_asset = next((a for a in assets if str(a.get("name", "")).lower() == "eshop-u.wps.sig"), None)
+        if not sig_asset or not sig_asset.get("browser_download_url"):
+            raise ValueError("release has no eshop-u.wps.sig (updates must be signed)")
+        req = urllib.request.Request(str(sig_asset["browser_download_url"]), headers={"User-Agent": "eShop-U-updater"})
+        with urllib.request.urlopen(req, timeout=30) as response:
+            sig = response.read(400).decode("ascii", "replace").strip().lower()
+        if not re.match(r"^[0-9a-f]{16,150}$", sig) or len(sig) % 2:
+            raise ValueError("release signature is malformed")
+
         os.makedirs(PLUGIN_UPDATE_DIR, exist_ok=True)
         tmp = PLUGIN_UPDATE_FILE + ".part"
         with open(tmp, "wb") as f:
             f.write(binary)
         os.replace(tmp, PLUGIN_UPDATE_FILE)
-        info = {"checked": time.time(), "version": version, "size": len(binary), "sha256": digest}
+        info = {"checked": time.time(), "version": version, "size": len(binary), "sha256": digest, "sig": sig}
         write_text(PLUGIN_UPDATE_META, json.dumps(info))
         say("[plugin update] cached GitHub release %s (%d bytes)" % (version, len(binary)))
         return info
@@ -474,7 +484,7 @@ class ShopHandler(SimpleHTTPRequestHandler):
             self.send_json({"ok": 0, "err": "unavailable"}, 503)
             return
         self.send_json({"ok": 1, "version": info["version"], "size": info["size"],
-                        "sha256": info["sha256"], "url": "/__eshopu__/plugin-update/file"})
+                        "sha256": info["sha256"], "sig": info["sig"], "url": "/__eshopu__/plugin-update/file"})
 
     def serve_plugin_update(self):
         try:

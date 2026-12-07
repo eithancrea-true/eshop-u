@@ -22,6 +22,9 @@
  */
 
 #include "config.h"
+#include "update_key.h"
+#include <mbedtls/pk.h>
+#include <mbedtls/sha256.h>
 #include "i18n.h"
 #include "local_server.h"
 #include "news_watch.h"
@@ -39,6 +42,7 @@
 #include <coreinit/cache.h>
 #include <coreinit/debug.h>
 #include <coreinit/filesystem.h>
+#include <coreinit/filesystem_fsa.h>
 #include <coreinit/memorymap.h>
 #include <coreinit/mutex.h>
 #include <coreinit/thread.h>
@@ -112,6 +116,7 @@ static volatile bool g_scanning         = false;
 static volatile int g_ini_inproc        = 0;   // 1 = ini read inside the eShop, -1 = SD not reachable there
 static volatile uint32_t g_bgm_seen     = 0;   // main BGM opens seen
 static volatile uint32_t g_bgm_redirect = 0;   // ... and redirected
+static volatile uint32_t g_bgm_seen_fsa = 0;   // main BGM opens through FSA (not redirectable yet)
 static char g_bgm_path[160];                    // last path redirected to (for the log)
 
 // Music decided when the eShop opens.
@@ -581,17 +586,19 @@ static volatile int g_traceLen = 0, g_traceN = 0;
 static OSTime g_traceLast = 0;
 static volatile uint32_t g_traceSerial = 0;
 
+static volatile uint32_t g_traceInst = 0xFFFFFFFF;
 static void trace_open(const char *path, char kind) {
     if (!path || strstr(path, "wiiu/eshop-u")) return;
     OSTime now = OSGetTime();
-    if (g_traceLast == 0 || OSTicksToMilliseconds(now - g_traceLast) > 8000) { // a new burst of opens
-        g_traceLen = 0;
-        g_traceN   = 0;
-        g_trace[0] = 0;
+    if (g_traceInst != g_es_instance) { // a new eShop instance: keep its first opens (startup, music)
+        g_traceInst = g_es_instance;
+        g_traceLen  = 0;
+        g_traceN    = 0;
+        g_trace[0]  = 0;
     }
     g_traceLast = now;
     g_traceN = g_traceN + 1;
-    if (g_traceN > 64) return;
+    if (g_traceN > 64 && !strstr(path, ".bfstm")) return; // music streams are always recorded
     OSCalendarTime ct;
     OSTicksToCalendarTime(now, &ct);
     int len = g_traceLen;
@@ -639,6 +646,7 @@ static void after_open(const char *path) {
             g_write_fail   = 0;
             g_bgm_seen     = 0;
             g_bgm_redirect = 0;
+            g_bgm_seen_fsa = 0;
             int px = local_server_open_proxy(g_cfg.proxy);
             if (px == 80) set_target("127.0.0.1");
             else if (px > 0) {
@@ -691,7 +699,26 @@ DECL_FUNCTION(FSStatus, FSOpenFileEx_eShop, FSClient *client, FSCmdBlock *block,
                                    preallocSize, handle, errorMask);
 }
 
+DECL_FUNCTION(FSStatus, FSOpenFileExAsync_eShop, FSClient *client, FSCmdBlock *block, const char *path, const char *mode,
+              FSMode createMode, FSOpenFileFlags openFlag, uint32_t preallocSize, FSFileHandle *handle, FSErrorFlag errorMask,
+              FSAsyncData *asyncData) {
+    char buf[256];
+    trace_open(path, 'Y');
+    return real_FSOpenFileExAsync_eShop(client, block, bgm_redirect(client, path, buf, sizeof(buf)), mode, createMode, openFlag,
+                                        preallocSize, handle, errorMask, asyncData);
+}
+
+// FSA (the newer file API): traced and counted, so the log shows if the music goes this way.
+DECL_FUNCTION(FSError, FSAOpenFileEx_eShop, FSAClientHandle client, const char *path, const char *mode, FSMode createMode,
+              FSOpenFileFlags openFlag, uint32_t preallocSize, FSAFileHandle *outFileHandle) {
+    trace_open(path, 'F');
+    if (path && g_cfg.enabled && strstr(path, BGM_MAIN_FILE)) g_bgm_seen_fsa = g_bgm_seen_fsa + 1;
+    return real_FSAOpenFileEx_eShop(client, path, mode, createMode, openFlag, preallocSize, outFileHandle);
+}
+
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFile_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFile, WUPS_FP_TARGET_PROCESS_ESHOP);
+WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFileExAsync_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFileExAsync, WUPS_FP_TARGET_PROCESS_ESHOP);
+WUPS_MUST_REPLACE_FOR_PROCESS(FSAOpenFileEx_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSAOpenFileEx, WUPS_FP_TARGET_PROCESS_ESHOP);
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFileAsync_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFileAsync, WUPS_FP_TARGET_PROCESS_ESHOP);
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFileEx_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFileEx, WUPS_FP_TARGET_PROCESS_ESHOP);
 
@@ -737,8 +764,9 @@ static void flush_eshop_results() {
              g_hit_url_p, g_hit_url_n, g_hit_allow_p, g_hit_allow_n, g_write_fail, g_scan_ms);
     log_line("  config read in menu: %s | local server=%d (port %d)", g_ini_inproc == 1 ? "yes" : "no", g_srv_state,
              local_server_port());
-    log_line("  Music: bgm=%s season=%s, main stream opened %u times, redirected %u%s%s", g_cfg.bgm, season_now(),
-             g_bgm_seen, g_bgm_redirect, g_bgm_redirect ? " -> " : "", g_bgm_redirect ? g_bgm_path : "");
+    log_line("  Music: bgm=%s season=%s SD file=%s, main stream opened %u times (+%u via FSA), redirected %u%s%s", g_cfg.bgm,
+             season_now(), g_bgm_sdrel[0] ? g_bgm_sdrel : "-", g_bgm_seen, g_bgm_seen_fsa, g_bgm_redirect,
+             g_bgm_redirect ? " -> " : "", g_bgm_redirect ? g_bgm_path : "");
     if (g_hit_url_p == 0 && g_hit_url_n == 0) {
         log_line("  -> eShop URL not found. Is Inkay enabled? (or set override_nintendo=1)");
     } else if (g_hit_allow_p == 0 && g_hit_allow_n == 0) {
@@ -902,12 +930,58 @@ static void save_eshop_files() {
 
 // The eShop applet is already closed when this callback runs. Install the verified update that
 // the store staged outside Aroma's plugin folder, keeping a rollback copy until rename succeeds.
+// The staged file must carry a valid signature from the eShop-U update key (update_key.h):
+// <file>.sig holds the hex DER ECDSA P-256 signature of the file's SHA-256.
+static bool staged_update_signed(const char *staged) {
+    char sigPath[128], hex[200] = "";
+    snprintf(sigPath, sizeof(sigPath), "%s.sig", staged);
+    FILE *f = fopen(sigPath, "rb");
+    if (!f) return false;
+    size_t hl = fread(hex, 1, sizeof(hex) - 1, f);
+    fclose(f);
+    hex[hl] = 0;
+    while (hl && (hex[hl - 1] == '\n' || hex[hl - 1] == '\r' || hex[hl - 1] == ' ')) hex[--hl] = 0;
+    if (hl < 16 || hl > 150 || hl % 2) return false;
+    unsigned char sig[80];
+    for (size_t i = 0; i < hl / 2; i++) {
+        unsigned v = 0;
+        if (sscanf(hex + i * 2, "%2x", &v) != 1) return false;
+        sig[i] = (unsigned char) v;
+    }
+    unsigned char digest[32];
+    mbedtls_sha256_context sc;
+    mbedtls_sha256_init(&sc);
+    mbedtls_sha256_starts_ret(&sc, 0);
+    f = fopen(staged, "rb");
+    if (!f) { mbedtls_sha256_free(&sc); return false; }
+    static unsigned char buf[0x4000];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) mbedtls_sha256_update_ret(&sc, buf, n);
+    fclose(f);
+    mbedtls_sha256_finish_ret(&sc, digest);
+    mbedtls_sha256_free(&sc);
+    mbedtls_pk_context pk;
+    mbedtls_pk_init(&pk);
+    bool ok = mbedtls_pk_parse_public_key(&pk, UPDATE_PUBKEY, sizeof(UPDATE_PUBKEY)) == 0 &&
+              mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, digest, sizeof(digest), sig, hl / 2) == 0;
+    mbedtls_pk_free(&pk);
+    return ok;
+}
+
 static bool apply_staged_plugin_update() {
     const char *staged = "fs:/vol/external01/wiiu/eshop-u/update/eshop-u.wps";
+    const char *stagedSig = "fs:/vol/external01/wiiu/eshop-u/update/eshop-u.wps.sig";
     const char *current = "fs:/vol/external01/wiiu/environments/aroma/plugins/eshop-u.wps";
     const char *backup = "fs:/vol/external01/wiiu/eshop-u/update/eshop-u.previous.wps";
     struct stat st;
     if (stat(staged, &st) != 0 || st.st_size <= 0) return false;
+    if (!staged_update_signed(staged)) {
+        remove(staged);
+        remove(stagedSig);
+        log_line("Plugin update rejected: missing or invalid signature (the installed version was kept)");
+        return false;
+    }
+    remove(stagedSig);
 
     bool hadCurrent = stat(current, &st) == 0;
     remove(backup);

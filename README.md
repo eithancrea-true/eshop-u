@@ -102,9 +102,28 @@ wsl -d Ubuntu -- bash scripts/build-wsl.sh
 - [wut](https://github.com/devkitPro/wut) (devkitPro)
 - [Homebrew App Store](https://hb-app.store) (fortheusers.org)
 - Card logos: Wikimedia Commons. They are trademarks of their owners.
-- Wii U and Nintendo eShop are trademarks of Nintendo. Original eShop interface artwork and sounds are **not included**: each console downloads interface images for personal use (the plugin does it, or `tools/get_assets.py` for a PC server). The archived-video shelf includes its catalog cover thumbnails.
+- Wii U and Nintendo eShop are trademarks of Nintendo. See the notice below about the eShop artwork and the archived videos.
+
+## Preservation and ownership notice
+
+eShop-U exists to preserve the experience of the Wii U Nintendo eShop, which closed in March 2023,
+and to keep it usable for homebrew. It is a non-commercial fan project.
+
+- **We claim no ownership** of Nintendo's material or any third party's. Nintendo, Wii U, Nintendo eShop
+  and the related names, logos, interface artwork and sounds belong to Nintendo. Game names, trailers,
+  icons and thumbnails in the archived-video section belong to their publishers.
+- **What is in this repository:** recoloured and dark-theme versions of a few eShop interface sprite sheets
+  (side menu, top bar, page arrows) and cover thumbnails for the archived-video catalog. They are here only
+  so the store looks and works like the original, for preservation.
+- **What is not:** the original eShop sounds and most interface images are not included. Each console gets
+  them from its own eShop applet, or `tools/get_assets.py` downloads them for a PC server. Archived trailers
+  are streamed from the Internet Archive's Wayback Machine, not stored here.
+- No game is sold, downloaded or unlocked. Commercial title IDs are refused.
+
+If you own any of this material and want it removed, open an issue and it will be taken down.
 
 ## License
 
-[GPL-3.0](LICENSE)
+The source code is [GPL-3.0](LICENSE). The license covers the code only, not the third-party material
+described above.
 

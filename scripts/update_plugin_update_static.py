@@ -4,6 +4,7 @@
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 
@@ -14,6 +15,27 @@ UPDATE_DIR = ROOT / "shop" / "__eshopu__" / "plugin-update"
 MANIFEST = UPDATE_DIR / "index.html"
 ASSET = UPDATE_DIR / "file"
 ASSET_URL = "/__eshopu__/plugin-update/file"
+SIGNING_KEY = ROOT / "keys" / "update-signing.pem"   # private, git-ignored
+SIGNATURE = ROOT / "eshop-u.wps.sig"                  # attach to the GitHub release next to eshop-u.wps
+
+
+def sign(binary):
+    """Hex DER ECDSA P-256 signature of the file's SHA-256, checked by the plugin before installing."""
+    if not SIGNING_KEY.is_file():
+        raise SystemExit("No signing key at keys/update-signing.pem: updates can't be published unsigned")
+    der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(SIGNING_KEY)], input=binary,
+                         capture_output=True, check=True).stdout
+    pub = subprocess.run(["openssl", "ec", "-in", str(SIGNING_KEY), "-pubout"], capture_output=True, check=True).stdout
+    tmp_sig, tmp_pub = ROOT / "keys" / ".check.sig", ROOT / "keys" / ".check.pub"
+    tmp_sig.write_bytes(der)
+    tmp_pub.write_bytes(pub)
+    try:
+        subprocess.run(["openssl", "dgst", "-sha256", "-verify", str(tmp_pub), "-signature", str(tmp_sig)],
+                       input=binary, capture_output=True, check=True)
+    finally:
+        tmp_sig.unlink()
+        tmp_pub.unlink()
+    return der.hex()
 
 
 def main():
@@ -26,17 +48,20 @@ def main():
 
     binary = PLUGIN.read_bytes()
     digest = hashlib.sha256(binary).hexdigest()
+    signature = sign(binary)
     UPDATE_DIR.mkdir(parents=True, exist_ok=True)
     ASSET.write_bytes(binary)
+    SIGNATURE.write_text(signature + "\n", encoding="utf-8")
     data = {
         "ok": 1,
         "version": "v" + version.group(1).lstrip("v"),
         "size": len(binary),
         "sha256": digest,
         "url": ASSET_URL,
+        "sig": signature,
     }
     MANIFEST.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
-    print("Static updater: %s (%d bytes, sha256 %s)" % (data["version"], len(binary), digest))
+    print("Static updater: %s (%d bytes, sha256 %s, signed)" % (data["version"], len(binary), digest))
 
 
 if __name__ == "__main__":

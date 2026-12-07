@@ -185,6 +185,7 @@ static volatile int s_dlSocket = -1;
 static volatile uint32_t s_dlGot = 0, s_dlTotal = 0;
 static char s_dlErr[64];
 static char s_dlUrl[256], s_dlDest[16], s_dlFile[72], s_dlSha[72];
+static char s_dlSig[160]; // plugin updates: hex DER ECDSA signature, saved next to the staged .wps
 static uint8_t s_chunk[0x10000] __attribute__((aligned(0x40)));
 
 static bool dl_canceling() { return s_dlState == DL_CANCELING; }
@@ -353,6 +354,17 @@ static int dl_main(int, const char **) {
         s_dlState = DL_DONE;
         return 0;
     }
+    if (strcmp(s_dlDest, "plugin-update") == 0) {
+        // The Wii U Menu installs the staged update only if this signature verifies (main.cpp).
+        char sigRel[96];
+        snprintf(sigRel, sizeof(sigRel), "%s.sig", rel);
+        if (!sd_write_small(s_dlSd, sigRel, s_dlSig, (int) strlen(s_dlSig))) {
+            sd_remove(s_dlSd, rel);
+            sd_end(s_dlSd);
+            dl_fail("sig");
+            return 0;
+        }
+    }
     sd_end(s_dlSd);
     s_dlState = DL_DONE;
     return 0;
@@ -399,6 +411,15 @@ static void handle_dl(int c, const char *q) {
         return;
     }
     qparam(q, "sha", sha, sizeof(sha));
+    // eShop-U itself is only replaced through the signed update path, never as a plain plugin download.
+    if (strcmp(dest, "plugins") == 0 && strcasecmp(file, "eshop-u.wps") == 0) { reply_json(c, "{\"ok\":0,\"err\":\"dest\"}"); return; }
+    char sig[160] = "";
+    if (strcmp(dest, "plugin-update") == 0) {
+        size_t sl = qparam(q, "sig", sig, sizeof(sig)) ? strlen(sig) : 0;
+        bool hex = sl >= 16 && sl <= 150 && sl % 2 == 0;
+        for (size_t i = 0; hex && i < sl; i++) hex = hexv(sig[i]) >= 0;
+        if (!hex || strlen(sha) != 64) { reply_json(c, "{\"ok\":0,\"err\":\"sig\"}"); return; }
+    }
     // Only files from the store this plugin points to (server= / port= in eshop-u.ini).
     char prefix[96];
     if (g_cfg.port == 80) snprintf(prefix, sizeof(prefix), "http://%s/", g_cfg.host);
@@ -421,6 +442,7 @@ static void handle_dl(int c, const char *q) {
     snprintf(s_dlDest, sizeof(s_dlDest), "%s", dest);
     snprintf(s_dlFile, sizeof(s_dlFile), "%s", file);
     snprintf(s_dlSha, sizeof(s_dlSha), "%s", sha);
+    snprintf(s_dlSig, sizeof(s_dlSig), "%s", sig);
     for (char *p = s_dlSha; *p; p++) if (*p >= 'A' && *p <= 'F') *p = (char) (*p - 'A' + 'a');
     s_dlErr[0] = '\0';
     s_dlGot    = 0;
