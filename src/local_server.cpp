@@ -1,5 +1,4 @@
 #include "local_server.h"
-#include "camera_qr.h"
 #include "config.h"
 #include "i18n.h"
 #include "news_watch.h"
@@ -692,7 +691,7 @@ static void url_append(char *o, int &n, int cap, const char *s) {
 static volatile bool s_miiSent = false; // this console's Mii was uploaded during this boot
 static int mii_post();
 static void handle_grev(int c, const char *what, const char *q) {
-    static const char *const OK[] = {"reviews", "review", "review_del", "ratings", "me"};
+    static const char *const OK[] = {"reviews", "review", "review_del", "ratings", "me", "inbox"};
     bool known = false;
     for (const char *w : OK) known |= strcmp(what, w) == 0;
     if (!known) { reply_json(c, "{\"ok\":0,\"err\":\"path\"}"); return; }
@@ -792,50 +791,6 @@ static void handle_mii_up(int c) {
     if (len <= 0) { s_grevBusy = 0; reply_json(c, "{\"ok\":0,\"err\":\"net\"}"); return; }
     reply(c, 200, "application/json", s_grevBuf, len);
     s_grevBusy = 0;
-}
-
-// GamePad camera + QR reader (camera_qr.cpp): start, a grayscale preview image, the QR text, stop.
-static uint8_t s_camBmp[14 + 40 + 1024 + 320 * 240];
-static void handle_cam(int c, const char *what) {
-    char j[700];
-    if (strcmp(what, "start") == 0) {
-        int r = cam_start();
-        snprintf(j, sizeof(j), "{\"ok\":%d,\"err\":%d,\"msg\":\"%s\"}", r == 0 ? 1 : 0, r, cam_error_text(r));
-        if (r) diag("camera: start failed %d (%s)", r, cam_error_text(r));
-        else diag("camera: started");
-        reply_json(c, j);
-    } else if (strcmp(what, "stop") == 0) {
-        cam_stop();
-        reply_json(c, "{\"ok\":1}");
-    } else if (strcmp(what, "frame.bmp") == 0) {
-        size_t n = cam_preview_bmp(s_camBmp, sizeof(s_camBmp));
-        if (!n) { reply(c, 404, "text/plain", "no frame", 8); return; }
-        reply(c, 200, "image/bmp", s_camBmp, (int) n);
-    } else if (strcmp(what, "poll") == 0) {
-        static char qr[512];
-        bool got = cam_running() && cam_scan(qr, sizeof(qr));
-        uint32_t evN, evF, evO, evU;
-        int32_t evT;
-        cam_check_retry();
-        cam_stats(&evN, &evF, &evO, &evU, &evT);
-        int n = snprintf(j, sizeof(j),
-                         "{\"ok\":1,\"on\":%d,\"frames\":%u,\"ev\":%u,\"fail\":%u,\"other\":%u,\"unk\":%u,\"last\":%d,\"qr\":\"",
-                         cam_running() ? 1 : 0, (unsigned) cam_frames(), (unsigned) evN, (unsigned) evF, (unsigned) evO,
-                         (unsigned) evU, (int) evT);
-        static uint32_t s_pollN = 0;
-        if ((++s_pollN % 15) == 1)
-            diag("camera: frames %u, events %u (failed %u, other %u, unknown buf %u, last type %d)", (unsigned) cam_frames(),
-                 (unsigned) evN, (unsigned) evF, (unsigned) evO, (unsigned) evU, (int) evT);
-        for (const char *p = got ? qr : ""; *p && n < (int) sizeof(j) - 12; p++) {
-            unsigned char ch = (unsigned char) *p;
-            if (ch == '"' || ch == '\\') { j[n++] = '\\'; j[n++] = (char) ch; }
-            else if (ch < 0x20) n += snprintf(j + n, sizeof(j) - n, "\\u%04x", ch);
-            else j[n++] = (char) ch;
-        }
-        snprintf(j + n, sizeof(j) - n, "\"}");
-        if (got) diag("camera: QR read (%u chars)", (unsigned) strlen(qr));
-        reply_json(c, j);
-    } else reply(c, 404, "text/plain", "not found", 9);
 }
 
 static void handle_mii(int c) {
@@ -1719,7 +1674,7 @@ static void handle(int c, int w) {
     if (strcmp(path, "/__eshopu__/event") == 0) {
         // Page events (normally for the PC server's log). The music and startup ones go to the diag file.
         char ev[200];
-        if (qparam(q, "e", ev, sizeof(ev)) && (!strncmp(ev, "bgm", 3) || !strncmp(ev, "startup", 7) || !strncmp(ev, "snd-error", 9) || !strncmp(ev, "js-error", 8) || !strncmp(ev, "qr", 2) || strstr(ev, "error")))
+        if (qparam(q, "e", ev, sizeof(ev)) && (!strncmp(ev, "bgm", 3) || !strncmp(ev, "startup", 7) || !strncmp(ev, "snd-error", 9)))
             diag("page event: %s", ev);
         reply(c, 204, "text/plain", "", 0);
         return;
@@ -1770,7 +1725,6 @@ static void handle(int c, int w) {
     else if (strcmp(path, "/server") == 0) handle_server(c, q);
     else if (strcmp(path, "/sizes") == 0) handle_sizes(c);
     else if (strcmp(path, "/space") == 0) handle_space(c);
-    else if (strncmp(path, "/cam/", 5) == 0) handle_cam(c, path + 5);
     else if (strcmp(path, "/newsseen") == 0) { // the store showed the global news: LED off
         char rev[48];
         if (qparam(q, "rev", rev, sizeof(rev))) news_mark_seen(rev);
@@ -2084,7 +2038,6 @@ void local_server_reopened() { s_closing = false; }
 
 // Wii U Menu: the applet closed. Its threads and sockets died with its process; forget them.
 void local_server_on_applet_closed() {
-    cam_forget();
     s_grevBusy = 0;
     g_es_instance = g_es_instance + 1;
     s_lsock     = -1;

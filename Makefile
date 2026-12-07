@@ -16,7 +16,7 @@ WUPS_ROOT := $(DEVKITPRO)/wups
 
 TARGET   := eshop-u
 BUILD    := obj
-SOURCES  := src src/quirc
+SOURCES  := src
 DATA     :=
 # Note: the project's include/ folder holds stale copies of wut/wups headers;
 # do NOT add it here, the real ones come from $(DEVKITPRO).
@@ -29,7 +29,7 @@ CXXFLAGS := $(CFLAGS) -std=c++20 -fno-exceptions -fno-rtti
 ASFLAGS  := -g $(ARCH)
 LDFLAGS  = -g $(ARCH) $(RPXSPECS) -Wl,-Map,$(notdir $*.map) -T$(WUMS_ROOT)/share/libkernel.ld $(WUPSSPECS)
 
-LIBS     := -lmocha -lnotifications -lkernel -lwups -lmbedtls -lmbedx509 -lmbedcrypto -lz -lwut -lm
+LIBS     := -lmocha -lnotifications -lkernel -lwups -lmbedtls -lmbedx509 -lmbedcrypto -lz -lwut
 LIBDIRS  := $(PORTLIBS) $(WUPS_ROOT) $(WUT_ROOT) $(WUT_ROOT)/usr $(WUMS_ROOT)
 
 #-------------------------------------------------------------------------------

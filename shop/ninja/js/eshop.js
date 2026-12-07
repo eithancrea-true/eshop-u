@@ -2223,115 +2223,66 @@
       '<div style="width:300px;margin:0 auto">' + link('btn-blue', 'redeem', null, esc(T('ok'))) + '</div>';
   };
 
-  // PC portal: "Send to Wii U" shows a QR code with this app's page; the console reads it with
-  // Search > Scan QR (GamePad camera). qrcode.js (MIT) is only loaded when it is needed.
-  function withQrLib(done) {
-    if (window.qrcode) { done(true); return; }
-    var sc = document.createElement('script');
-    sc.onload = function () { done(!!window.qrcode); };
-    sc.onerror = function () { done(false); };
-    sc.src = 'js/qrcode.js?v=1';
-    document.getElementsByTagName('head')[0].appendChild(sc);
+  // ------------------------------------------------------------------ Send to Wii U
+  // The PC portal sends an app to the reviews server, which pairs it with a console on the same home
+  // network by the public IP. A console with eShop-U open asks for it every few seconds (through its
+  // plugin) and offers to open the app's page. A PC on IPv6 adds its public IPv4 (the console has only IPv4).
+  function sendXhr(url, done) {
+    var x = new XMLHttpRequest();
+    try { x.open('GET', url, true); } catch (e) { done(null); return; }
+    x.timeout = 10000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      done(j);
+    };
+    x.send(null);
   }
   function sendToWiiU(id) {
     var it = byId[id];
     if (!it) return;
-    var url = 'http://' + location.host + '/#title/' + encodeURIComponent(id);
-    withQrLib(function (ok) {
-      if (!ok) { sound('error'); dialog(esc(T('send_wiiu_fail')), [{ label: T('ok'), primary: true }]); return; }
-      var q = window.qrcode(0, 'M');
-      q.addData(url);
-      q.make();
+    var base = REVIEWS_API + '/send?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(it.name || '');
+    var fail = function () { sound('error'); dialog(esc(T('send_wiiu_fail')), [{ label: T('ok'), primary: true }]); };
+    var ok = function () {
+      sound('ok');
       report('send-wiiu:' + id);
-      dialog('<b>' + esc(T('send_wiiu')) + '</b><br>' + esc(it.name) +
-        '<div class="send-qr"><img src="' + q.createDataURL(6, 12) + '" alt="QR"></div>' +
-        '<div class="send-qr-hint">' + esc(T('send_wiiu_text')) + '</div>',
-        [{ label: T('ok'), primary: true }]);
+      dialog('<b>' + esc(T('send_wiiu_done')) + '</b><br>' + esc(it.name) +
+        '<div class="send-hint">' + esc(T('send_wiiu_text')) + '</div>', [{ label: T('ok'), primary: true }]);
+    };
+    sendXhr(base + '&t=' + new Date().getTime(), function (j) {
+      if (j && j.ok) { ok(); return; }
+      if (!j || j.err !== 'v6') { fail(); return; }
+      sendXhr('https://api.ipify.org?format=json', function (ipj) {
+        if (!ipj || !ipj.ip) { fail(); return; }
+        sendXhr(base + '&v4=' + encodeURIComponent(ipj.ip) + '&t=' + new Date().getTime(), function (j2) {
+          if (j2 && j2.ok) ok(); else fail();
+        });
+      });
     });
   }
-
-  // ------------------------------------------------------------------ QR scan (GamePad camera, through the plugin)
-  // The plugin turns the camera on, serves a small grayscale preview and reads QR codes (quirc).
-  // A code made by the PC portal's "Send to Wii U" holds the app page address: ...#title/<id>.
-  var QR = { on: false, starting: false, timer: null, fg: 0 };
-  function qrIdFrom(text) {
-    var m = /#title\/([^\/?#&\s]+)/.exec(String(text || ''));
-    if (!m) return null;
-    var id = m[1];
-    try { id = decodeURIComponent(id); } catch (e) {}
-    return id;
+  // Console: look for an app sent from a PC on the same network.
+  var inboxBusy = false;
+  function checkInbox() {
+    if (PC_WEB || !PLUG || !LOCAL || inboxBusy || dialogOpen) return;
+    inboxBusy = true;
+    api('/grev/inbox?t=' + new Date().getTime(), function (j) {
+      inboxBusy = false;
+      if (!j || !j.ok || !j.item || dialogOpen) return;
+      var id = j.item, name = (byId[id] && byId[id].name) || j.name || id;
+      report('inbox:' + id, true);
+      sound('ok');
+      dialog('<b>' + esc(T('inbox_title')) + '</b><br>' + esc(name), [
+        { label: T('cancel') },
+        { label: T('inbox_open'), primary: true, fn: function () { go('title', id); } }
+      ]);
+    }, 12000);
   }
-  function qrStop() {
-    if (!QR.on) return;
-    QR.on = false;
-    QR.fg++;
-    if (QR.timer) { clearTimeout(QR.timer); QR.timer = null; }
-    api('/cam/stop', function () {});
-  }
-  // One preview chain at a time: a re-render (new <img>) starts a new chain and ends the old one.
-  function qrFrame(g) {
-    if (!QR.on || g !== QR.fg) return;
-    var im = $('qr-cam');
-    if (!im) return;
-    im.onload = function () { im.style.visibility = 'visible'; if (QR.on && g === QR.fg) setTimeout(function () { qrFrame(g); }, 150); };
-    im.onerror = function () { if (QR.on && g === QR.fg) setTimeout(function () { qrFrame(g); }, 400); };
-    im.src = LOCAL + '/cam/frame.bmp?t=' + new Date().getTime();
-  }
-  function qrPoll() {
-    if (!QR.on) return;
-    api('/cam/poll', function (j) {
-      if (!QR.on) return;
-      var st0 = $('qr-status');
-      if (st0 && j && !j.qr) {
-        var want = T(j.frames ? 'qr_hint' : 'qr_wait');
-        if (st0.innerHTML !== esc(want)) st0.innerHTML = esc(want);
-      }
-      if (j && j.qr) {
-        var id = qrIdFrom(j.qr);
-        report('qr-read:' + (id ? 'app:' + id : 'other'), true);
-        if (id) { qrStop(); sound('ok'); go('title', id); return; }
-        var st = $('qr-status');
-        if (st) st.innerHTML = esc(T('qr_bad'));
-        sound('error');
-      }
-      QR.timer = setTimeout(qrPoll, 350);
-    }, 4000);
-  }
-  function qrStart() {
-    var st = $('qr-status');
-    if (!PLUG) { if (st) st.innerHTML = esc(T('qr_need_plugin')); return; }
-    // the view may be drawn again (catalog/ping arriving): keep the camera that is already on
-    if (QR.on) { if (st) st.innerHTML = esc(T('qr_hint')); qrFrame(++QR.fg); return; }
-    if (QR.starting) return;
-    QR.starting = true;
-    api('/cam/start', function (j) {
-      QR.starting = false;
-      if (parseHash().view !== 'qr') { if (j && j.ok) api('/cam/stop', function () {}); return; }
-      var st2 = $('qr-status');
-      if (!j || !j.ok) {
-        var why = j ? j.msg + ' (' + j.err + ')' : lastApiError;
-        if (st2) st2.innerHTML = esc(T('qr_cam_fail', why));
-        report('qr-cam-error:' + why, true);
-        return;
-      }
-      QR.on = true;
-      report('qr-cam-on', true);
-      if (st2) st2.innerHTML = esc(T('qr_wait'));
-      qrFrame(++QR.fg);
-      qrPoll();
-    }, 8000);
-  }
-  views.qr = function () {
-    setTimeout(qrStart, 60);
-    return crumb(T('scan_qr')) +
-      '<div class="qr-wrap"><img id="qr-cam" class="qr-cam" alt=""><div class="qr-aim"></div></div>' +
-      '<div id="qr-status" class="qr-status">' + esc(T('qr_starting')) + '</div>';
-  };
+  if (!PC_WEB) setInterval(checkInbox, 8000);
 
   views.search = function (q) {
     return crumb(T('search')) +
       '<div class="field-wrap"><input class="field f" id="search-in" data-act="input" placeholder="' + esc(T('search_ph')) + '" value="' + esc(q || '') + '" autocomplete="off"></div>' +
-      (PC_WEB ? '' : '<div class="qr-btn-wrap">' + link('btn-white small', 'qrscan', null, esc(T('scan_qr'))) + '</div>') +
       '<div id="results">' + searchResults(q || '') + '</div>';
   };
 
@@ -2454,7 +2405,6 @@
     for (var i = 0; i < ids.length; i++) { var el = $(ids[i]); if (el) { if (ids[i] === cur) addClass(el, 'cur'); else delClass(el, 'cur'); } }
   }
   function render(view, arg) {
-    if (view !== 'qr') qrStop();
     if (GMAINTENANCE && !BANNED && !isMaintenanceOwner()) {
       document.body.className = (PC_WEB ? 'pc-web ' : '') + 'maintenance-page';
       $('side').style.display = 'none';
@@ -3139,7 +3089,6 @@
     if (PC_WEB && (act === 'rvwrite' || act === 'rvstar' || act === 'rvopt' || act === 'rvsend' || act === 'rvdel')) return;
     switch (act) {
       case 'home': sound('top'); go('home'); break;
-      case 'qrscan': sound('decide'); go('qr'); break;
       case 'sendwiiu': sound('decide'); sendToWiiU(arg); break;
       case 'back': back(); break;
       case 'mymenu': case 'downloads': case 'activity': case 'settings': case 'news': case 'code':
