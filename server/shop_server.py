@@ -371,7 +371,7 @@ class ShopHandler(SimpleHTTPRequestHandler):
             if not archived_videos.serve(self, update_path.rsplit("/", 1)[-1]):
                 self.send_error(404, "unknown archived video")
             return
-        if update_path == "/__eshopu__/plugin-update":
+        if update_path in ("/__eshopu__/plugin-update", "/__eshopu__/plugin-update/"):
             self.plugin_update_manifest()
             return
         if update_path == "/__eshopu__/plugin-update/file":

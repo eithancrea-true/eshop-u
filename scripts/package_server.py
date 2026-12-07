@@ -8,15 +8,15 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION_SOURCE = ROOT / "src" / "main.cpp"
+VERSION_SOURCE = ROOT / "src" / "config.h"
 OUTPUT_DIR = ROOT / "dist"
 
 
 def plugin_version():
     source = VERSION_SOURCE.read_text(encoding="utf-8")
-    match = re.search(r'WUPS_PLUGIN_VERSION\("v?([0-9]+(?:\.[0-9]+){1,3})"\)', source)
+    match = re.search(r'#define ESHOPU_VERSION "v?([0-9]+(?:\.[0-9]+){1,3})"', source)
     if not match:
-        raise SystemExit("Could not read the plugin version from src/main.cpp")
+        raise SystemExit("Could not read ESHOPU_VERSION from src/config.h")
     return match.group(1)
 
 

@@ -1240,7 +1240,7 @@
       } else PLUGIN_UPDATE.state = 'error';
       refreshIf(['settings']);
     };
-    try { x.open('GET', '/__eshopu__/plugin-update?t=' + new Date().getTime(), true); x.send(null); }
+    try { x.open('GET', '/__eshopu__/plugin-update/?t=' + new Date().getTime(), true); x.send(null); }
     catch (e) { PLUGIN_UPDATE.checkedAt = new Date().getTime(); PLUGIN_UPDATE.state = 'error'; refreshIf(['settings']); }
   }
   function pluginUpdateSection() {

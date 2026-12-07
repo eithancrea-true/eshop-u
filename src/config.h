@@ -7,6 +7,7 @@
 #define LOCAL_PORT 8571                     // in-eShop local server (Mii, music, downloads)
 #define ARCHIVE_STREAM_HOST "eshop-u-archive-stream.mirnuvikiara.workers.dev"
 // Global reviews (reviews/worker.js on Cloudflare): Homebrew App Store apps and the default store's apps.
+#define ESHOPU_VERSION "1.4.5" // the only place to change the version: menu, logs, /ping and the updater all use it
 #define REVIEWS_HOST "eshop-u-reviews.mirnuvikiara.workers.dev"
 #define LANG_MIGRATION_VER "1.4.2"
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "eshop-u.wps"
-SOURCE = ROOT / "src" / "main.cpp"
+SOURCE = ROOT / "src" / "config.h"
 UPDATE_DIR = ROOT / "shop" / "__eshopu__" / "plugin-update"
 MANIFEST = UPDATE_DIR / "index.html"
 ASSET = UPDATE_DIR / "file"
@@ -18,9 +18,9 @@ ASSET_URL = "/__eshopu__/plugin-update/file"
 
 def main():
     source = SOURCE.read_text(encoding="utf-8")
-    version = re.search(r'WUPS_PLUGIN_VERSION\("(v?[0-9]+(?:\.[0-9]+){1,3})"\)', source)
+    version = re.search(r'#define ESHOPU_VERSION "(v?[0-9]+(?:\.[0-9]+){1,3})"', source)
     if not version:
-        raise SystemExit("Could not read the plugin version from src/main.cpp")
+        raise SystemExit("Could not read ESHOPU_VERSION from src/config.h")
     if not PLUGIN.is_file():
         raise SystemExit("Build the plugin first; eshop-u.wps is missing")
 
@@ -30,7 +30,7 @@ def main():
     ASSET.write_bytes(binary)
     data = {
         "ok": 1,
-        "version": version.group(1),
+        "version": "v" + version.group(1).lstrip("v"),
         "size": len(binary),
         "sha256": digest,
         "url": ASSET_URL,
