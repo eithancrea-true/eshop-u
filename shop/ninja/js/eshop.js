@@ -302,29 +302,37 @@
     try { if (window.wiiuSound) wiiuSound.playSoundByName(name, 1); } catch (e) { report('snd-error:' + name + ':' + e, true); }
   }
 
-  // Background music switch for the download screens (the original eShop plays the Settings music there).
-  // The applet's BGM call is not documented: use one only if the native object really offers it.
-  var BGM_FN = null;
-  (function () {
+  // Background music. The original eShop pages change songs with wiiuSound.playSoundByName(<BGM>, 3)
+  // (3 = TV and GamePad); the BGM player plays one song at a time, so a new one replaces the current one.
+  // The applet's default music is not one of its BGM_WOOD_* streams, so a chosen song is started here:
+  // BGM_WOOD_MAIN opens its stream file, and the plugin swaps that file for the user's .bfstm on the SD.
+  var bgmNow = '';
+  function playBgm(name) {
+    if (!name || name === bgmNow) return;
     try {
-      var s = window.wiiuSound;
-      if (!s) return;
-      var cands = ['playBgmByName', 'playBGMByName', 'playBgm', 'playBGM', 'changeBgm', 'changeBGM', 'setBgm', 'setBGM'];
-      for (var i = 0; i < cands.length; i++) if (typeof s[cands[i]] === 'function') { BGM_FN = cands[i]; break; }
-      report('bgm-fn:' + (BGM_FN || 'none'), true);
-    } catch (e) {}
-  })();
-  var bgmNow = 'main';
+      if (!window.wiiuSound) return;
+      wiiuSound.playSoundByName(name, 3);
+      bgmNow = name;
+      report('bgm-play:' + name, true);
+    } catch (e) { report('bgm-play-error:' + name + ':' + e, true); }
+  }
+  function bgmSelected() { return (PLUG && PLUG.bgm) || load('bgm', 'auto'); }
+  // The song to start for a setting, or '' to keep the applet's default music.
+  function bgmStartName(sel) {
+    if (/^sd:/.test(sel)) return 'BGM_WOOD_MAIN';
+    if (sel === 'auto') return PLUG && PLUG.nmusic > 0 ? 'BGM_WOOD_MAIN' : '';
+    if (sel === 'BGM_WOOD_MAIN' || sel === 'BGM_WOOD_SETTING' || sel === 'BGM_WOOD_BOOT_0') return sel;
+    return '';
+  }
+  function startBgm() {
+    if (!PLUG) return; // only on the console, with the plugin (it does the SD swap)
+    playBgm(bgmStartName(bgmSelected()));
+  }
   function bgmFor(view) {
-    var selected = (PLUG && PLUG.bgm) || load('bgm', 'auto');
-    // A track chosen in Settings is persistent. Only auto mode follows the applet's
-    // normal main/settings transitions while navigating through the store.
-    if (selected !== 'auto') return;
-    var want = (view === 'dl' || view === 'dlc' || view === 'dlp') ? 'setting' : 'main';
-    if (want === bgmNow || !BGM_FN) return;
-    bgmNow = want;
-    var name = want === 'setting' ? 'BGM_WOOD_SETTING' : 'BGM_WOOD_MAIN';
-    try { wiiuSound[BGM_FN](name); report('bgm-switch:' + name, true); } catch (e) { report('bgm-switch-error:' + e, true); }
+    // Auto mode follows the original eShop: the Settings music on the download screens.
+    if (bgmSelected() !== 'auto' || !PLUG) return;
+    if (view === 'dl' || view === 'dlc' || view === 'dlp') playBgm('BGM_WOOD_SETTING');
+    else if (bgmNow) playBgm(bgmStartName('auto') || 'BGM_WOOD_MAIN');
   }
 
   // ------------------------------------------------------------------ eShop-U plugin
@@ -3203,6 +3211,7 @@
           if (ok) {
             save('bgm', arg);
             if (PLUG) PLUG.bgm = arg;
+            if (!/^sd:|^auto$/.test(arg)) playBgm(bgmStartName(arg)); // SD songs apply when the store opens again
             markSelected(el);
             dialog(esc(T('music_saved')), [{ label: T('ok'), primary: true }]);
           } else {
@@ -3615,6 +3624,7 @@
       tries++;
       findPlugin(function (j) {
         PLUG = j && j.v ? j : null;
+        if (PLUG) startBgm();
         if (PLUG) route(); // Re-check the maintenance exception once the console account is known.
         var langSynced = false;
         if (PLUG && PLUG.lang && hasLang(PLUG.lang)) {
