@@ -1671,6 +1671,14 @@ static void handle(int c, int w) {
         return;
     }
     if (strcmp(path, "/__plugin__/space") == 0) { handle_space(c); return; }
+    if (strcmp(path, "/__eshopu__/event") == 0) {
+        // Page events (normally for the PC server's log). The music and startup ones go to the diag file.
+        char ev[200];
+        if (qparam(q, "e", ev, sizeof(ev)) && (!strncmp(ev, "bgm", 3) || !strncmp(ev, "startup", 7) || !strncmp(ev, "snd-error", 9)))
+            diag("page event: %s", ev);
+        reply(c, 204, "text/plain", "", 0);
+        return;
+    }
     static int s_logged = 0;
     if (strncmp(path, "/__plugin__/", 12) == 0) {
         path += 11;
