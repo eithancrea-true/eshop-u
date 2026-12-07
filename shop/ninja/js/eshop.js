@@ -2273,7 +2273,8 @@
     if (!QR.on || g !== QR.fg) return;
     var im = $('qr-cam');
     if (!im) return;
-    im.onload = im.onerror = function () { if (QR.on && g === QR.fg) setTimeout(function () { qrFrame(g); }, 150); };
+    im.onload = function () { im.style.visibility = 'visible'; if (QR.on && g === QR.fg) setTimeout(function () { qrFrame(g); }, 150); };
+    im.onerror = function () { if (QR.on && g === QR.fg) setTimeout(function () { qrFrame(g); }, 400); };
     im.src = LOCAL + '/cam/frame.bmp?t=' + new Date().getTime();
   }
   function qrPoll() {

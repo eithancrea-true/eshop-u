@@ -814,8 +814,18 @@ static void handle_cam(int c, const char *what) {
     } else if (strcmp(what, "poll") == 0) {
         static char qr[512];
         bool got = cam_running() && cam_scan(qr, sizeof(qr));
-        int n = snprintf(j, sizeof(j), "{\"ok\":1,\"on\":%d,\"frames\":%u,\"qr\":\"", cam_running() ? 1 : 0,
-                         (unsigned) cam_frames());
+        uint32_t evN, evF, evO, evU;
+        int32_t evT;
+        cam_check_retry();
+        cam_stats(&evN, &evF, &evO, &evU, &evT);
+        int n = snprintf(j, sizeof(j),
+                         "{\"ok\":1,\"on\":%d,\"frames\":%u,\"ev\":%u,\"fail\":%u,\"other\":%u,\"unk\":%u,\"last\":%d,\"qr\":\"",
+                         cam_running() ? 1 : 0, (unsigned) cam_frames(), (unsigned) evN, (unsigned) evF, (unsigned) evO,
+                         (unsigned) evU, (int) evT);
+        static uint32_t s_pollN = 0;
+        if ((++s_pollN % 15) == 1)
+            diag("camera: frames %u, events %u (failed %u, other %u, unknown buf %u, last type %d)", (unsigned) cam_frames(),
+                 (unsigned) evN, (unsigned) evF, (unsigned) evO, (unsigned) evU, (int) evT);
         for (const char *p = got ? qr : ""; *p && n < (int) sizeof(j) - 12; p++) {
             unsigned char ch = (unsigned char) *p;
             if (ch == '"' || ch == '\\') { j[n++] = '\\'; j[n++] = (char) ch; }

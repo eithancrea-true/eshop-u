@@ -13,6 +13,8 @@ void cam_stop();
 bool cam_running();
 // Frames captured since cam_start.
 uint32_t cam_frames();
+void cam_check_retry();
+void cam_stats(uint32_t *events, uint32_t *failed, uint32_t *other, uint32_t *unknownBuf, int32_t *lastType);
 // Writes the latest frame as a 320x240 grayscale BMP. Returns its size, or 0 (no frame yet / no room).
 size_t cam_preview_bmp(uint8_t *out, size_t cap);
 // Looks for a QR code in the latest frame (once per new frame). Copies its text to out (NUL-terminated)

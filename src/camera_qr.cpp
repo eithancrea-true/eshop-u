@@ -4,6 +4,7 @@
 #include <coreinit/cache.h>
 #include <coreinit/dynload.h>
 #include <coreinit/memdefaultheap.h>
+#include <coreinit/memorymap.h>
 #include <coreinit/thread.h>
 #include <cstdio>
 #include <cstring>
@@ -11,6 +12,8 @@
 extern "C" {
 #include "quirc/quirc.h"
 }
+
+void diag(const char *fmt, ...);
 
 // ---------------------------------------------------------------------------
 // camera.rpl, loaded only when the store asks for the camera
@@ -32,11 +35,37 @@ static CAMGetMemReq_t p_CAMGetMemReq;
 static CAMSubmitTargetSurface_t p_CAMSubmitTargetSurface;
 static CAMCheckMemSegmentation_t p_CAMCheckMemSegmentation;
 
+static char s_loadWhy[96] = "";
+
 static bool load_camera_rpl() {
     if (s_mod) return true;
-    if (OSDynLoad_Acquire("camera.rpl", &s_mod) != OS_DYNLOAD_OK) { s_mod = nullptr; return false; }
+    // Already loaded by the process? Then just take it; otherwise load it.
+    static const char *const names[] = {"camera.rpl", "camera"};
+    int32_t err   = 0;
+    bool acquired = false;
+    for (const char *n : names) {
+        s_mod = nullptr;
+        if (OSDynLoad_IsModuleLoaded(n, &s_mod) == OS_DYNLOAD_OK && s_mod) break;
+        s_mod = nullptr;
+    }
+    if (!s_mod) {
+        for (const char *n : names) {
+            s_mod = nullptr;
+            err   = (int32_t) OSDynLoad_Acquire(n, &s_mod);
+            if (err == OS_DYNLOAD_OK && s_mod) { acquired = true; break; }
+            s_mod = nullptr;
+        }
+    }
+    if (!s_mod) {
+        snprintf(s_loadWhy, sizeof(s_loadWhy), "camera.rpl not available (OSDynLoad 0x%08X)", (unsigned) err);
+        return false;
+    }
     bool ok = true;
-#define FIND(name) ok &= OSDynLoad_FindExport(s_mod, OS_DYNLOAD_EXPORT_FUNC, #name, (void **) &p_##name) == OS_DYNLOAD_OK
+#define FIND(name)                                                                                          \
+    if (OSDynLoad_FindExport(s_mod, OS_DYNLOAD_EXPORT_FUNC, #name, (void **) &p_##name) != OS_DYNLOAD_OK) { \
+        ok = false;                                                                                          \
+        snprintf(s_loadWhy, sizeof(s_loadWhy), "camera.rpl has no %s", #name);                               \
+    }
     FIND(CAMInit);
     FIND(CAMExit);
     FIND(CAMOpen);
@@ -45,7 +74,10 @@ static bool load_camera_rpl() {
     FIND(CAMSubmitTargetSurface);
     FIND(CAMCheckMemSegmentation);
 #undef FIND
-    if (!ok) { OSDynLoad_Release(s_mod); s_mod = nullptr; }
+    if (!ok) {
+        if (acquired) OSDynLoad_Release(s_mod);
+        s_mod = nullptr;
+    }
     return ok;
 }
 
@@ -65,9 +97,21 @@ static volatile int s_ready = -1;      // index of the newest complete gray buff
 static volatile uint32_t s_frames = 0;
 static volatile bool s_running = false;
 
+// diagnostics: what the camera reports
+static volatile uint32_t s_evCount = 0, s_evFailed = 0, s_evOther = 0, s_evUnknownBuf = 0;
+static volatile int32_t s_evLastType = -1;
+
 static void on_camera_event(CAMEventData *ev) {
-    if (!ev || ev->eventType != CAMERA_DECODE_DONE || !s_running) return;
+    if (!ev) return;
+    s_evCount    = s_evCount + 1;
+    s_evLastType = (int32_t) ev->eventType;
+    if (ev->eventType != CAMERA_DECODE_DONE) { s_evOther = s_evOther + 1; return; }
+    if (!s_running) return;
     void *buf = ev->decode.surfaceBuffer;
+    if (ev->decode.failed) s_evFailed = s_evFailed + 1;
+    bool known = false;
+    for (int i = 0; i < NSURF; i++) known |= s_surf[i].surfaceBuffer == buf;
+    if (!known) s_evUnknownBuf = s_evUnknownBuf + 1;
     if (!ev->decode.failed && buf) {
         DCInvalidateRange(buf, CAMERA_Y_BUFFER_SIZE);
         int w = s_ready == 0 ? 1 : 0;  // write into the buffer that is not the published one
@@ -95,7 +139,21 @@ static void free_all() {
 }
 
 bool cam_running() { return s_running; }
+void cam_stats(uint32_t *events, uint32_t *failed, uint32_t *other, uint32_t *unknownBuf, int32_t *lastType) {
+    *events     = s_evCount;
+    *failed     = s_evFailed;
+    *other      = s_evOther;
+    *unknownBuf = s_evUnknownBuf;
+    *lastType   = s_evLastType;
+}
 uint32_t cam_frames() { return s_frames; }
+
+// Camera setups tried in turn while every decoded frame comes back failed:
+// bit 0 = 30 fps (else 15), bit 1 = forceDrc. The one that delivers frames is kept.
+// forceDrc puts the camera image on the whole GamePad screen (the TV keeps the page).
+#define CAM_VARIANTS 4
+static int s_variant = 3;  // 30 fps + forceDrc: the only setup that decodes inside the eShop
+static bool s_variantWorks = false;
 
 int cam_start() {
     if (s_running) return 0;
@@ -113,8 +171,8 @@ int cam_start() {
     setup.workMem.size     = (uint32_t) need;
     setup.workMem.pMem     = s_work;
     setup.eventHandler     = on_camera_event;
-    setup.mode.forceDrc    = FALSE;
-    setup.mode.fps         = CAMERA_FPS_15;
+    setup.mode.forceDrc    = (s_variant & 2) ? TRUE : FALSE;
+    setup.mode.fps         = (s_variant & 1) ? CAMERA_FPS_30 : CAMERA_FPS_15;
     setup.threadAffinity   = OS_THREAD_ATTRIB_AFFINITY_ANY;
     for (auto &g : s_gray) {
         g = (uint8_t *) MEMAllocFromDefaultHeapEx(CAM_W * CAM_H, 64);
@@ -129,10 +187,20 @@ int cam_start() {
         s_surf[i].pitch         = CAMERA_PITCH;
         s_surf[i].alignment     = CAMERA_YUV_BUFFER_ALIGNMENT;
         if (!s_surf[i].surfaceBuffer) { free_all(); return -105; }
+        memset(s_surf[i].surfaceBuffer, 0, CAMERA_YUV_BUFFER_SIZE);
+        DCFlushRange(s_surf[i].surfaceBuffer, CAMERA_YUV_BUFFER_SIZE);
     }
+    diag("camera: setup %d (%d fps, forceDrc %d) work %p/%08X size %d, surf %p/%08X seg %d, %p/%08X seg %d", s_variant,
+         (s_variant & 1) ? 30 : 15, (s_variant & 2) ? 1 : 0, s_work, (unsigned) OSEffectiveToPhysical((uint32_t) s_work),
+         (int) need, s_surf[0].surfaceBuffer, (unsigned) OSEffectiveToPhysical((uint32_t) s_surf[0].surfaceBuffer),
+         (int) p_CAMCheckMemSegmentation(s_surf[0].surfaceBuffer, CAMERA_YUV_BUFFER_SIZE), s_surf[1].surfaceBuffer,
+         (unsigned) OSEffectiveToPhysical((uint32_t) s_surf[1].surfaceBuffer),
+         (int) p_CAMCheckMemSegmentation(s_surf[1].surfaceBuffer, CAMERA_YUV_BUFFER_SIZE));
     CAMError err = 0;
     s_ready  = -1;
     s_frames = 0;
+    s_evCount = s_evFailed = s_evOther = s_evUnknownBuf = 0;
+    s_evLastType = -1;
     s_cam    = p_CAMInit(0, &setup, &err);
     if (s_cam < 0) { free_all(); return err ? -200 + err : -106; } // -2xx: CAMInit error
     s_running = true;
@@ -150,6 +218,23 @@ int cam_start() {
 
 static struct quirc *s_qr = nullptr;
 static uint32_t s_scannedFrame = 0;
+
+// Called on every poll: when only failed frames arrive, restart the camera with the next setup.
+void cam_check_retry() {
+    if (!s_running) return;
+    if (s_frames > 0) {
+        if (!s_variantWorks) diag("camera: setup %d delivers frames", s_variant);
+        s_variantWorks = true;
+        return;
+    }
+    if (s_variantWorks || s_evFailed < 30) return;
+    int next = (s_variant + 1) % CAM_VARIANTS;
+    diag("camera: setup %d gave %u failed frames, trying setup %d", s_variant, (unsigned) s_evFailed, next);
+    cam_stop();
+    s_variant = next;
+    int r = cam_start();
+    if (r) diag("camera: restart failed %d", r);
+}
 
 void cam_stop() {
     if (s_running) {
@@ -247,7 +332,7 @@ void cam_forget() {
 const char *cam_error_text(int code) {
     switch (code) {
     case 0: return "ok";
-    case -100: return "camera.rpl not available";
+    case -100: return s_loadWhy[0] ? s_loadWhy : "camera.rpl not available";
     case -101: return "CAMGetMemReq failed";
     case -102: return "not enough memory (work)";
     case -103: return "work memory not usable by the camera";
