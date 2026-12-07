@@ -324,8 +324,45 @@
     if (sel === 'BGM_WOOD_MAIN' || sel === 'BGM_WOOD_SETTING' || sel === 'BGM_WOOD_BOOT_0') return sel;
     return '';
   }
+  // Test (only when the console's eshop-u.ini says bgm=sd:h5test): can the applet play HTML5 audio?
+  // Reports the formats it accepts and what the <audio> element does, to the console's diag file.
+  var h5Test = null;
+  function h5AudioTest() {
+    if (h5Test) return;
+    var a;
+    try { a = document.createElement('audio'); } catch (e) { report('bgm-h5:create-error:' + e, true); return; }
+    h5Test = a;
+    var types = ['audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/ogg', 'video/mp4'], r = [];
+    for (var i = 0; i < types.length; i++) {
+      var v = '';
+      try { v = a.canPlayType ? a.canPlayType(types[i]) : 'no-fn'; } catch (e) { v = 'err'; }
+      r.push(types[i].split('/')[1] + '=' + (v || 'no'));
+    }
+    report('bgm-h5:can ' + r.join(','), true);
+    var evs = ['loadstart', 'loadedmetadata', 'canplay', 'playing', 'pause', 'ended', 'stalled', 'suspend'];
+    for (i = 0; i < evs.length; i++) (function (n) {
+      try { a.addEventListener(n, function () { report('bgm-h5:' + n + (n === 'playing' ? ' t=' + a.currentTime : ''), true); }, false); } catch (e) {}
+    })(evs[i]);
+    try {
+      a.addEventListener('error', function () { report('bgm-h5:error code=' + (a.error ? a.error.code : '?'), true); }, false);
+    } catch (e) {}
+    a.loop = true;
+    a.volume = 1;
+    a.src = '/ninja/snd/h5test.wav?v=1';
+    try { document.body.appendChild(a); } catch (e) {}
+    function go(why) {
+      try { var pr = a.play(); report('bgm-h5:play-called ' + why, true); if (pr && pr.then) pr.then(null, function (e) { report('bgm-h5:play-rejected ' + e, true); }); }
+      catch (e) { report('bgm-h5:play-error ' + e, true); }
+    }
+    go('auto');
+    // If autoplay is blocked, the first button press starts it.
+    function onKey() { go('key'); try { document.removeEventListener('keydown', onKey, true); document.removeEventListener('click', onKey, true); } catch (e) {} }
+    try { document.addEventListener('keydown', onKey, true); document.addEventListener('click', onKey, true); } catch (e) {}
+    setTimeout(function () { report('bgm-h5:after5s t=' + a.currentTime + ' paused=' + a.paused + ' state=' + a.readyState + ' net=' + a.networkState, true); }, 5000);
+  }
   function startBgm() {
     if (!PLUG) return; // only on the console, with the plugin (it does the SD swap)
+    if (PLUG.bgm === 'sd:h5test') { h5AudioTest(); return; }
     playBgm(bgmStartName(bgmSelected()));
   }
   function bgmFor(view) {
