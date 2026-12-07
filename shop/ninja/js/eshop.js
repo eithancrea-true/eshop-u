@@ -324,45 +324,8 @@
     if (sel === 'BGM_WOOD_MAIN' || sel === 'BGM_WOOD_SETTING' || sel === 'BGM_WOOD_BOOT_0') return sel;
     return '';
   }
-  // Test (only when the console's eshop-u.ini says bgm=sd:h5test): can the applet play HTML5 audio?
-  // Reports the formats it accepts and what the <audio> element does, to the console's diag file.
-  var h5Test = null;
-  function h5AudioTest() {
-    if (h5Test) return;
-    var a;
-    try { a = document.createElement('audio'); } catch (e) { report('bgm-h5:create-error:' + e, true); return; }
-    h5Test = a;
-    var types = ['audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/ogg', 'video/mp4'], r = [];
-    for (var i = 0; i < types.length; i++) {
-      var v = '';
-      try { v = a.canPlayType ? a.canPlayType(types[i]) : 'no-fn'; } catch (e) { v = 'err'; }
-      r.push(types[i].split('/')[1] + '=' + (v || 'no'));
-    }
-    report('bgm-h5:can ' + r.join(','), true);
-    var evs = ['loadstart', 'loadedmetadata', 'canplay', 'playing', 'pause', 'ended', 'stalled', 'suspend'];
-    for (i = 0; i < evs.length; i++) (function (n) {
-      try { a.addEventListener(n, function () { report('bgm-h5:' + n + (n === 'playing' ? ' t=' + a.currentTime : ''), true); }, false); } catch (e) {}
-    })(evs[i]);
-    try {
-      a.addEventListener('error', function () { report('bgm-h5:error code=' + (a.error ? a.error.code : '?'), true); }, false);
-    } catch (e) {}
-    a.loop = true;
-    a.volume = 1;
-    a.src = '/ninja/snd/h5test.wav?v=1';
-    try { document.body.appendChild(a); } catch (e) {}
-    function go(why) {
-      try { var pr = a.play(); report('bgm-h5:play-called ' + why, true); if (pr && pr.then) pr.then(null, function (e) { report('bgm-h5:play-rejected ' + e, true); }); }
-      catch (e) { report('bgm-h5:play-error ' + e, true); }
-    }
-    go('auto');
-    // If autoplay is blocked, the first button press starts it.
-    function onKey() { go('key'); try { document.removeEventListener('keydown', onKey, true); document.removeEventListener('click', onKey, true); } catch (e) {} }
-    try { document.addEventListener('keydown', onKey, true); document.addEventListener('click', onKey, true); } catch (e) {}
-    setTimeout(function () { report('bgm-h5:after5s t=' + a.currentTime + ' paused=' + a.paused + ' state=' + a.readyState + ' net=' + a.networkState, true); }, 5000);
-  }
   function startBgm() {
     if (!PLUG) return; // only on the console, with the plugin (it does the SD swap)
-    if (PLUG.bgm === 'sd:h5test') { h5AudioTest(); return; }
     playBgm(bgmStartName(bgmSelected()));
   }
   function bgmFor(view) {
@@ -2160,11 +2123,8 @@
     else if (CURRENCY !== 'USD' || !FX_CACHE || !FX_CACHE.rates)
       h += '<div class="note currency-rate">' + esc(T('currency_wait')) + '</div>';
     h += '<div class="note currency-credit">' + esc(T('currency_server')) + '</div>';
-    var cur = (PLUG && PLUG.bgm) || load('bgm', 'auto'), list = bgmList();
-    h += '<div class="group-title">' + esc(T('music')) + '</div>';
-    if (PLUG) h += '<div class="note">' + esc(T('season_now', seasonName(PLUG.season))) + ' ' +
-      esc(PLUG.nmusic ? T('music_files', PLUG.nmusic) : T('music_hint')) + '</div>';
-    for (i = 0; i < list.length; i++) h += menuRow('bgm', list[i].id, 'ico-music', list[i].name, list[i].sub, cur === list[i].id);
+    // No music section: the applet's background music cannot be changed (it never goes through a file
+    // the plugin can swap, the page cannot pick another song, and the applet has no HTML5 audio).
     h += serverSection();
     h += pluginUpdateSection();
     h += '<div class="group-title">' + esc(T('info')) + '</div><div class="panel">' +
@@ -2427,7 +2387,6 @@
     $('side-back').className = 'side-item side-bottom' + (home ? '' : ' light') + ' f';
     $('back-ico').className = 'side-ico ' + (home ? 'ico-close' : 'ico-back');
     $('back-label').innerHTML = esc(T(home ? 'close' : 'back'));
-    bgmFor(view);
     window.scrollTo(0, 0);
     if (view === 'shot') {
       if (shotKeepHidden) { var vw = $('viewer'); if (vw) vw.className = 'vw-hide'; }
@@ -3248,7 +3207,6 @@
           if (ok) {
             save('bgm', arg);
             if (PLUG) PLUG.bgm = arg;
-            if (!/^sd:|^auto$/.test(arg)) playBgm(bgmStartName(arg)); // SD songs apply when the store opens again
             markSelected(el);
             dialog(esc(T('music_saved')), [{ label: T('ok'), primary: true }]);
           } else {
@@ -3661,7 +3619,6 @@
       tries++;
       findPlugin(function (j) {
         PLUG = j && j.v ? j : null;
-        if (PLUG) startBgm();
         if (PLUG) route(); // Re-check the maintenance exception once the console account is known.
         var langSynced = false;
         if (PLUG && PLUG.lang && hasLang(PLUG.lang)) {

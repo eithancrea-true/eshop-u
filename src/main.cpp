@@ -126,43 +126,6 @@ static char g_bgm_sdrel[128];   // SD file relative to the SD root, or ""
 static const char *const BGM_ALLOWED[] = {"BGM_WOOD_MAIN", "BGM_WOOD_SETTING", "BGM_WOOD_BOOT_0"};
 static const char BGM_MAIN_FILE[]      = "BGM_WOOD_MAIN.dspadpcm.bfstm";
 static volatile uint32_t g_stream_opens = 0;  // any .bfstm opened by the eShop (diagnostic)
-// Read statistics (diagnostic): which file handles carry the most data, and which of them start
-// with "FSTM" (a music stream). Handles from FSOpenFile are named with the path they were opened with.
-struct ReadStat { uint32_t handle, reads, bytes; uint8_t fstm, fsa; char name[40]; };
-static ReadStat g_rd[24];
-static volatile uint32_t g_rd_n = 0, g_rd_total = 0, g_rd_fstm_calls = 0;
-static ReadStat *rd_slot(uint32_t handle, bool fsa) {
-    uint32_t n = g_rd_n;
-    for (uint32_t i = 0; i < n; i++)
-        if (g_rd[i].handle == handle && g_rd[i].fsa == (fsa ? 1 : 0)) return &g_rd[i];
-    if (n >= sizeof(g_rd) / sizeof(g_rd[0])) return nullptr;
-    ReadStat *r = &g_rd[n];
-    memset(r, 0, sizeof(*r));
-    r->handle = handle;
-    r->fsa    = fsa ? 1 : 0;
-    g_rd_n    = n + 1;
-    return r;
-}
-static void rd_name(uint32_t handle, const char *path) {
-    if (!path) return;
-    ReadStat *r = rd_slot(handle, false);
-    if (!r) return;
-    size_t n = strlen(path);
-    snprintf(r->name, sizeof(r->name), "%s", n >= sizeof(r->name) ? path + n - (sizeof(r->name) - 1) : path);
-}
-static void rd_count(uint32_t handle, bool fsa, uint32_t bytes) {
-    g_rd_total = g_rd_total + 1;
-    ReadStat *r = rd_slot(handle, fsa);
-    if (!r) return;
-    r->reads = r->reads + 1;
-    r->bytes = r->bytes + bytes;
-}
-static void rd_check_fstm(uint32_t handle, bool fsa, const void *buf, uint32_t bytes) {
-    if (!buf || bytes < 4 || memcmp(buf, "FSTM", 4) != 0) return;
-    g_rd_fstm_calls = g_rd_fstm_calls + 1;
-    ReadStat *r = rd_slot(handle, fsa);
-    if (r) r->fstm = 1;
-}
 static char g_stream_last[96];                // the last one
 
 // strstr without case (the sound library may build the stream path with another case).
@@ -709,9 +672,6 @@ static void after_open(const char *path) {
             g_bgm_redirect = 0;
             g_bgm_seen_fsa = 0;
             g_stream_opens = 0;
-            g_rd_n = 0;
-            g_rd_total = 0;
-            g_rd_fstm_calls = 0;
             g_stream_last[0] = 0;
             int px = local_server_open_proxy(g_cfg.proxy);
             if (px == 80) set_target("127.0.0.1");
@@ -745,7 +705,6 @@ DECL_FUNCTION(FSStatus, FSOpenFile_eShop, FSClient *client, FSCmdBlock *block, c
     const char *p = bgm_redirect(client, path, buf, sizeof(buf));
     // Call through first: if Inkay is hooked "inside" us, its rewrite happens here.
     FSStatus res = real_FSOpenFile_eShop(client, block, p, mode, handle, errorMask);
-    if (res == FS_STATUS_OK && handle) rd_name((uint32_t) *handle, path);
     after_open(path);
     return res;
 }
@@ -775,55 +734,10 @@ DECL_FUNCTION(FSStatus, FSOpenFileExAsync_eShop, FSClient *client, FSCmdBlock *b
                                         preallocSize, handle, errorMask, asyncData);
 }
 
-// FSA (the newer file API): traced and counted, so the log shows if the music goes this way.
-DECL_FUNCTION(FSError, FSAOpenFileEx_eShop, FSAClientHandle client, const char *path, const char *mode, FSMode createMode,
-              FSOpenFileFlags openFlag, uint32_t preallocSize, FSAFileHandle *outFileHandle) {
-    trace_open(path, 'F');
-    note_stream(path);
-    if (path && g_cfg.enabled && find_nocase(path, BGM_MAIN_FILE)) g_bgm_seen_fsa = g_bgm_seen_fsa + 1;
-    return real_FSAOpenFileEx_eShop(client, path, mode, createMode, openFlag, preallocSize, outFileHandle);
-}
 
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFile_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFile, WUPS_FP_TARGET_PROCESS_ESHOP);
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFileExAsync_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFileExAsync, WUPS_FP_TARGET_PROCESS_ESHOP);
-WUPS_MUST_REPLACE_FOR_PROCESS(FSAOpenFileEx_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSAOpenFileEx, WUPS_FP_TARGET_PROCESS_ESHOP);
 
-// File reads (diagnostic): the sync calls are checked for an "FSTM" header after they return; the
-// async ones (which the sync ones also go through) are counted.
-DECL_FUNCTION(FSStatus, FSReadFile_eShop, FSClient *client, FSCmdBlock *block, uint8_t *buffer, uint32_t size, uint32_t count,
-              FSFileHandle handle, uint32_t unk1, FSErrorFlag errorMask) {
-    FSStatus res = real_FSReadFile_eShop(client, block, buffer, size, count, handle, unk1, errorMask);
-    if (res > 0) rd_check_fstm((uint32_t) handle, false, buffer, (uint32_t) res * size);
-    return res;
-}
-DECL_FUNCTION(FSStatus, FSReadFileWithPos_eShop, FSClient *client, FSCmdBlock *block, uint8_t *buffer, uint32_t size,
-              uint32_t count, uint32_t pos, FSFileHandle handle, uint32_t unk1, FSErrorFlag errorMask) {
-    FSStatus res = real_FSReadFileWithPos_eShop(client, block, buffer, size, count, pos, handle, unk1, errorMask);
-    if (res > 0) rd_check_fstm((uint32_t) handle, false, buffer, (uint32_t) res * size);
-    return res;
-}
-DECL_FUNCTION(FSStatus, FSReadFileAsync_eShop, FSClient *client, FSCmdBlock *block, uint8_t *buffer, uint32_t size,
-              uint32_t count, FSFileHandle handle, uint32_t unk1, FSErrorFlag errorMask, FSAsyncData *asyncData) {
-    rd_count((uint32_t) handle, false, size * count);
-    return real_FSReadFileAsync_eShop(client, block, buffer, size, count, handle, unk1, errorMask, asyncData);
-}
-DECL_FUNCTION(FSStatus, FSReadFileWithPosAsync_eShop, FSClient *client, FSCmdBlock *block, uint8_t *buffer, uint32_t size,
-              uint32_t count, uint32_t pos, FSFileHandle handle, uint32_t unk1, FSErrorFlag errorMask, FSAsyncData *asyncData) {
-    rd_count((uint32_t) handle, false, size * count);
-    return real_FSReadFileWithPosAsync_eShop(client, block, buffer, size, count, pos, handle, unk1, errorMask, asyncData);
-}
-DECL_FUNCTION(FSError, FSAReadFile_eShop, FSAClientHandle client, void *buffer, uint32_t size, uint32_t count,
-              FSAFileHandle handle, uint32_t flags) {
-    rd_count((uint32_t) handle, true, size * count);
-    FSError res = real_FSAReadFile_eShop(client, buffer, size, count, handle, flags);
-    if ((int32_t) res > 0) rd_check_fstm((uint32_t) handle, true, buffer, (uint32_t) res * size);
-    return res;
-}
-WUPS_MUST_REPLACE_FOR_PROCESS(FSReadFile_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSReadFile, WUPS_FP_TARGET_PROCESS_ESHOP);
-WUPS_MUST_REPLACE_FOR_PROCESS(FSReadFileWithPos_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSReadFileWithPos, WUPS_FP_TARGET_PROCESS_ESHOP);
-WUPS_MUST_REPLACE_FOR_PROCESS(FSReadFileAsync_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSReadFileAsync, WUPS_FP_TARGET_PROCESS_ESHOP);
-WUPS_MUST_REPLACE_FOR_PROCESS(FSReadFileWithPosAsync_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSReadFileWithPosAsync, WUPS_FP_TARGET_PROCESS_ESHOP);
-WUPS_MUST_REPLACE_FOR_PROCESS(FSAReadFile_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSAReadFile, WUPS_FP_TARGET_PROCESS_ESHOP);
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFileAsync_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFileAsync, WUPS_FP_TARGET_PROCESS_ESHOP);
 WUPS_MUST_REPLACE_FOR_PROCESS(FSOpenFileEx_eShop, WUPS_LOADER_LIBRARY_COREINIT, FSOpenFileEx, WUPS_FP_TARGET_PROCESS_ESHOP);
 
@@ -873,11 +787,6 @@ static void flush_eshop_results() {
              season_now(), g_bgm_sdrel[0] ? g_bgm_sdrel : "-", g_bgm_seen, g_bgm_seen_fsa, g_bgm_redirect,
              g_bgm_redirect ? " -> " : "", g_bgm_redirect ? g_bgm_path : "");
     log_line("  Music streams opened (any .bfstm): %u, last: %s", g_stream_opens, g_stream_last[0] ? g_stream_last : "-");
-    log_line("  File reads: %u calls, %u handles, %u reads starting with FSTM", g_rd_total, g_rd_n, g_rd_fstm_calls);
-    for (uint32_t i = 0; i < g_rd_n && i < sizeof(g_rd) / sizeof(g_rd[0]); i++)
-        if (g_rd[i].bytes >= 65536 || g_rd[i].fstm)
-            log_line("    handle %08x%s: %u reads, %u KB%s, %s", g_rd[i].handle, g_rd[i].fsa ? " (FSA)" : "", g_rd[i].reads,
-                     g_rd[i].bytes / 1024, g_rd[i].fstm ? ", FSTM" : "", g_rd[i].name[0] ? g_rd[i].name : "(opened elsewhere)");
     if (g_hit_url_p == 0 && g_hit_url_n == 0) {
         log_line("  -> eShop URL not found. Is Inkay enabled? (or set override_nintendo=1)");
     } else if (g_hit_allow_p == 0 && g_hit_allow_n == 0) {
@@ -891,10 +800,8 @@ static void flush_eshop_results() {
 static Config s_edit;
 static bool s_editChanged = false, s_rebuild = false;
 static const uint32_t PORTS[] = {80, 8080, 8000, 8081, 5000, 3000};
-static ConfigItemMultipleValuesPair s_portPairs[7], s_bgmPairs[5], s_langPairs[LANG_COUNT];
-static char s_portNames[7][8], s_bgmOther[40], s_srvText[96];
-static const char *const BGM_IDS[] = {"auto", "BGM_WOOD_MAIN", "BGM_WOOD_SETTING", "BGM_WOOD_BOOT_0"};
-static const StrKey BGM_STR_KEYS[] = {STR_BGM_AUTO, STR_BGM_MAIN, STR_BGM_SETTING, STR_BGM_BOOT};
+static ConfigItemMultipleValuesPair s_portPairs[7], s_langPairs[LANG_COUNT];
+static char s_portNames[7][8], s_srvText[96];
 
 static void cb_enabled(ConfigItemBoolean *, bool v) { s_edit.enabled = v; s_editChanged = true; }
 static void cb_override(ConfigItemBoolean *, bool v) { s_edit.override_nintendo = v; s_editChanged = true; }
@@ -904,10 +811,6 @@ static void cb_ip(ConfigItemIPAddress *, uint32_t ip) {
     s_editChanged = true;
 }
 static void cb_port(ConfigItemMultipleValues *, uint32_t v) { s_edit.port = (int) v; s_editChanged = true; }
-static void cb_bgm(ConfigItemMultipleValues *, uint32_t v) {
-    snprintf(s_edit.bgm, sizeof(s_edit.bgm), "%s", v < 4 ? BGM_IDS[v] : s_bgmOther);
-    s_editChanged = true;
-}
 static void cb_lang(ConfigItemMultipleValues *, uint32_t v) {
     snprintf(s_edit.lang, sizeof(s_edit.lang), "%s", lang_code((int) v));
     s_editChanged = true;
@@ -953,19 +856,7 @@ static WUPSConfigAPICallbackStatus cfg_open(WUPSConfigCategoryHandle root) {
     }
     ok &= WUPSConfigItemMultipleValues_AddToCategory(root, "port", tr(STR_CFG_PORT), 0, cur, s_portPairs, np, cb_port) ==
           WUPSCONFIG_API_RESULT_SUCCESS;
-    int nb = 4, bcur = 0;
-    for (int i = 0; i < 4; i++) {
-        s_bgmPairs[i] = {(uint32_t) i, tr(BGM_STR_KEYS[i])};
-        if (strcmp(s_edit.bgm, BGM_IDS[i]) == 0) bcur = i;
-    }
-    if (strncmp(s_edit.bgm, "sd:", 3) == 0) {
-        snprintf(s_bgmOther, sizeof(s_bgmOther), "%s", s_edit.bgm);
-        s_bgmPairs[4] = {4, s_bgmOther};
-        nb   = 5;
-        bcur = 4;
-    }
-    ok &= WUPSConfigItemMultipleValues_AddToCategory(root, "bgm", tr(STR_CFG_BGM), 0, bcur, s_bgmPairs, nb, cb_bgm) ==
-          WUPSCONFIG_API_RESULT_SUCCESS;
+    // No music item: the eShop applet's background music cannot be changed by the plugin.
     int lcur = lang_index(s_edit.lang);
     if (lcur < 0) lcur = LANG_EN;
     for (int i = 0; i < LANG_COUNT; i++) {
