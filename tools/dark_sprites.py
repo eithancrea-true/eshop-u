@@ -106,20 +106,37 @@ def dark_sprite(png, first_row=0):
     if acc:
         white, dark = (255, 255, 255), dark_grey(255)
         span = sum((white[k] - acc[k]) ** 2 for k in range(3)) or 1
+
+        def whiteness(i):
+            t = sum((src[i + k] - acc[k]) * (white[k] - acc[k]) for k in range(3)) / span
+            return max(0.0, min(1.0, t))
+
+        # The white details are the neutral pixels plus the light accent pixels joined to them (a flood fill), so
+        # a light pixel that is part of a white line is found even when no neutral pixel is right next to it.
+        # A light area not joined to any white detail (the glow of the light icon) is kept.
+        mark = bytearray(neutral)
+        stack = [n for n in range(w * h) if neutral[n]]
+        while stack:
+            n = stack.pop()
+            y, x = divmod(n, w)
+            for yy in range(max(first_row, y - 1), min(h, y + 2)):
+                for xx in range(max(0, x - 1), min(w, x + 2)):
+                    m = yy * w + xx
+                    if not mark[m] and src[m * 4 + 3] and whiteness(m * 4) > 0.2:
+                        mark[m] = 1
+                        stack.append(m)
         for y in range(first_row, h):
             for x in range(w):
-                i = (y * w + x) * 4
-                if not src[i + 3] or neutral[y * w + x]:
+                n = y * w + x
+                i = n * 4
+                if not src[i + 3] or neutral[n]:
                     continue
-                if not any(neutral[yy * w + xx] for yy in range(max(first_row, y - 2), min(h, y + 3))
-                           for xx in range(max(0, x - 2), min(w, x + 3))):
-                    continue  # not next to a white detail (e.g. the glow of the light icon): keep
-                p = src[i:i + 3]
-                t = sum((p[k] - acc[k]) * (white[k] - acc[k]) for k in range(3)) / span
-                if t <= 0:
+                if not mark[n] and not any(mark[yy * w + xx] for yy in range(max(first_row, y - 2), min(h, y + 3))
+                                           for xx in range(max(0, x - 2), min(w, x + 3))):
                     continue
-                t = min(1.0, t)
-                px[i:i + 3] = bytes(max(0, min(255, round(p[k] - t * (white[k] - dark[k])))) for k in range(3))
+                t = whiteness(i)
+                if t > 0:
+                    px[i:i + 3] = bytes(max(0, min(255, round(src[i + k] - t * (white[k] - dark[k])))) for k in range(3))
     return encode(w, h, ihdr, px)
 
 

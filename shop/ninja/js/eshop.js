@@ -149,11 +149,11 @@
       '.pg-prev{background-position:0 -122px!important;}.pg-next{background-position:0 -184px!important;}' +
       '.pg-prev:focus,.pg-prev.pressed{background-position:0 -246px!important;}.pg-next:focus,.pg-next.pressed{background-position:0 -308px!important;}' :
       '#side .hint,#side-balance .side-ico,#side-search .side-ico,#side-back .side-ico.ico-back,#side-back .side-ico.ico-close,.vw-close{' +
-      'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=161)!important;}' +
+      'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=162)!important;}' +
       (DARK_MODE ? 'body.dark-mode #side-back .side-ico.ico-back,body.dark-mode #side-back:focus .side-ico.ico-back,' +
         'body.dark-mode #side-back.pressed .side-ico.ico-back,body.dark-mode #side-back:active .side-ico.ico-back{' +
-        'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=161)!important;}' : '') +
-      '#topbar .top-ico{background-image:url(/ninja/img/geisha/' + topSet + '.png?v=161)!important;}' +
+        'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=162)!important;}' : '') +
+      '#topbar .top-ico{background-image:url(/ninja/img/geisha/' + topSet + '.png?v=162)!important;}' +
       '.pg-arrow{background-image:url(/ninja/img/geisha/' + pageSet + '.png?v=134)!important;}';
     var css = '#top-search,.top-search{border-color:' + c.main + '!important;}' + pcIcons +
       (DARK_MODE ? 'body.dark-mode #side .hint{background-image:url(/ninja/img/geisha/menu' + sprite + '.png?v=136)!important;}' : '') +
