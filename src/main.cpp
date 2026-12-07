@@ -125,6 +125,28 @@ static char g_bgm_sdrel[128];   // SD file relative to the SD root, or ""
 
 static const char *const BGM_ALLOWED[] = {"BGM_WOOD_MAIN", "BGM_WOOD_SETTING", "BGM_WOOD_BOOT_0"};
 static const char BGM_MAIN_FILE[]      = "BGM_WOOD_MAIN.dspadpcm.bfstm";
+static volatile uint32_t g_stream_opens = 0;  // any .bfstm opened by the eShop (diagnostic)
+static char g_stream_last[96];                // the last one
+
+// strstr without case (the sound library may build the stream path with another case).
+static const char *find_nocase(const char *hay, const char *needle) {
+    if (!hay || !needle) return nullptr;
+    size_t n = strlen(needle);
+    for (; *hay; hay++) {
+        size_t i = 0;
+        while (i < n && hay[i] && (hay[i] | 0x20) == (needle[i] | 0x20)) i++;
+        if (i == n) return hay;
+    }
+    return nullptr;
+}
+
+static void note_stream(const char *path) {
+    if (!path || !find_nocase(path, ".bfstm")) return;
+    g_stream_opens = g_stream_opens + 1;
+    size_t n = strlen(path);
+    const char *tail = n >= sizeof(g_stream_last) ? path + n - (sizeof(g_stream_last) - 1) : path;
+    snprintf(g_stream_last, sizeof(g_stream_last), "%s", tail);
+}
 
 // ---------------------------------------------------------------------------
 // Logging (only from plugin lifecycle hooks, never from inside the eShop)
@@ -558,7 +580,8 @@ static void rewrite_eshop_memory() {
 // If path is the main BGM stream and another track is chosen, write the new path to out and return it.
 static const char *bgm_redirect(FSClient *client, const char *path, char *out, size_t outSize) {
     if (!path || !g_cfg.enabled) return path;
-    const char *hit = strstr(path, BGM_MAIN_FILE);
+    note_stream(path);
+    const char *hit = find_nocase(path, BGM_MAIN_FILE);
     if (!hit) return path;
     g_bgm_seen = g_bgm_seen + 1;
     int n = 0;
@@ -581,7 +604,7 @@ static const char *bgm_redirect(FSClient *client, const char *path, char *out, s
 
 // Trace of the files the eShop opens (wiiu/eshop-u-trace.txt). Only in memory: the Wii U Menu
 // writes it to the SD when it gets the screen back (nothing is written from inside the eShop).
-static char g_trace[0x1400];
+static char g_trace[0x4000];
 static volatile int g_traceLen = 0, g_traceN = 0;
 static OSTime g_traceLast = 0;
 static volatile uint32_t g_traceSerial = 0;
@@ -598,7 +621,8 @@ static void trace_open(const char *path, char kind) {
     }
     g_traceLast = now;
     g_traceN = g_traceN + 1;
-    if (g_traceN > 64 && !strstr(path, ".bfstm")) return; // music streams are always recorded
+    // The first 64 opens, then only sound files (the music starts later than the startup burst).
+    if (g_traceN > 64 && !find_nocase(path, ".bf") && !find_nocase(path, "sound") && !find_nocase(path, "stream")) return;
     OSCalendarTime ct;
     OSTicksToCalendarTime(now, &ct);
     int len = g_traceLen;
@@ -647,6 +671,8 @@ static void after_open(const char *path) {
             g_bgm_seen     = 0;
             g_bgm_redirect = 0;
             g_bgm_seen_fsa = 0;
+            g_stream_opens = 0;
+            g_stream_last[0] = 0;
             int px = local_server_open_proxy(g_cfg.proxy);
             if (px == 80) set_target("127.0.0.1");
             else if (px > 0) {
@@ -712,7 +738,8 @@ DECL_FUNCTION(FSStatus, FSOpenFileExAsync_eShop, FSClient *client, FSCmdBlock *b
 DECL_FUNCTION(FSError, FSAOpenFileEx_eShop, FSAClientHandle client, const char *path, const char *mode, FSMode createMode,
               FSOpenFileFlags openFlag, uint32_t preallocSize, FSAFileHandle *outFileHandle) {
     trace_open(path, 'F');
-    if (path && g_cfg.enabled && strstr(path, BGM_MAIN_FILE)) g_bgm_seen_fsa = g_bgm_seen_fsa + 1;
+    note_stream(path);
+    if (path && g_cfg.enabled && find_nocase(path, BGM_MAIN_FILE)) g_bgm_seen_fsa = g_bgm_seen_fsa + 1;
     return real_FSAOpenFileEx_eShop(client, path, mode, createMode, openFlag, preallocSize, outFileHandle);
 }
 
@@ -767,6 +794,7 @@ static void flush_eshop_results() {
     log_line("  Music: bgm=%s season=%s SD file=%s, main stream opened %u times (+%u via FSA), redirected %u%s%s", g_cfg.bgm,
              season_now(), g_bgm_sdrel[0] ? g_bgm_sdrel : "-", g_bgm_seen, g_bgm_seen_fsa, g_bgm_redirect,
              g_bgm_redirect ? " -> " : "", g_bgm_redirect ? g_bgm_path : "");
+    log_line("  Music streams opened (any .bfstm): %u, last: %s", g_stream_opens, g_stream_last[0] ? g_stream_last : "-");
     if (g_hit_url_p == 0 && g_hit_url_n == 0) {
         log_line("  -> eShop URL not found. Is Inkay enabled? (or set override_nintendo=1)");
     } else if (g_hit_allow_p == 0 && g_hit_allow_n == 0) {
