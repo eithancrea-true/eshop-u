@@ -6,6 +6,7 @@
 #include <coreinit/memdefaultheap.h>
 #include <coreinit/memorymap.h>
 #include <coreinit/thread.h>
+#include <coreinit/time.h>
 #include <cstdio>
 #include <cstring>
 
@@ -148,12 +149,16 @@ void cam_stats(uint32_t *events, uint32_t *failed, uint32_t *other, uint32_t *un
 }
 uint32_t cam_frames() { return s_frames; }
 
-// Camera setups tried in turn while every decoded frame comes back failed:
-// bit 0 = 30 fps (else 15), bit 1 = forceDrc. The one that delivers frames is kept.
-// forceDrc puts the camera image on the whole GamePad screen (the TV keeps the page).
-#define CAM_VARIANTS 4
-static int s_variant = 3;  // 30 fps + forceDrc: the only setup that decodes inside the eShop
-static bool s_variantWorks = false;
+// Camera setups: bit 0 = 30 fps (else 15), bit 1 = forceDrc (camera image on the whole GamePad
+// screen; the TV keeps the page). The camera returns only failed frames for a while after it is
+// opened, so a setup gets CAM_SETUP_WAIT_S seconds before the next one is tried. The setup that
+// delivers frames is remembered and used first the next time.
+#define CAM_SETUP_WAIT_S 12
+static const int s_order[] = {1, 3, 0, 2};
+static int s_orderPos = 0;
+static int s_variant = 1;
+static bool s_gotFrame = false;
+static OSTime s_startTime = 0;
 
 int cam_start() {
     if (s_running) return 0;
@@ -201,6 +206,8 @@ int cam_start() {
     s_frames = 0;
     s_evCount = s_evFailed = s_evOther = s_evUnknownBuf = 0;
     s_evLastType = -1;
+    s_gotFrame  = false;
+    s_startTime = OSGetTime();
     s_cam    = p_CAMInit(0, &setup, &err);
     if (s_cam < 0) { free_all(); return err ? -200 + err : -106; } // -2xx: CAMInit error
     s_running = true;
@@ -222,14 +229,16 @@ static uint32_t s_scannedFrame = 0;
 // Called on every poll: when only failed frames arrive, restart the camera with the next setup.
 void cam_check_retry() {
     if (!s_running) return;
+    uint32_t ms = (uint32_t) OSTicksToMilliseconds(OSGetTime() - s_startTime);
     if (s_frames > 0) {
-        if (!s_variantWorks) diag("camera: setup %d delivers frames", s_variant);
-        s_variantWorks = true;
+        if (!s_gotFrame) diag("camera: setup %d first frame after %u ms (%u failed before)", s_variant, (unsigned) ms, (unsigned) s_evFailed);
+        s_gotFrame = true;
         return;
     }
-    if (s_variantWorks || s_evFailed < 30) return;
-    int next = (s_variant + 1) % CAM_VARIANTS;
-    diag("camera: setup %d gave %u failed frames, trying setup %d", s_variant, (unsigned) s_evFailed, next);
+    if (ms < CAM_SETUP_WAIT_S * 1000) return;
+    s_orderPos = (s_orderPos + 1) % (int) (sizeof(s_order) / sizeof(s_order[0]));
+    int next   = s_order[s_orderPos];
+    diag("camera: setup %d gave no frame in %u ms (%u failed), trying setup %d", s_variant, (unsigned) ms, (unsigned) s_evFailed, next);
     cam_stop();
     s_variant = next;
     int r = cam_start();

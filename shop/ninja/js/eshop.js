@@ -2281,9 +2281,14 @@
     if (!QR.on) return;
     api('/cam/poll', function (j) {
       if (!QR.on) return;
+      var st0 = $('qr-status');
+      if (st0 && j && !j.qr) {
+        var want = T(j.frames ? 'qr_hint' : 'qr_wait');
+        if (st0.innerHTML !== esc(want)) st0.innerHTML = esc(want);
+      }
       if (j && j.qr) {
         var id = qrIdFrom(j.qr);
-        report('qr-read:' + (id ? 'app' : 'other'), true);
+        report('qr-read:' + (id ? 'app:' + id : 'other'), true);
         if (id) { qrStop(); sound('ok'); go('title', id); return; }
         var st = $('qr-status');
         if (st) st.innerHTML = esc(T('qr_bad'));
@@ -2311,7 +2316,7 @@
       }
       QR.on = true;
       report('qr-cam-on', true);
-      if (st2) st2.innerHTML = esc(T('qr_hint'));
+      if (st2) st2.innerHTML = esc(T('qr_wait'));
       qrFrame(++QR.fg);
       qrPoll();
     }, 8000);
