@@ -1072,6 +1072,7 @@
         '<div class="tp2-side">' + main +
           link('btn-white' + (wish[it.id] ? ' on' : ''), 'wish', it.id, wishInner(!!wish[it.id])) +
           (inst ? link('btn-white', 'dlremove', it.id, esc(T('del'))) : '') +
+          (PC_WEB ? link('btn-white', 'sendwiiu', it.id, esc(T('send_wiiu'))) : '') +
         '</div>' +
         '<div class="tp2-head' + iconShapeClass(it) + '">' +
           '<div class="tp2-icon">' + art(it, 'icon') + '</div>' +
@@ -2222,9 +2223,109 @@
       '<div style="width:300px;margin:0 auto">' + link('btn-blue', 'redeem', null, esc(T('ok'))) + '</div>';
   };
 
+  // PC portal: "Send to Wii U" shows a QR code with this app's page; the console reads it with
+  // Search > Scan QR (GamePad camera). qrcode.js (MIT) is only loaded when it is needed.
+  function withQrLib(done) {
+    if (window.qrcode) { done(true); return; }
+    var sc = document.createElement('script');
+    sc.onload = function () { done(!!window.qrcode); };
+    sc.onerror = function () { done(false); };
+    sc.src = 'js/qrcode.js?v=1';
+    document.getElementsByTagName('head')[0].appendChild(sc);
+  }
+  function sendToWiiU(id) {
+    var it = byId[id];
+    if (!it) return;
+    var url = 'http://' + location.host + '/#title/' + encodeURIComponent(id);
+    withQrLib(function (ok) {
+      if (!ok) { sound('error'); dialog(esc(T('send_wiiu_fail')), [{ label: T('ok'), primary: true }]); return; }
+      var q = window.qrcode(0, 'M');
+      q.addData(url);
+      q.make();
+      report('send-wiiu:' + id);
+      dialog('<b>' + esc(T('send_wiiu')) + '</b><br>' + esc(it.name) +
+        '<div class="send-qr"><img src="' + q.createDataURL(6, 12) + '" alt="QR"></div>' +
+        '<div class="send-qr-hint">' + esc(T('send_wiiu_text')) + '</div>',
+        [{ label: T('ok'), primary: true }]);
+    });
+  }
+
+  // ------------------------------------------------------------------ QR scan (GamePad camera, through the plugin)
+  // The plugin turns the camera on, serves a small grayscale preview and reads QR codes (quirc).
+  // A code made by the PC portal's "Send to Wii U" holds the app page address: ...#title/<id>.
+  var QR = { on: false, starting: false, timer: null, fg: 0 };
+  function qrIdFrom(text) {
+    var m = /#title\/([^\/?#&\s]+)/.exec(String(text || ''));
+    if (!m) return null;
+    var id = m[1];
+    try { id = decodeURIComponent(id); } catch (e) {}
+    return id;
+  }
+  function qrStop() {
+    if (!QR.on) return;
+    QR.on = false;
+    QR.fg++;
+    if (QR.timer) { clearTimeout(QR.timer); QR.timer = null; }
+    api('/cam/stop', function () {});
+  }
+  // One preview chain at a time: a re-render (new <img>) starts a new chain and ends the old one.
+  function qrFrame(g) {
+    if (!QR.on || g !== QR.fg) return;
+    var im = $('qr-cam');
+    if (!im) return;
+    im.onload = im.onerror = function () { if (QR.on && g === QR.fg) setTimeout(function () { qrFrame(g); }, 150); };
+    im.src = LOCAL + '/cam/frame.bmp?t=' + new Date().getTime();
+  }
+  function qrPoll() {
+    if (!QR.on) return;
+    api('/cam/poll', function (j) {
+      if (!QR.on) return;
+      if (j && j.qr) {
+        var id = qrIdFrom(j.qr);
+        report('qr-read:' + (id ? 'app' : 'other'), true);
+        if (id) { qrStop(); sound('ok'); go('title', id); return; }
+        var st = $('qr-status');
+        if (st) st.innerHTML = esc(T('qr_bad'));
+        sound('error');
+      }
+      QR.timer = setTimeout(qrPoll, 350);
+    }, 4000);
+  }
+  function qrStart() {
+    var st = $('qr-status');
+    if (!PLUG) { if (st) st.innerHTML = esc(T('qr_need_plugin')); return; }
+    // the view may be drawn again (catalog/ping arriving): keep the camera that is already on
+    if (QR.on) { if (st) st.innerHTML = esc(T('qr_hint')); qrFrame(++QR.fg); return; }
+    if (QR.starting) return;
+    QR.starting = true;
+    api('/cam/start', function (j) {
+      QR.starting = false;
+      if (parseHash().view !== 'qr') { if (j && j.ok) api('/cam/stop', function () {}); return; }
+      var st2 = $('qr-status');
+      if (!j || !j.ok) {
+        var why = j ? j.msg + ' (' + j.err + ')' : lastApiError;
+        if (st2) st2.innerHTML = esc(T('qr_cam_fail', why));
+        report('qr-cam-error:' + why, true);
+        return;
+      }
+      QR.on = true;
+      report('qr-cam-on', true);
+      if (st2) st2.innerHTML = esc(T('qr_hint'));
+      qrFrame(++QR.fg);
+      qrPoll();
+    }, 8000);
+  }
+  views.qr = function () {
+    setTimeout(qrStart, 60);
+    return crumb(T('scan_qr')) +
+      '<div class="qr-wrap"><img id="qr-cam" class="qr-cam" alt=""><div class="qr-aim"></div></div>' +
+      '<div id="qr-status" class="qr-status">' + esc(T('qr_starting')) + '</div>';
+  };
+
   views.search = function (q) {
     return crumb(T('search')) +
       '<div class="field-wrap"><input class="field f" id="search-in" data-act="input" placeholder="' + esc(T('search_ph')) + '" value="' + esc(q || '') + '" autocomplete="off"></div>' +
+      (PC_WEB ? '' : '<div class="qr-btn-wrap">' + link('btn-white small', 'qrscan', null, esc(T('scan_qr'))) + '</div>') +
       '<div id="results">' + searchResults(q || '') + '</div>';
   };
 
@@ -2347,6 +2448,7 @@
     for (var i = 0; i < ids.length; i++) { var el = $(ids[i]); if (el) { if (ids[i] === cur) addClass(el, 'cur'); else delClass(el, 'cur'); } }
   }
   function render(view, arg) {
+    if (view !== 'qr') qrStop();
     if (GMAINTENANCE && !BANNED && !isMaintenanceOwner()) {
       document.body.className = (PC_WEB ? 'pc-web ' : '') + 'maintenance-page';
       $('side').style.display = 'none';
@@ -3031,6 +3133,8 @@
     if (PC_WEB && (act === 'rvwrite' || act === 'rvstar' || act === 'rvopt' || act === 'rvsend' || act === 'rvdel')) return;
     switch (act) {
       case 'home': sound('top'); go('home'); break;
+      case 'qrscan': sound('decide'); go('qr'); break;
+      case 'sendwiiu': sound('decide'); sendToWiiU(arg); break;
       case 'back': back(); break;
       case 'mymenu': case 'downloads': case 'activity': case 'settings': case 'news': case 'code':
         sound('decide'); go(act); break;
@@ -3348,7 +3452,9 @@
     if (!el || el === document.body) return true;
     if (el.tagName === 'INPUT' || el.tagName === 'SELECT') return true;
     if (dialogOpen && !isInDialog(el)) return false;
-    activate(el);
+    // The buttons are <a href="#">: if an action fails, the click must still not follow the link
+    // (that would jump back to eShop Home). The error goes to the log instead.
+    try { activate(el); } catch (err) { report('js-error:activate:' + (el.getAttribute('data-act') || '') + ':' + err); }
     return false;
   };
   function isInDialog(el) { while (el) { if (el.id === 'dlg') return true; el = el.parentNode; } return false; }
