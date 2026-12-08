@@ -265,6 +265,8 @@
       'body.dark-mode #side-back.side-bottom.light:focus .side-label,body.dark-mode #side-back.side-bottom.light.pressed .side-label,' +
       'body.dark-mode #side-back.side-bottom.light:active .side-label,' +
       '.dlg-small,.sim-note,.rvopt.sel{color:' + c.hot + '!important;}' +
+      '.sw-waves i{border-right-color:' + c.bright + '!important;}.sw-btn-ico:before{border-right-color:' + c.bright + '!important;}' +
+      '.sw-recv .sw-padscreen,.sw-done .sw-padscreen{background-color:' + c.main + '!important;}' +
       '.side-bottom.light:focus,.side-bottom.light.pressed,.side-bottom.light:active{color:' + c.hot + '!important;}' +
       '.selbox:focus,.selbox.pressed,.selbox.focus,.erow-main:focus,.erow-main.pressed,.ncard:focus,.ncard.pressed,' +
       '.portrait:focus .pt-art,.portrait.pressed .pt-art,.shot3:focus,.shot3.pressed,.rvopt.sel,.cc-tbtn.sel,' +
@@ -321,7 +323,9 @@
         try { route(); } catch (e) {}
       };
       sc.onerror = function () { if (n < 3) setTimeout(function () { retryTexts(n + 1); }, 1500); };
-      sc.src = 'js/i18n.js?v=148&r=' + n + '-' + new Date().getTime();
+      var orig = 'js/i18n.js', ss = document.getElementsByTagName('script');
+      for (var si = 0; si < ss.length; si++) if (/i18n\.js/.test(ss[si].src || '')) orig = ss[si].src;
+      sc.src = orig + (orig.indexOf('?') < 0 ? '?' : '&') + 'r=' + n + '-' + new Date().getTime();
       document.getElementsByTagName('head')[0].appendChild(sc);
     })(1);
   }
@@ -1184,7 +1188,7 @@
         '<div class="tp2-side">' + main +
           link('btn-white' + (wish[it.id] ? ' on' : ''), 'wish', it.id, wishInner(!!wish[it.id])) +
           (inst ? link('btn-white', 'dlremove', it.id, esc(T('del'))) : '') +
-          (PC_WEB ? link('btn-white', 'sendwiiu', it.id, esc(T('send_wiiu'))) : '') +
+          (PC_WEB ? link('btn-white', 'sendwiiu', it.id, '<span class="sw-btn-ico"></span>' + esc(T('send_wiiu'))) : '') +
         '</div>' +
         '<div class="tp2-head' + iconShapeClass(it) + '">' +
           '<div class="tp2-icon">' + art(it, 'icon') + '</div>' +
@@ -2351,24 +2355,39 @@
     };
     x.send(null);
   }
+  // A PC sending signals to a Wii U GamePad (CSS only, so the console's browser draws it too).
+  // mode: 'send' (waves going out), 'done' (sent), 'recv' (the GamePad receiving).
+  function swScene(mode) {
+    return '<div class="sw-scene sw-' + mode + '">' +
+      '<div class="sw-pc"><div class="sw-screen"></div><div class="sw-stand"></div></div>' +
+      '<div class="sw-waves"><i></i><i></i><i></i></div>' +
+      '<div class="sw-wiiu"><div class="sw-pad"><div class="sw-padscreen"></div></div></div>' +
+      '</div>';
+  }
   function sendToWiiU(id) {
     var it = byId[id];
     if (!it) return;
     var base = REVIEWS_API + '/send?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(it.name || '');
-    var fail = function () { sound('error'); dialog(esc(T('send_wiiu_fail')), [{ label: T('ok'), primary: true }]); };
-    var ok = function () {
+    var shown = new Date().getTime(), result = null;
+    dialog(swScene('send') + '<b>' + esc(T('send_wiiu_sending')) + '</b><br>' + esc(it.name), [{ label: T('cancel') }]);
+    var finish = function (ok) {
+      // let the waves run for a moment, so the send can be seen
+      var wait = 1400 - (new Date().getTime() - shown);
+      if (wait > 0) { setTimeout(function () { finish(ok); }, wait); return; }
+      if (!dialogOpen) return; // closed while sending: the send still happened, nothing to show
+      if (!ok) { sound('error'); dialog(esc(T('send_wiiu_fail')), [{ label: T('ok'), primary: true }]); return; }
       sound('ok');
       report('send-wiiu:' + id);
-      dialog('<b>' + esc(T('send_wiiu_done')) + '</b><br>' + esc(it.name) +
+      dialog(swScene('done') + '<b>' + esc(T('send_wiiu_done')) + '</b><br>' + esc(it.name) +
         '<div class="send-hint">' + esc(T('send_wiiu_text')) + '</div>', [{ label: T('ok'), primary: true }]);
     };
     sendXhr(base + '&t=' + new Date().getTime(), function (j) {
-      if (j && j.ok) { ok(); return; }
-      if (!j || j.err !== 'v6') { fail(); return; }
+      if (j && j.ok) { finish(true); return; }
+      if (!j || j.err !== 'v6') { finish(false); return; }
       sendXhr('https://api.ipify.org?format=json', function (ipj) {
-        if (!ipj || !ipj.ip) { fail(); return; }
+        if (!ipj || !ipj.ip) { finish(false); return; }
         sendXhr(base + '&v4=' + encodeURIComponent(ipj.ip) + '&t=' + new Date().getTime(), function (j2) {
-          if (j2 && j2.ok) ok(); else fail();
+          finish(!!(j2 && j2.ok));
         });
       });
     });
@@ -2384,7 +2403,7 @@
       var id = j.item, name = (byId[id] && byId[id].name) || j.name || id;
       report('inbox:' + id, true);
       sound('ok');
-      dialog('<b>' + esc(T('inbox_title')) + '</b><br>' + esc(name), [
+      dialog(swScene('recv') + '<b>' + esc(T('inbox_title')) + '</b><br>' + esc(name), [
         { label: T('cancel') },
         { label: T('inbox_open'), primary: true, fn: function () { go('title', id); } }
       ]);
