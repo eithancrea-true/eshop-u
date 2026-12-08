@@ -114,6 +114,96 @@
   var ACCENT = load('accent', 'orange');
   if (!ACCENT_COLORS[ACCENT]) ACCENT = 'orange';
   var DARK_MODE = !!load('dark_mode', false);
+  // PC portal, dark mode: the side-menu and top-bar sheets are made dark in the browser from the original
+  // sheets, with the same method the plugin uses on the console (src/flim.cpp dark_icon_sheet): neutral
+  // grey/white pixels get their lightness inverted, and accent pixels blended into white details lose
+  // the white part. Nothing derived from Nintendo's images is published; each browser makes its own.
+  var PC_DARK = { menu: null, top: null, busy: false };
+  function darkGrey(lum, o, i) {
+    var v = 46 + Math.floor((255 - lum) * (226 - 46) / 255);
+    o[i] = v > 4 ? v - 4 : 0; o[i + 1] = v; o[i + 2] = v + 6 > 255 ? 255 : v + 6;
+  }
+  function darkIconSheet(px, w, h, firstRow) {
+    var n = w * h, src = new Uint8ClampedArray(px), flag = new Uint8Array(n), stack = new Uint32Array(n), sp = 0;
+    var hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)], nAcc = 0, x, y, i, j, k;
+    for (y = firstRow; y < h; y++)
+      for (x = 0; x < w; x++) {
+        i = (y * w + x) * 4;
+        if (!src[i + 3]) continue;
+        var hi = Math.max(src[i], src[i + 1], src[i + 2]), lo = Math.min(src[i], src[i + 1], src[i + 2]);
+        if (hi - lo <= 40) {
+          flag[y * w + x] = 3;
+          stack[sp++] = y * w + x;
+          darkGrey(Math.floor((src[i] * 30 + src[i + 1] * 59 + src[i + 2] * 11) / 100), px, i);
+        } else if (src[i + 3] === 255 && hi - lo > 100) {
+          hist[0][src[i]]++; hist[1][src[i + 1]]++; hist[2][src[i + 2]]++; nAcc++;
+        }
+      }
+    if (!nAcc) return;
+    var acc = [0, 0, 0], dark = [0, 0, 0], span = 0;
+    for (k = 0; k < 3; k++) {
+      var c = 0, v = 0;
+      while (v < 255 && c + hist[k][v] <= nAcc / 2) c += hist[k][v++];
+      acc[k] = v;
+    }
+    darkGrey(255, dark, 0);
+    for (k = 0; k < 3; k++) span += (255 - acc[k]) * (255 - acc[k]);
+    if (span < 1) span = 1;
+    function whiteness(i) {
+      var t = 0;
+      for (var k = 0; k < 3; k++) t += (src[i + k] - acc[k]) * (255 - acc[k]);
+      t /= span;
+      return t < 0 ? 0 : (t > 1 ? 1 : t);
+    }
+    while (sp) {
+      var m = stack[--sp], my = Math.floor(m / w), mx = m % w, yy, xx;
+      for (yy = my > firstRow ? my - 1 : my; yy <= my + 1 && yy < h; yy++)
+        for (xx = mx ? mx - 1 : 0; xx <= mx + 1 && xx < w; xx++) {
+          j = yy * w + xx;
+          if (!(flag[j] & 2) && src[j * 4 + 3] && whiteness(j * 4) > 0.2) { flag[j] |= 2; stack[sp++] = j; }
+        }
+    }
+    for (y = firstRow; y < h; y++)
+      for (x = 0; x < w; x++) {
+        j = y * w + x; i = j * 4;
+        if (!src[i + 3] || (flag[j] & 1)) continue;
+        var near = (flag[j] & 2) !== 0;
+        for (var y2 = y >= firstRow + 2 ? y - 2 : firstRow; !near && y2 <= y + 2 && y2 < h; y2++)
+          for (var x2 = x >= 2 ? x - 2 : 0; !near && x2 <= x + 2 && x2 < w; x2++) near = (flag[y2 * w + x2] & 2) !== 0;
+        if (!near) continue;
+        var t = whiteness(i);
+        if (t <= 0) continue;
+        for (k = 0; k < 3; k++) px[i + k] = Math.round(src[i + k] - t * (255 - dark[k]));
+      }
+  }
+  function makeDarkSheet(url, firstRow, done) {
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var cv = document.createElement('canvas');
+        cv.width = im.width; cv.height = im.height;
+        var cx = cv.getContext('2d');
+        cx.drawImage(im, 0, 0);
+        var d = cx.getImageData(0, 0, cv.width, cv.height);
+        darkIconSheet(d.data, cv.width, cv.height, firstRow);
+        cx.putImageData(d, 0, 0);
+        done(cv.toDataURL('image/png'));
+      } catch (e) { done(null); }
+    };
+    im.onerror = function () { done(null); };
+    im.src = url;
+  }
+  function pcDarkSheets(menuUrl, topUrl) {
+    if (PC_DARK.busy || (PC_DARK.menu && PC_DARK.top)) return;
+    PC_DARK.busy = true;
+    makeDarkSheet(menuUrl, 386, function (m) {
+      makeDarkSheet(topUrl, 0, function (t) {
+        PC_DARK.menu = m; PC_DARK.top = t;
+        if (m || t) applyAccent();
+      });
+    });
+  }
   function applyAccent() {
     var c = ACCENT_COLORS[ACCENT] || ACCENT_COLORS.orange;
     var sprite = ACCENT === 'orange' ? '' : '-' + ACCENT;
@@ -125,8 +215,14 @@
     var nativeUi = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/';
     var menuSprite = 'url(' + nativeUi + 'menu-s86d7c3ff7b.png)';
     var topSprite = 'url(' + nativeUi + 'top-sf60fceedc4.png)';
+    var pcDark = PC_WEB && DARK_MODE;
+    if (pcDark) {
+      pcDarkSheets(nativeUi + 'menu-s86d7c3ff7b.png', nativeUi + 'top-sf60fceedc4.png');
+      if (PC_DARK.menu) menuSprite = 'url(' + PC_DARK.menu + ')';
+      if (PC_DARK.top) topSprite = 'url(' + PC_DARK.top + ')';
+    }
     var pageSprite = 'url(' + nativeUi + 'pagination-s043213fe99.png)';
-    var iconFilter = 'hue-rotate(' + (c.iconHue || 0) + 'deg)' + (DARK_MODE ? ' brightness(1.32)' : '');
+    var iconFilter = 'hue-rotate(' + (c.iconHue || 0) + 'deg)' + (DARK_MODE && !(pcDark && PC_DARK.menu) ? ' brightness(1.32)' : '');
     var pcIcons = PC_WEB ?
       '#side .hint{background-image:' + menuSprite + '!important;background-repeat:no-repeat!important;background-size:auto!important;color:transparent!important;}' +
       '#side-home .hint{background-position:0 -430px!important;}#side-mymenu .hint{background-position:0 -474px!important;}' +
@@ -213,6 +309,22 @@
   // ------------------------------------------------------------------ language
   var LANGS = window.ESHOPU_LANGS || [{ id: 'en', name: 'English' }];
   var TEXT = window.ESHOPU_TEXT || {};
+  // The texts (i18n.js) did not arrive (a failed or cut request through the console's proxy):
+  // load them again and redraw, instead of showing every text as its key.
+  if (!window.ESHOPU_TEXT) {
+    (function retryTexts(n) {
+      var sc = document.createElement('script');
+      sc.onload = function () {
+        if (!window.ESHOPU_TEXT) { if (n < 3) setTimeout(function () { retryTexts(n + 1); }, 1500); return; }
+        TEXT = window.ESHOPU_TEXT;
+        try { report('i18n-error:recovered-' + n, true); } catch (e) {}
+        try { route(); } catch (e) {}
+      };
+      sc.onerror = function () { if (n < 3) setTimeout(function () { retryTexts(n + 1); }, 1500); };
+      sc.src = 'js/i18n.js?v=148&r=' + n + '-' + new Date().getTime();
+      document.getElementsByTagName('head')[0].appendChild(sc);
+    })(1);
+  }
   var LANG = 1; // English default
   function hasLang(id) {
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].id === id) return true;
