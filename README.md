@@ -16,8 +16,6 @@ reviews, with the look and feel of the original store.
 
 ## Screenshots
 
-Photos of eShop-U running on a Wii U GamePad.
-
 <p align="center">
   <img src="docs/screenshots/gamepad.jpg" alt="eShop-U on the Wii U GamePad" width="640">
 </p>
@@ -82,8 +80,6 @@ Then point the console at it in the store, under **Settings → Store server** (
 ## Admin portal
 
 For your own store: open `http://localhost/admin` on the server PC. The first time, create the password; this only works from that PC. After that you can sign in from any device on the network.
-
-Guide: [docs/OWN_SERVER.md](docs/OWN_SERVER.md).
 
 ## Build
 

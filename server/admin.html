@@ -5,35 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>eShop-U · Admin</title>
 <style>
-  :root { --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --muted:#677084; --line:#e1e4ea; --accent:#f7891e; --accent2:#d96f08; --bad:#c9342f; --ok:#2e8b57; }
+  :root { color-scheme:light; --bg:#f2f4f8; --card:#fff; --ink:#1d2330; --muted:#677084; --line:#dce1ea; --accent:#e97713; --accent2:#ab5000; --bad:#b52f29; --ok:#267548; --soft:#fff1e2; --surface:#f6f7fa; }
+  :root[data-theme="dark"] { color-scheme:dark; --bg:#10141c; --card:#1b222e; --ink:#edf1f7; --muted:#abb6c8; --line:#354153; --accent:#ffad52; --accent2:#ffbd75; --bad:#ff8f88; --ok:#7ddaa0; --soft:#473321; --surface:#242d3b; }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  header { display:flex; align-items:center; gap:16px; padding:12px 24px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header { display:flex; align-items:center; gap:16px; padding:12px 24px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
   header b { font-size:17px; } header b span { color:var(--accent); }
   nav { display:flex; gap:4px; flex-wrap:wrap; }
   nav a { padding:7px 12px; border-radius:7px; color:var(--muted); text-decoration:none; cursor:pointer; }
-  nav a.on { background:#fff3e6; color:var(--accent2); font-weight:600; }
+  nav a:hover, nav a.on { background:var(--soft); color:var(--accent2); } nav a.on { font-weight:600; }
   header .sp { flex:1; }
-  main { max-width:1100px; margin:24px auto; padding:0 20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:18px; }
+  main { max-width:1200px; margin:28px auto; padding:0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:18px; box-shadow:0 4px 18px #0000000a; overflow-x:auto; }
   h2 { margin:0 0 14px; font-size:18px; } h3 { margin:0 0 10px; font-size:15px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
-  .tile { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .tile { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px; }
   .tile .n { font-size:26px; font-weight:700; } .tile .l { color:var(--muted); font-size:12px; }
   table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--muted); font-weight:600; font-size:12px; }
-  button, .btn { font:inherit; border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:7px; cursor:pointer; }
-  button.pri { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; } button.pri:hover { background:var(--accent2); }
+  button, .btn { font:inherit; color:var(--ink); border:1px solid var(--line); background:var(--card); padding:7px 12px; border-radius:7px; cursor:pointer; }
+  button:hover { border-color:var(--accent); } button:disabled { opacity:.45; cursor:not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, nav a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.pri { background:var(--accent); border-color:var(--accent); color:#20140a; font-weight:700; } button.pri:hover { filter:brightness(.93); }
   button.bad { color:var(--bad); border-color:#f0c7c5; }
-  input, textarea, select { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:7px; width:100%; background:#fff; }
+  input, textarea, select { font:inherit; color:var(--ink); padding:8px 10px; border:1px solid var(--line); border-radius:7px; width:100%; background:var(--card); }
   textarea { min-height:90px; resize:vertical; }
   label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
-  .pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:12px; background:#eef0f4; color:var(--muted); }
-  .pill.bad { background:#fde8e7; color:var(--bad); } .pill.ok { background:#e4f4ea; color:var(--ok); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:12px; background:var(--surface); color:var(--muted); }
+  .pill.bad { background:var(--surface); color:var(--bad); } .pill.ok { background:var(--surface); color:var(--ok); }
   .muted { color:var(--muted); } .err { color:var(--bad); min-height:20px; margin-top:8px; }
   .apps { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
-  .app { display:flex; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px; background:#fff; cursor:pointer; }
+  .app { display:flex; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px; background:var(--card); }
+  .app-info { min-width:0; flex:1; } .app-actions { margin-top:8px; }
   .app img, .app .ph { width:64px; height:64px; border-radius:8px; object-fit:cover; background:#eef0f4; flex:none; }
   .app img.icon-wide { width:96px; height:56px; object-fit:contain; }
   .shots { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; } .shots img { height:60px; border-radius:6px; }
@@ -45,6 +49,9 @@
   .toast.on { opacity:1; }
   .flex { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   progress { width:100%; }
+  .login-theme { position:fixed; right:20px; top:20px; }
+  a { color:var(--accent2); }
+  @media (max-width:700px) { header { position:static; padding:12px 16px; } nav { order:3; width:100%; } main { padding:0 12px; } .row, .row3 { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -55,6 +62,21 @@
 let TOKEN = sessionStorage.getItem("eshopu-admin") || "";
 let TAB = "overview";
 let MODE = "server", SITE = "";
+const THEME_KEY = "eshopu-admin-theme";
+document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+function themeButton() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  return `<button type="button" id="theme" aria-pressed="${dark}" aria-label="Toggle dark mode">${dark ? "Light mode" : "Dark mode"}</button>`;
+}
+function bindTheme() {
+  $("#theme").onclick = () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_KEY, theme);
+    $("#theme").outerHTML = themeButton();
+    bindTheme();
+  };
+}
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const when = t => t ? new Date(t * 1000).toLocaleString() : "-";
@@ -85,12 +107,13 @@ async function start() {
   if (MODE === "global") document.title = "eShop-U · Global Admin";
   if (s.logged) return shell();
   const setup = s.setup;
-  $("#app").innerHTML = `<div class="card login"><h2>eShop-U · Admin</h2>
+  $("#app").innerHTML = `<div class="login-theme">${themeButton()}</div><div class="card login"><h2>eShop-U · ${MODE === "global" ? "Global Admin" : "Admin"}</h2>
     ${setup && !s.local ? `<p>Create the password by opening <b>http://localhost/admin</b> on the server PC.</p>` : `
     <p class="muted">${setup ? "First time: create the admin password (at least 8 characters)." : "Enter the admin password."}</p>
     <form id="f"><label>Password</label><input type="password" id="pw" autocomplete="${setup ? "new-password" : "current-password"}" autofocus>
     ${setup ? `<label>Repeat password</label><input type="password" id="pw2" autocomplete="new-password">` : ""}
     <p><button class="pri">${setup ? "Create and sign in" : "Sign in"}</button></p><div class="err" id="e"></div></form>`}</div>`;
+  bindTheme();
   const f = $("#f");
   if (f) f.onsubmit = async ev => {
     ev.preventDefault();
@@ -105,7 +128,8 @@ const TABS_GLOBAL = [["overview", "Overview"], ["items", "Global apps"], ["news"
 function shell() {
   const TABS = MODE === "global" ? TABS_GLOBAL : TABS_SERVER;
   $("#app").innerHTML = `<header><b>eShop-<span>U</span> ${MODE === "global" ? "global admin" : "admin"}</b><nav>${TABS.map(([k, l]) => `<a data-t="${k}">${l}</a>`).join("")}</nav>
-    <div class="sp"></div><button id="out">Sign out</button></header><main id="main"></main>`;
+    <div class="sp"></div>${themeButton()}<button id="out">Sign out</button></header><main id="main"></main>`;
+  bindTheme();
   document.querySelectorAll("nav a").forEach(a => a.onclick = () => go(a.dataset.t));
   $("#out").onclick = () => { TOKEN = ""; sessionStorage.removeItem("eshopu-admin"); start(); };
   go(TAB);
@@ -142,8 +166,8 @@ const VIEWS = {
         (<b>http://${esc(SITE)}</b>), and its apps, news, and notice are also added to every other store.
         Each server owner manages their own store at its /admin page.</p>
         ${j.notice ? `<p><span class="pill">Global notice active</span> ${esc(j.notice)}</p>` : ""}
-        <div class="tiles"><div class="tile"><div class="n">${j.apps}</div><div class="l">apps</div></div>
-        <div class="tile"><div class="n">${j.news}</div><div class="l">news</div></div></div>
+        <div class="tiles">${tile(j.apps, "apps")}${tile(j.news, "published news")}${tile(j.drafts, "news drafts")}
+        ${tile(j.featured, "featured apps")}${tile(j.categories, "categories")}</div>
         <p>Changes will not reach consoles until you click <b>Publish</b>.</p></div>
         <div class="card"><h3>Surge status</h3><div id="sstat" class="muted">Checking http://${esc(SITE)}…</div></div>`;
       siteStatus();
@@ -152,7 +176,8 @@ const VIEWS = {
     $("#main").innerHTML = `<div class="card"><h2>${esc(j.title)}</h2>
       ${j.notice ? `<p><span class="pill">Active notice</span> ${esc(j.notice)}</p>` : ""}
       <div class="tiles">${tile(j.users, "users")}${tile(j.today, "active today")}${tile(j.banned, "blocked")}
-      ${tile(j.apps, "apps")}${tile(j.downloads, "downloads")}${tile(j.reviews, "reviews")}${tile(j.news, "news")}</div></div>
+      ${tile(j.visits, "recorded visits")}${tile(j.apps, "apps")}${tile(j.downloads, "downloads")}${tile(j.reviews, "reviews")}${tile(j.news, "news")}${tile(j.drafts, "news drafts")}</div></div>
+      <div class="card"><h3>Most downloaded files</h3>${j.popular.length ? `<table><tr><th>File</th><th>Downloads</th></tr>${j.popular.map(([file, count]) => `<tr><td>${esc(file)}</td><td>${esc(count)}</td></tr>`).join("")}</table>` : `<p class="muted">No downloads yet.</p>`}</div>
       <div class="card"><h3>Recent downloads</h3>${j.log.length ? `<table><tr><th>When</th><th>File</th><th>Console</th></tr>
       ${j.log.map(l => `<tr><td>${when(l.t)}</td><td>${esc(l.file)}</td><td>${esc(l.ip)}</td></tr>`).join("")}</table>` : `<p class="muted">No downloads yet.</p>`}</div>`;
   },
@@ -182,31 +207,58 @@ const VIEWS = {
   async items() {
     const j = await api("items");
     $("#main").innerHTML = `<div class="card"><div class="flex"><h2 style="margin:0;flex:1">Store apps (${j.items.length})</h2><button class="pri" id="add">Add app</button></div>
-      <p class="muted">Only add your own homebrew or apps with a license that allows redistribution. Homebrew App Store apps are added automatically.</p>
-      <div class="apps">${j.items.map(it => `<div class="app" data-id="${esc(it.id)}">${it.icon ? `<img class="${it.icon_shape === "square" ? "icon-square" : "icon-wide"}" src="${esc(it.icon)}" alt="">` : `<div class="ph"></div>`}
-        <div><b>${esc(it.name)}</b><br><span class="muted">${esc(it.publisher || "")}</span><br>
+      <p class="muted">Only add your own homebrew or apps with a license that allows redistribution. Homebrew App Store apps are added automatically. Arrows change catalog order, not curated section order.</p>
+      <div class="apps">${j.items.map((it, i) => `<div class="app">${it.icon ? `<img class="${it.icon_shape === "square" ? "icon-square" : "icon-wide"}" src="${esc(it.icon)}" alt="">` : `<div class="ph"></div>`}
+        <div class="app-info"><b>${esc(it.name)}</b><br><span class="muted">${esc(it.publisher || "")}</span><br>
         <span class="pill">${it.price ? esc(it.price) : "Free"}</span> <span class="pill">${esc((it.download || {}).dest || "no file")}</span>
-        <span class="muted">${j.stats[(it.download || {}).file] || 0} downloads</span></div></div>`).join("") || `<p class="muted">No custom apps yet.</p>`}</div></div>`;
+        <span class="muted">${j.stats[(it.download || {}).file] || 0} downloads</span>
+        <div class="flex app-actions"><button data-item-edit="${esc(it.id)}">Edit</button><button data-move="up" data-id="${esc(it.id)}" ${i === 0 ? "disabled" : ""} aria-label="Move ${esc(it.name)} up">↑</button>
+        <button data-move="down" data-id="${esc(it.id)}" ${i === j.items.length - 1 ? "disabled" : ""} aria-label="Move ${esc(it.name)} down">↓</button></div></div></div>`).join("") || `<p class="muted">No custom apps yet.</p>`}</div></div>
+      ${MODE === "global" ? `<div class="card"><h3>Featured order</h3><p class="muted">Choose which featured apps appear first on the home page.</p>
+        ${(j.featured || []).length ? `<table>${j.featured.map((id, i) => `<tr><td>${esc((j.items.find(it => it.id === id) || {}).name || id)}</td><td class="flex">
+        <button data-featured-move="up" data-id="${esc(id)}" ${i === 0 ? "disabled" : ""} aria-label="Move featured app up">↑</button>
+        <button data-featured-move="down" data-id="${esc(id)}" ${i === j.featured.length - 1 ? "disabled" : ""} aria-label="Move featured app down">↓</button></td></tr>`).join("")}</table>` : `<p class="muted">No featured apps.</p>`}</div>` : ""}`;
     $("#add").onclick = () => editItem(null, j);
-    document.querySelectorAll(".app").forEach(a => a.onclick = () => editItem(j.items.find(i => i.id === a.dataset.id), j));
+    document.querySelectorAll("[data-item-edit]").forEach(b => b.onclick = () => editItem(j.items.find(i => i.id === b.dataset.itemEdit), j));
+    document.querySelectorAll("[data-move]").forEach(b => b.onclick = () => act(async () => {
+      await api("item_move", { id: b.dataset.id, direction: b.dataset.move }); go("items");
+    }, "Catalog order updated"));
+    document.querySelectorAll("[data-featured-move]").forEach(b => b.onclick = () => act(async () => {
+      await api("featured_move", { id: b.dataset.id, direction: b.dataset.featuredMove }); go("items");
+    }, "Featured order updated"));
   },
 
   async news() {
     const j = await api("news");
-    $("#main").innerHTML = `<div class="card"><h2>Publish news</h2><form id="nf">
+    $("#main").innerHTML = `<div class="card"><h2>News editor</h2><form id="nf">
       <div class="row"><div><label>Title</label><input id="nt" maxlength="120"></div><div><label>Date (blank = today)</label><input id="nd" placeholder="MM/DD/YYYY"></div></div>
-      <label>Text</label><textarea id="nb" maxlength="4000"></textarea><input type="hidden" id="ni" value="-1">
-      <p class="flex"><button class="pri">Publish</button><button type="button" id="ncancel" style="display:none">Cancel editing</button></p></form></div>
+      <label>Text</label><textarea id="nb" maxlength="4000"></textarea><input type="hidden" id="ni" value="-1"><input type="hidden" id="draft-id">
+      <label>Planned date and time for a draft (local time, optional)</label><input type="datetime-local" id="planned">
+      <p class="muted">Drafts are private and are never published automatically. Publish them manually; global changes also require publishing the site.</p>
+      <p class="flex"><button class="pri" id="news-publish">Publish news</button><button type="button" id="draft-save">Save draft</button><button type="button" id="ncancel" style="display:none">Cancel editing</button></p></form></div>
+      <div class="card"><h3>Drafts (${j.drafts.length})</h3>${j.drafts.length ? `<table>${j.drafts.map((n, i) => `<tr><td><b>${esc(n.title)}</b><br><span class="muted">${n.planned ? "Planned: " + esc(n.planned.replace("T", " ")) : "No planned time"}</span></td>
+        <td class="flex"><button data-draft-edit="${i}">Edit</button><button data-draft-publish="${i}">Publish now</button><button class="bad" data-draft-delete="${i}">Delete</button></td></tr>`).join("")}</table>` : `<p class="muted">No drafts.</p>`}</div>
       <div class="card"><h3>Published news</h3>${j.news.length ? `<table>${j.news.map((n, i) => `<tr><td style="width:110px">${esc(n.date)}</td>
         <td><b>${esc(n.title)}</b><br><span class="muted">${esc(n.body).slice(0, 240)}</span>${n.i18n ? ` <span class="pill">translated</span>` : ""}</td>
         <td class="flex"><button data-edit="${i}">Edit</button><button class="bad" data-del="${i}">Delete</button></td></tr>`).join("")}</table>` : `<p class="muted">No news.</p>`}</div>`;
     $("#nf").onsubmit = ev => { ev.preventDefault(); act(async () => {
       await api("news_save", { index: +$("#ni").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value }); go("news"); }, "News published"); };
+    $("#draft-save").onclick = () => act(async () => {
+      await api("draft_save", { id: $("#draft-id").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value, planned: $("#planned").value }); go("news");
+    }, "Draft saved");
     $("#ncancel").onclick = () => go("news");
     document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const n = j.news[+b.dataset.edit];
-      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#ni").value = b.dataset.edit; $("#ncancel").style.display = ""; scrollTo(0, 0); });
+      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#ni").value = b.dataset.edit; $("#draft-id").value = ""; $("#planned").value = "";
+      $("#news-publish").disabled = false; $("#ncancel").style.display = ""; scrollTo(0, 0); });
     document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => confirm("Delete this news item?") &&
       act(async () => { await api("news_del", { index: +b.dataset.del }); go("news"); }, "News deleted"));
+    document.querySelectorAll("[data-draft-edit]").forEach(b => b.onclick = () => { const n = j.drafts[+b.dataset.draftEdit];
+      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#planned").value = n.planned; $("#draft-id").value = n.id;
+      $("#ni").value = "-1"; $("#news-publish").disabled = true; $("#ncancel").style.display = ""; scrollTo(0, 0); });
+    document.querySelectorAll("[data-draft-publish]").forEach(b => b.onclick = () => confirm("Publish this draft now?") &&
+      act(async () => { await api("draft_publish", { id: j.drafts[+b.dataset.draftPublish].id }); go("news"); }, "News published"));
+    document.querySelectorAll("[data-draft-delete]").forEach(b => b.onclick = () => confirm("Delete this draft?") &&
+      act(async () => { await api("draft_del", { id: j.drafts[+b.dataset.draftDelete].id }); go("news"); }, "Draft deleted"));
   },
 
   async reviews() {

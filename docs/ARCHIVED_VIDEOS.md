@@ -1,6 +1,6 @@
 # Archived video shelf
 
-The Homebrew catalog remains the shop's software catalog. Archived Nintendo eShop trailers live in a separate **Archived Videos** shelf at the bottom of the home page.
+Archived Nintendo eShop trailers are available in the **Archived Videos** shelf at the bottom of the home page.
 
 ## Source and playback
 
@@ -12,7 +12,7 @@ The browser preview is available at `/preview.html`. It embeds the same 1280×72
 
 ## Playback troubleshooting
 
-Some archived videos may take longer to start and then fail with error `11-2052`. On the video page, change **Quality** and select **Play / retry** again. Try **Low** first when **High** is selected because the low-quality stream is smaller; if it is already set to Low, try High. This is a workaround to test when a stream is slow or unreliable, not a guarantee that every video will play.
+If a video fails with error `11-2052`, change **Quality** and select **Play / retry**. Try **Low** first, or **High** if Low was already selected. This may not resolve every playback failure.
 
 ## Refreshing the metadata
 

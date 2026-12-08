@@ -35,6 +35,7 @@ USERS = os.path.join(CACHE, "users.json")
 STATS = os.path.join(CACHE, "stats.json")
 ADMIN = os.path.join(CACHE, "admin.json")
 REVIEWS = os.path.join(CACHE, "reviews.json")
+NEWS_DRAFTS_NAME = "news_drafts.json"
 ACCOUNTS = os.path.join(CACHE, "mii", "accounts.json")
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin.html")
 
@@ -292,10 +293,15 @@ def api_overview(q):
     st = read_json(STATS, {})
     revs = read_json(REVIEWS, {})
     c = catalog()
+    downloads = st.get("downloads", {})
+    popular = sorted(downloads.items(), key=lambda entry: entry[1], reverse=True)[:5]
     return {"ok": 1, "users": len(users), "today": sum(1 for u in users.values() if now - u.get("last", 0) < 86400),
             "banned": sum(1 for u in users.values() if u.get("banned")),
-            "downloads": sum(st.get("downloads", {}).values()), "reviews": sum(len(v) for v in revs.values()),
+            "downloads": sum(downloads.values()), "reviews": sum(len(v) for v in revs.values()),
             "apps": len(c["items"]), "news": len(c["news"]), "title": c["title"], "notice": c.get("notice", ""),
+            "visits": sum(u.get("visits", 0) for u in users.values()),
+            "featured": len(c.get("featured", [])), "categories": len(c.get("categories", [])),
+            "drafts": len(read_json(os.path.join(CACHE, NEWS_DRAFTS_NAME), [])), "popular": popular,
             "notice_color": c.get("notice_color", "#e05a00"),
             "notice_logo_scroll": bool(c.get("notice_logo_scroll", False)),
             "maintenance": bool(c.get("maintenance", False)),
@@ -431,8 +437,90 @@ def api_item_del(q):
     write_json(CATALOG, c)
 
 
+def api_item_move(q):
+    c = catalog()
+    iid, direction = q.get("id"), q.get("direction")
+    if direction not in ("up", "down"):
+        raise ValueError("Invalid direction.")
+    index = next((i for i, item in enumerate(c["items"]) if item.get("id") == iid), None)
+    if index is None:
+        raise ValueError("App not found.")
+    other = index + (-1 if direction == "up" else 1)
+    if not 0 <= other < len(c["items"]):
+        raise ValueError("App is already at the end of the catalog.")
+    c["items"][index], c["items"][other] = c["items"][other], c["items"][index]
+    write_json(CATALOG, c)
+
+
+def api_featured_move(q):
+    if MODE != "global":
+        raise ValueError("Featured ordering is only available in the global panel.")
+    c = catalog()
+    featured = c.get("featured", [])
+    iid, direction = q.get("id"), q.get("direction")
+    if direction not in ("up", "down"):
+        raise ValueError("Invalid direction.")
+    if iid not in featured:
+        raise ValueError("Featured app not found.")
+    index = featured.index(iid)
+    other = index + (-1 if direction == "up" else 1)
+    if not 0 <= other < len(featured):
+        raise ValueError("App is already at the end of the featured list.")
+    featured[index], featured[other] = featured[other], featured[index]
+    write_json(CATALOG, c)
+
+
 def api_news(q):
-    return {"ok": 1, "news": catalog()["news"]}
+    return {"ok": 1, "news": catalog()["news"],
+            "drafts": read_json(os.path.join(CACHE, NEWS_DRAFTS_NAME), [])}
+
+
+def api_draft_save(q):
+    path = os.path.join(CACHE, NEWS_DRAFTS_NAME)
+    drafts = read_json(path, [])
+    title = str(q.get("title", "")).strip()[:120]
+    if not title:
+        raise ValueError("Title is required.")
+    planned = str(q.get("planned", ""))
+    if planned:
+        import datetime
+        try:
+            datetime.datetime.strptime(planned, "%Y-%m-%dT%H:%M")
+        except ValueError:
+            raise ValueError("Planned time must be a valid local date and time.")
+    draft_id = str(q.get("id", ""))
+    old = next((d for d in drafts if d.get("id") == draft_id), None)
+    if draft_id and old is None:
+        raise ValueError("Draft not found.")
+    draft = {"id": draft_id or secrets.token_hex(12), "title": title,
+             "body": str(q.get("body", "")).strip()[:4000],
+             "date": str(q.get("date", ""))[:20], "planned": planned}
+    if old:
+        drafts[drafts.index(old)] = draft
+    else:
+        drafts.insert(0, draft)
+    write_json(path, drafts)
+
+
+def api_draft_del(q):
+    path = os.path.join(CACHE, NEWS_DRAFTS_NAME)
+    drafts = read_json(path, [])
+    draft = next((d for d in drafts if d.get("id") == q.get("id")), None)
+    if draft is None:
+        raise ValueError("Draft not found.")
+    drafts.remove(draft)
+    write_json(path, drafts)
+
+
+def api_draft_publish(q):
+    path = os.path.join(CACHE, NEWS_DRAFTS_NAME)
+    drafts = read_json(path, [])
+    draft = next((d for d in drafts if d.get("id") == q.get("id")), None)
+    if draft is None:
+        raise ValueError("Draft not found.")
+    api_news_save(draft)
+    drafts.remove(draft)
+    write_json(path, drafts)
 
 
 def api_news_save(q):
@@ -528,6 +616,8 @@ def api_password(q):
 
 
 API = {"overview": api_overview, "users": api_users, "ban": api_ban, "user_del": api_user_del,
-       "items": api_items, "item_save": api_item_save, "item_del": api_item_del,
+       "items": api_items, "item_save": api_item_save, "item_del": api_item_del, "item_move": api_item_move,
+       "featured_move": api_featured_move,
        "news": api_news, "news_save": api_news_save, "news_del": api_news_del,
+       "draft_save": api_draft_save, "draft_del": api_draft_del, "draft_publish": api_draft_publish,
        "reviews": api_reviews, "review_del": api_review_del, "store": api_store, "password": api_password}

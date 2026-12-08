@@ -1,8 +1,6 @@
 # Running your own eShop-U server
 
-This is **optional**. With no setup, the plugin already uses the default store `eshop-u.surge.sh`, and the console needs nothing else: no PC and no Python.
-
-A server of your own is for a store with your own apps, users and reviews. The Wii U then loads the page, the catalog, the programs, the prices and the reviews from it, and it needs a PC with Python 3.
+An own server is optional: the plugin already uses `eshop-u.surge.sh` by default. To host your own apps, users and reviews, you need a PC with Python 3.
 
 The GitHub release includes `eshop-u-server-v1.5.0.zip` with the runnable server, storefront files, admin portal, and guides. Extract the ZIP and run the command below from its folder.
 
@@ -41,22 +39,20 @@ What the portal does:
 
 | Section | What it does |
 |---|---|
-| Overview | Users, active today, downloads, reviews, and the latest downloads |
+| Overview | Users, activity, recorded visits, downloads, popular files, reviews, and the latest downloads |
 | Users | Every console that opens the store (account, Mii, IP, visits). **Block**: the store shows them a notice and they cannot download or write reviews. You can also block the whole console (its IP) |
-| Programs | Add, edit or remove programs: upload the `.wuhb`, `.rpx` or `.wps`, icon, banner and screenshots. Set price, version, release date, genre, license, website, category, featured status and icon shape |
-| News | Publish, edit and delete news |
+| Programs | Add, edit, remove, or reorder programs in the catalog: upload the `.wuhb`, `.rpx` or `.wps`, icon, banner and screenshots. Set price, version, release date, genre, license, website, category, featured status and icon shape. Curated sections retain their own order |
+| News | Publish, edit and delete news, or save private drafts with an optional planned time |
 | Reviews | Read and delete reviews |
 | Store | Store name, a notice shown when the store opens (for example, maintenance), and the password |
 
 Changes are saved to `shop/catalog.json`, and consoles see them the next time they open the store. User data, statistics and the password (only its hash) are kept in `shop_cache/`, which is never published.
 
-The portal's interface is in English.
+Drafts are kept in the server's private cache, not the catalog. A planned time is a reminder, not an automatic publication: use **Publish now** on the draft. In the global panel, publish the static site afterward as well; that panel also allows ordering featured apps separately. Both panels provide a dark-mode button and remember the choice in the browser. The portal's interface is in English.
 
-For program artwork, the portal recommends a **512×512 square icon** or a **512×300 wide icon** (1024×1024 or 1024×600 for best quality), a **1280×330 banner**, and **1280×720 screenshots**. Select the icon shape when adding or editing a program. The Homebrew App Store artwork is classified from its image dimensions automatically.
+For program artwork, the recommended sizes are **512×512** for a square icon or **512×300** for a wide icon (1024×1024 or 1024×600 for best quality), **1280×330** for a banner, and **1280×720** for screenshots.
 
-The storefront also supports dark mode and the orange, blue, green, Pretendo purple and Protarium red accent themes. Users can choose these in **Settings**.
-
-The simulated balance is limited to **$100,000 USD**. In **Settings → Currency**, each console can choose a display currency; program prices and balances are converted from USD and the choice is saved on that console. Exchange rates are refreshed daily when online and cached locally. Catalog prices remain denominated in USD, and no real payment is made.
+Catalog prices are in USD. Each console can choose a display currency under **Settings → Currency**; exchange rates are refreshed daily when online. The simulated balance is limited to **$100,000 USD**.
 
 ## Plugin updates
 
@@ -92,8 +88,6 @@ You can also edit `shop/catalog.json` directly. Each program is an entry in `"it
   - `"plugins"` installs a `.wps` to the Aroma plugins folder.
 - **`download.url`**: must be on your own server and start with `/`. The plugin refuses files from other sites.
 - **`download.sha256`** (optional): the console checks the downloaded file against it.
-
-Programs from the Homebrew App Store also appear automatically.
 
 From the command line instead of the portal:
 
@@ -151,10 +145,6 @@ A homebrew channel packaged as a WUP is installed to the console memory or a USB
 - The store asks where to install: console memory or USB drive.
 - Mocha must be running in Aroma.
 - **Homebrew only:** the plugin reads the ID from `title.tmd` and refuses commercial game IDs (`00050000-1xxxxx00`). Use your own ID, for example one that does not end in `00`.
-
-## What it does not do
-
-- It cannot be used to distribute commercial games: packages with a commercial game ID are refused.
 
 ## Security
 
