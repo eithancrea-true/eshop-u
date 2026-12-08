@@ -1339,3 +1339,17 @@ body.dark-mode .sw-stand { background: #8b95a3; }
 body.dark-mode .sw-screen { background: #3a4452; background: -webkit-linear-gradient(top, #4a5668 0%, #2e3744 100%); background: linear-gradient(#4a5668, #2e3744); }
 body.dark-mode .sw-pad:after { background-image: url(../img/gamepad-dark.svg?v=2); }
 body.dark-mode .sw-padscreen { background: #3a4452; background: -webkit-linear-gradient(top, #4a5668 0%, #2e3744 100%); background: linear-gradient(#4a5668, #2e3744); }
+
+/* PC web: the console's own background art (img/native) is never published, so the PC store draws a
+   similar one: grey at the top fading to the page white, with a faint diagonal weave. */
+body.pc-web { background-color: #fcfcfc !important;
+  background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.018) 0, rgba(0,0,0,.018) 1px, transparent 1px, transparent 6px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.018) 0, rgba(0,0,0,.018) 1px, transparent 1px, transparent 6px),
+    linear-gradient(#d3d3d4 0, #e6e6e8 90px, #f3f3f6 190px, #fcfcfc 300px) !important;
+  background-repeat: repeat, repeat, no-repeat !important; background-size: auto, auto, 100% 720px !important;
+  background-attachment: fixed !important; }
+body.pc-web.dark-mode { background-color: #fcfcfc !important;
+  background-image: linear-gradient(rgba(10,14,22,.82),rgba(10,14,22,.82)),
+    repeating-linear-gradient(45deg, rgba(0,0,0,.018) 0, rgba(0,0,0,.018) 1px, transparent 1px, transparent 6px),
+    linear-gradient(#d3d3d4 0, #e6e6e8 90px, #f3f3f6 190px, #fcfcfc 300px) !important;
+  background-repeat: no-repeat, repeat, no-repeat !important; background-size: 100% 100%, auto, 100% 720px !important; }
