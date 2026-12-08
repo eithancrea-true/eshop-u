@@ -2401,10 +2401,12 @@
     api('/grev/inbox?t=' + new Date().getTime(), function (j) {
       inboxBusy = false;
       if (!j || !j.ok || !j.item || dialogOpen) return;
-      var id = j.item, name = (byId[id] && byId[id].name) || j.name || id;
+      var id = j.item, it = byId[id], name = (it && it.name) || j.name || id;
       report('inbox:' + id, true);
       sound('ok');
-      dialog(swScene('recv') + '<b>' + esc(T('inbox_title')) + '</b><br>' + esc(name), [
+      dialog(swScene('recv') + '<b>' + esc(T('inbox_title')) + '</b><br>' +
+        '<div class="sw-item">' + (it ? '<span class="sw-item-ico' + iconShapeClass(it) + '">' + art(it, 'icon') + '</span>' : '') +
+        '<span class="sw-item-name">' + esc(name) + '</span></div>', [
         { label: T('cancel') },
         { label: T('inbox_open'), primary: true, fn: function () { go('title', id); } }
       ]);
