@@ -70,3 +70,6 @@ reviews/
 
 # Update signing key (private): never publish. Losing it means users must reinstall by hand.
 keys/
+
+# owner-only launcher for the global admin panel
+global-admin.bat
