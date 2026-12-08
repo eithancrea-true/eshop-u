@@ -35,7 +35,7 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0; min-height: 100vh; color: var(--ink); overflow-x: hidden;
   font: 16px/1.6 "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
-  background: var(--bg) radial-gradient(var(--dot) 1.2px, transparent 1.3px) 0 0 / 22px 22px;
+  background: var(--bg);
   transition: background-color .25s, color .25s;
 }
 a { color: inherit; }
@@ -93,7 +93,7 @@ h2 { font-size: 28px; letter-spacing: -.01em; margin: 0 0 20px; font-weight: 900
 .steps { padding: 40px 0; }
 .steps ol { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .steps li { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
-.steps li b { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: #fff; background: var(--grad); font-size: 18px; }
+.steps li b { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: #fff; background: #f2506e; font-size: 18px; }
 .steps h3 { margin: 4px 0 4px; font-size: 17px; }
 .steps p { margin: 0; color: var(--muted); font-size: 15px; }
 code { font: 13px/1.5 ui-monospace, Consolas, monospace; background: var(--code); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; color: var(--ink); }
