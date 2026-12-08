@@ -415,6 +415,11 @@
 
   function closeApp() {
     try { if (B) { B.closeApplication(); return; } } catch (e) {}
+    // PC web: leave the store (/store) for the project site's home page.
+    if (PC_WEB) {
+      try { (window.top || window).location.href = '/'; return; } catch (e) {}
+      try { location.href = '/'; return; } catch (e) {}
+    }
     dialog(T('not_console'), [{ label: T('ok'), primary: true }]);
   }
 
