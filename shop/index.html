@@ -2,18 +2,87 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#17191d">
-  <title>eShop U</title>
+  <script>
+    // Wii U browser: straight to the store. Saved theme applied before the page draws.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Nintendo\s*WiiU|Nintendo Wii U/i.test(ua)) { location.replace('/ninja/wood_index.html'); return; }
+      // Old store links (eshop-u.surge.sh/#title/<id>) now live under /store.
+      var h = (location.hash || '').replace(/^#/, '');
+      if (/^[a-z][a-z0-9_-]*(\/|$)/i.test(h)) { location.replace('/store/' + (h === 'home' ? '' : h)); return; }
+      try { var t = localStorage.getItem('eshopu.site_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    }());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf7f4">
+  <title>eShop-U</title>
+  <meta name="description" content="eShop-U brings the Wii U eShop back with homebrew apps and Aroma plugins.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
-  <link rel="stylesheet" href="/preview.css?v=2">
+  <link rel="stylesheet" href="/site/portal.css?v=2">
 </head>
-<body data-wiiu-redirect="1" data-paths="1">
-  <main class="portal" aria-label="eShop U">
-    <div class="frame-wrap" id="frame-wrap">
-      <iframe id="shop-frame" title="eShop U" allow="autoplay; fullscreen" allowfullscreen></iframe>
-    </div>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="bar">
+    <a class="brand" href="/" aria-label="eShop-U">
+      <img class="logo logo-dark-text" src="/site/logo.svg" alt="eShop-U" width="131" height="48">
+      <img class="logo logo-light-text" src="/site/logo-light.svg" alt="" width="131" height="48">
+    </a>
+    <nav class="bar-links">
+      <a href="#faq" data-t="nav_faq">FAQ</a>
+      <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
+      <button class="chip" id="lang" type="button" aria-label="Language">ES</button>
+      <button class="chip theme" id="theme" type="button" aria-label="Light or dark mode"><span></span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="hero-icon" src="/site/icon.svg" alt="" width="112" height="112">
+      <h1 data-t="hero_title">The Wii U eShop, back with homebrew.</h1>
+      <p class="lead" data-t="hero_lead">eShop-U is an Aroma plugin that reopens your console's own eShop with homebrew apps, plugins, news and reviews, looking just like the original store.</p>
+      <div class="actions">
+        <a class="btn primary" href="/store/"><span data-t="open_store">Open the store</span><i class="arr" aria-hidden="true"></i></a>
+        <a class="btn discord" href="https://discord.gg/D8XMxQVWC" target="_blank" rel="noopener"><span data-t="join_discord">Join the Discord</span></a>
+        <a class="btn ghost" href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener"><span data-t="view_repo">View on GitHub</span></a>
+      </div>
+      <p class="tiny" data-t="unofficial">Unofficial fan project, not affiliated with Nintendo. Homebrew only.</p>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-h">
+      <h2 id="steps-h" data-t="steps_title">Three steps</h2>
+      <ol>
+        <li><b>1</b><div><h3 data-t="s1_t">Set up your Wii U</h3><p data-t="s1_p">You need Aroma, Mocha and Inkay (Pretendo Network).</p></div></li>
+        <li><b>2</b><div><h3 data-t="s2_t">Add the plugin</h3><p><span data-t="s2_p">Download eshop-u.wps from Releases and copy it to</span> <code>sd:/wiiu/environments/aroma/plugins/</code></p></div></li>
+        <li><b>3</b><div><h3 data-t="s3_t">Open the eShop</h3><p data-t="s3_p">Restart the console and open the eShop. The store loads with no setup.</p></div></li>
+      </ol>
+      <a class="link" href="https://github.com/eithancrea-true/eshop-u/releases/latest" target="_blank" rel="noopener"><span data-t="download">Download the latest release</span> &rarr;</a>
+    </section>
+
+    <section class="shot">
+      <figure>
+        <img src="/site/gamepad.jpg" alt="eShop-U running on a Wii U GamePad" loading="lazy" width="1280" height="720">
+        <figcaption data-t="shot_cap">eShop-U on a Wii U GamePad.</figcaption>
+      </figure>
+    </section>
+
+    <section class="faq" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h" data-t="faq_title">Questions</h2>
+      <details><summary data-t="q1">What is eShop-U?</summary><p data-t="a1">A plugin for the Aroma environment that opens the Wii U's own eShop applet and shows a homebrew store in it: apps, Aroma plugins, your installed games, archived eShop videos, news, reviews and a wish list.</p></details>
+      <details><summary data-t="q2">Can I get paid games with it?</summary><p data-t="a2">No. eShop-U only installs homebrew. Commercial titles are refused, and the balance is a simulation: no real money is ever charged.</p></details>
+      <details><summary data-t="q3">Do I need a PC or a server?</summary><p data-t="a3">No. The plugin comes with a default store. A PC is only needed if you want to run a store of your own with your own apps and users.</p></details>
+      <details><summary data-t="q4">Can I browse the store from my PC?</summary><p data-t="a4">Yes. Open the store here, and on any app press "Send to Wii U": the console on the same network offers to open it.</p></details>
+      <details><summary data-t="q5">Where do I get help or report a bug?</summary><p data-t="a5">Join the Discord, or open an issue on GitHub.</p></details>
+    </section>
   </main>
-  <script src="/preview.js?v=4"></script>
+
+  <footer class="foot">
+    <span>eShop-U</span>
+    <a href="/store/" data-t="foot_store">Store</a>
+    <a href="https://discord.gg/D8XMxQVWC" target="_blank" rel="noopener">Discord</a>
+    <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <script src="/site/portal.js?v=1"></script>
 </body>
 </html>

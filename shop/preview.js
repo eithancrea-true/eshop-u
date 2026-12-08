@@ -4,16 +4,20 @@
   // Clean page URLs (index.html only): eshop-u.surge.sh/title/<id> shows the shop at #title/<id>.
   // Surge serves this page (as 200.html) for any path that is not a file.
   var usePaths = body.getAttribute('data-paths') === '1';
+  // The folder the store lives in ('/store'): its pages are /store/title/<id>, /store/search...
+  var base = body.getAttribute('data-base') || '';
 
   function pathToHash() {
     var p = location.pathname || '/';
-    if (p === '/' || p === '/index.html' || p === '/200.html') return location.hash || '';
+    if (base && p.indexOf(base) === 0) p = p.substr(base.length) || '/';
+    p = p.replace(/\/(index|200|store)\.html$/, '/');
+    if (p === '/') return location.hash || '';
     var m = p.match(/^\/([a-z][a-z0-9_-]*)(?:\/(.*))?$/i);
     return m ? '#' + m[1] + (m[2] ? '/' + m[2] : '') : '';
   }
   function hashToPath(h) {
     h = (h || '').replace(/^#/, '');
-    return h && h !== 'home' ? '/' + h : '/';
+    return base + (h && h !== 'home' ? '/' + h : '/');
   }
 
   var ua = navigator.userAgent || '';
