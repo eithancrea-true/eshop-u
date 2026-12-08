@@ -265,8 +265,9 @@
       'body.dark-mode #side-back.side-bottom.light:focus .side-label,body.dark-mode #side-back.side-bottom.light.pressed .side-label,' +
       'body.dark-mode #side-back.side-bottom.light:active .side-label,' +
       '.dlg-small,.sim-note,.rvopt.sel{color:' + c.hot + '!important;}' +
-      '.sw-waves i{border-right-color:' + c.bright + '!important;}.sw-btn-ico:before{border-right-color:' + c.bright + '!important;}' +
-      '.sw-recv .sw-padscreen,.sw-done .sw-padscreen{background-color:' + c.main + '!important;}' +
+      '.sw-waves i{border-right-color:' + c.bright + '!important;}.sw-btn-ico:before,.sw-btn-ico:after{border-top-color:' + c.bright + '!important;}' +
+      '.sw-recv .sw-padscreen,.sw-done .sw-padscreen{background:' + c.main + '!important;' +
+      'background:-webkit-linear-gradient(top,' + c.soft + ' 0%,' + c.main + ' 100%)!important;background:linear-gradient(' + c.soft + ',' + c.main + ')!important;}' +
       '.side-bottom.light:focus,.side-bottom.light.pressed,.side-bottom.light:active{color:' + c.hot + '!important;}' +
       '.selbox:focus,.selbox.pressed,.selbox.focus,.erow-main:focus,.erow-main.pressed,.ncard:focus,.ncard.pressed,' +
       '.portrait:focus .pt-art,.portrait.pressed .pt-art,.shot3:focus,.shot3.pressed,.rvopt.sel,.cc-tbtn.sel,' +
