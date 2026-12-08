@@ -351,6 +351,17 @@
     var p = s.split('-')[0];
     return hasLang(p) ? p : 'en';
   }
+  // The first of the browser's preferred languages that the store has; English otherwise.
+  function detectBrowserLang() {
+    var list = [];
+    try { if (navigator.languages && navigator.languages.length) list = list.concat(navigator.languages); } catch (e) {}
+    try { list.push(navigator.language || navigator.userLanguage || ''); } catch (e) {}
+    for (var i = 0; i < list.length; i++) {
+      var p = String(list[i] || '').toLowerCase().replace(/_/g, '-').split('-')[0];
+      if (p && hasLang(p)) return p;
+    }
+    return 'en';
+  }
   function detectConsoleLang() {
     try {
       var ss = window.wiiuSystemSetting;
@@ -359,16 +370,15 @@
         if (l) return l;
       }
     } catch (e) {}
-    try {
-      var nav = navigator.language || navigator.userLanguage || '';
-      if (nav) return normLang(nav) || 'en';
-    } catch (e) {}
-    return 'en';
+    return detectBrowserLang();
   }
   var LANG_MIGRATION_VER = '1.4.2';
   var savedLang = load('lang', null);
   var langMigVer = load('lang_v', '');
-  if (langMigVer !== LANG_MIGRATION_VER) {
+  if (PC_WEB) {
+    // PC web: follow the browser's language until a language is picked by hand.
+    setLang(load('lang_pick', 0) ? (savedLang || 'en') : detectBrowserLang());
+  } else if (langMigVer !== LANG_MIGRATION_VER) {
     setLang(detectConsoleLang());
     save('lang', LANGS[LANG].id);
     save('lang_v', LANG_MIGRATION_VER);
@@ -3382,6 +3392,7 @@
         setLang(arg);
         save('lang', arg);
         save('plug_lang', arg);
+        save('lang_pick', 1);
         if (PLUG) api('/lang?id=' + encodeURIComponent(arg), function () {});
         applyLang();
         route();
@@ -3816,7 +3827,7 @@
         PLUG = j && j.v ? j : null;
         if (PLUG) route(); // Re-check the maintenance exception once the console account is known.
         var langSynced = false;
-        if (PLUG && PLUG.lang && hasLang(PLUG.lang)) {
+        if (!PC_WEB && PLUG && PLUG.lang && hasLang(PLUG.lang)) {
           var prevPlugLang = load('plug_lang', '');
           if (langMigVer !== LANG_MIGRATION_VER || prevPlugLang !== PLUG.lang) {
             langMigVer = LANG_MIGRATION_VER;
