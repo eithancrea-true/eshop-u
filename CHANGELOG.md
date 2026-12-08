@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.5.0
+
+- Added **Send to Wii U**: on the PC store, press "Send to Wii U" on any app, and a console on the same network with eShop-U open offers to open that app. Both sides show an animated PC-to-GamePad notification.
+- Added a project site at `eshop-u.surge.sh` with an overview, install steps, FAQ, Discord and GitHub links, light and dark mode, and English and Spanish. The PC store moved to `/store`, and every store page now has its own address (for example `/store/title/<app>`). Old links still open.
+- The PC store now follows the browser's language (the first one the store has, otherwise English) until a language is picked by hand.
+- Dark-mode icons on the PC store and on the console no longer show leftover white pixels.
+- The store reloads its language file if it fails to load, instead of showing text keys.
+- Hid the background-music option while it is being reworked.
+- Removed the experimental GamePad-camera QR scanner.
+
 ## 1.4.5
 
 - Added the Archived Videos shelf with search, Nintendo and Switch collections, genre pages, cover art, and high/low quality playback.
