@@ -5,6 +5,13 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://eshop-u.surge.sh">Website</a> ·
+  <a href="https://eshop-u.surge.sh/store/">Store</a> ·
+  <a href="https://discord.gg/D8XMxQVWC">Discord</a> ·
+  <a href="https://buymeacoffee.com/eithancrea">Buy Me a Coffee</a>
+</p>
+
 # eShop-U
 
 A project to revive the original Wii U Nintendo eShop experience with homebrew content — reopening
@@ -117,6 +124,12 @@ and to keep it usable for homebrew. It is a non-commercial fan project.
 - No game is sold, downloaded or unlocked. Commercial title IDs are refused.
 
 If you own any of this material and want it removed, open an issue and it will be taken down.
+
+## Support
+
+eShop-U is free and made in spare time. If you'd like to help it keep growing, you can
+[buy me a coffee](https://buymeacoffee.com/eithancrea). More about the project at
+[eshop-u.surge.sh](https://eshop-u.surge.sh).
 
 ## License
 
