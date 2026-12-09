@@ -50,6 +50,9 @@
     a4: 'Sí. Abre la tienda aquí y en cualquier app pulsa "Enviar a Wii U": la consola en la misma red te ofrecerá abrirla.',
     q5: '¿Dónde pido ayuda o reporto un error?',
     a5: 'Únete al Discord o abre un issue en GitHub.',
+    support_title: '¿Te gusta eShop-U?',
+    support_p: 'Es gratis y lo hago en mi tiempo libre. Si quieres ayudar a que siga creciendo, puedes invitarme un café.',
+    buy_coffee: 'Invítame un café',
     foot_store: 'Tienda'
   };
   var nodes = document.querySelectorAll('[data-t]'), EN = {};

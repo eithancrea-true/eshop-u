@@ -115,6 +115,15 @@ summary:after { content: ''; position: absolute; right: 22px; top: 50%; width: 9
 details[open] summary:after { transform: rotate(-135deg); margin-top: -2px; }
 details p { margin: 0; padding: 0 20px 18px; color: var(--muted); }
 
+/* support */
+.support { display: flex; align-items: center; gap: 20px; max-width: 760px; margin: 0 auto 64px; padding: 22px 24px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+.support .cup { flex: none; width: 56px; height: 56px; color: var(--ink); }
+.support-text { flex: 1; min-width: 0; }
+.support h2 { font-size: 20px; margin: 0 0 4px; }
+.support p { margin: 0; color: var(--muted); font-size: 15px; }
+.btn.coffee { flex: none; color: #1a1a1a; background: #ffdd00; box-shadow: 0 10px 24px rgba(255, 196, 0, .3); }
+
 .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; padding: 28px 24px 40px; border-top: 1px solid var(--line);
   color: var(--muted); font-size: 14px; }
 .foot span { font-weight: 900; color: var(--ink); }
@@ -131,5 +140,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .bar-links a[href="#faq"] { display: none; }
   .hero { padding-top: 32px; }
   .btn { width: 100%; justify-content: center; }
+  .support { flex-direction: column; text-align: center; }
+  .support .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-icon { animation: none; } html { scroll-behavior: auto; } }
