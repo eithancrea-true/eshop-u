@@ -142,15 +142,17 @@
 .cg-stage { position: relative; z-index: 0; isolation: isolate; }
 .cg-stage::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 200px; height: 22px; transform: translateX(-50%);
   border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.28), rgba(0,0,0,0)); z-index: -1; pointer-events: none; }
-.cg-face, .cg-layer { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H270V428H0Z M93 15H177A8 8 0 0 1 177 31H93A8 8 0 0 1 93 15Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H270V428H0Z M93 15H177A8 8 0 0 1 177 31H93A8 8 0 0 1 93 15Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.cg-face, .cg-layer { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H270V428H0Z M106.5 18H125A10 10 0 0 1 145 18H163.5A6.5 6.5 0 0 1 163.5 31H106.5A6.5 6.5 0 0 1 106.5 18Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H270V428H0Z M106.5 18H125A10 10 0 0 1 145 18H163.5A6.5 6.5 0 0 1 163.5 31H106.5A6.5 6.5 0 0 1 106.5 18Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .cg-face { box-shadow: none; }
 .cg-front { transform: translateZ(3.5px); }
 .cg-back { transform: rotateY(180deg) translateZ(3.5px); }
 .cg-layer { position: absolute; inset: 0; border-radius: 16px; background: #cfc6b8; }
 .cg-layer:nth-child(odd) { background: #c4baab; }
 /* the hole: a darker rim on the face so it reads as a cut */
-.cg-top::before { content: ""; position: absolute; left: 31.48%; width: 37.04%; top: 38.9%; height: 41.5%; border-radius: 999px;
-  box-shadow: 0 0 0 2px #22242a, 0 0 0 3px rgba(0,0,0,.18); }
+.cg-top::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 1111.11%; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%2322242a' stroke-width='4' d='M106.5 18H125A10 10 0 0 1 145 18H163.5A6.5 6.5 0 0 1 163.5 31H106.5A6.5 6.5 0 0 1 106.5 18Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.cg-back::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%2322242a' stroke-width='4' d='M106.5 18H125A10 10 0 0 1 145 18H163.5A6.5 6.5 0 0 1 163.5 31H106.5A6.5 6.5 0 0 1 106.5 18Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .cg-top { position: relative; }
 .cg-tag { left: 9px; padding: 1px 7px 2px; border: 1.6px solid #8b8f98; border-radius: 999px; font-size: 9.5px; font-weight: 900;
   color: #6b6f78; background: #fff; letter-spacing: -.2px; }
@@ -160,3 +162,11 @@
 .cg-card, .cg-card * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .cg-card img { pointer-events: none; }
 .cg-code { -webkit-user-select: none; user-select: none; }
+
+/* Solid edge: closely packed layers plus four side walls, so it never shows as separate sheets */
+.cg-layer, .cg-layer:nth-child(odd) { background: #c9bfb0; }
+.cg-side { position: absolute; background: #bfb4a4; }
+.cg-side.l { left: 0; top: 14px; bottom: 14px; width: 7px; transform-origin: 0 50%; transform: translateZ(3.5px) rotateY(90deg); }
+.cg-side.r { right: 0; top: 14px; bottom: 14px; width: 7px; transform-origin: 100% 50%; transform: translateZ(-3.5px) rotateY(90deg); }
+.cg-side.t { top: 0; left: 14px; right: 14px; height: 7px; transform-origin: 50% 0; transform: translateZ(-3.5px) rotateX(90deg); background: #d3cabc; }
+.cg-side.b { bottom: 0; left: 14px; right: 14px; height: 7px; transform-origin: 50% 100%; transform: translateZ(3.5px) rotateX(90deg); background: #b3a897; }
