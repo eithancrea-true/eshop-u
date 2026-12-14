@@ -53,8 +53,11 @@
     support_title: '¿Te gusta eShop-U?',
     support_p: 'Es gratis y lo hago en mi tiempo libre. Si quieres ayudar a que siga creciendo, puedes invitarme un café.',
     buy_coffee: 'Invítame un café',
-    foot_store: 'Tienda'
+    foot_store: 'Tienda',
+    nav_codes: 'Códigos de tarjeta'
   };
+  // Extra Spanish text from the page's own script (codes.js).
+  if (window.PORTAL_ES) for (var ek in window.PORTAL_ES) ES[ek] = window.PORTAL_ES[ek];
   var nodes = document.querySelectorAll('[data-t]'), EN = {};
   for (var i = 0; i < nodes.length; i++) EN[nodes[i].getAttribute('data-t')] = nodes[i].textContent;
   var langBtn = document.getElementById('lang');
