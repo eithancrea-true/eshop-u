@@ -1308,6 +1308,11 @@
       (selected != null ? '<span class="tick ico-check"></span>' : '<span class="arrow">&rsaquo;</span>'));
   }
 
+  // An image from the archived eShop (img/geisha, kept local); when it is missing the drawn fallback shows instead.
+  function gimg(name, cls, fallback) {
+    return '<span class="gi ' + (cls || '') + '"><img src="img/geisha/' + name + '" alt="" onerror="this.parentNode.className+=\' nog\'">' +
+      '<span class="gfb">' + (fallback || '') + '</span></span>';
+  }
   function crumb(t) { return '<div class="crumb">' + esc(t) + '</div>'; }
   function sec(t) { return '<div class="sec">' + esc(t) + '</div>'; }
   function bigBtn(act, arg, label, extra) { return '<div class="bb-wrap">' + link('bigbtn raised', act, arg, label, extra) + '</div>'; }
@@ -1316,7 +1321,7 @@
   var ARROW = '<span class="arr"></span>';
 
   views.mymenu = function () {
-    var h = crumb(T('mymenu')) + link('help-tab', 'help', null, '<span class="help-q">?</span><span class="help-lbl">' + esc(T('help')) + '</span>') +
+    var h = crumb(T('mymenu')) + link('help-tab', 'help', null, gimg('ico_help.png', 'help-q', '?') + '<span class="help-lbl">' + esc(T('help')) + '</span>') +
       '<div class="mm2-head">' +
         miiImg('mm2-mii', MII) +
         '<div class="mm2-name">' + esc(userName()) + '</div>' +
@@ -1333,26 +1338,57 @@
       for (var i = 0; i < wl.length && i < 5; i++) h += link('mm2-wl-ico' + iconShapeClass(wl[i]), 'title', wl[i].id, art(wl[i], 'icon'));
       h += link('pill-btn raised', 'list', 'wish', '<span class="chev r"></span>' + esc(T('view_list'))) + '</div>';
     }
-    if (!PC_WEB) h += sec(T('rv_submit_t')) + '<div class="bb-wrap">' + link('bigbtn raised rv-ask', 'rate', null, '<span class="rv-ask-ico"></span>' + esc(T('rv_ask'))) + '</div>';
+    h += sec(T('rv_submit_t')) + '<div class="bb-wrap">' + link('bigbtn raised rv-ask', 'rate', null, gimg('btn_recommend.png', 'rv-ask-ico', '<img src="img/review.svg" alt="">') + esc(T('rv_ask'))) + '</div>';
     h += sec(T('history')) + bigBtn('downloads', null, esc(T('your_dl'))) + bigBtn('queue', null, esc(T('dl_status'))) + bigBtn('activity', null, esc(T('activity')));
-    h += sec(T('settings_sec')) + '<div class="bb-wrap">' + link('pill-btn raised pill-wide', 'settings', null, '<span class="chev"></span>' + esc(T('view_all'))) + '</div>';
+    h += sec(T('settings_sec'));
+    if (MM_SET_OPEN) h += settingsButtons();
+    h += '<div class="bb-wrap">' + link('pill-btn raised pill-wide', 'mmset', null, moreChev(MM_SET_OPEN) + esc(T(MM_SET_OPEN ? 'view_less' : 'view_all'))) + '</div>';
     return h;
   };
+
+  var MM_SET_OPEN = false;
+  // The orange chevron of "View All": down to expand, up to fold back.
+  function moreChev(open) { return gimg('btn_set_more.png', 'more-chev' + (open ? ' up' : ''), '<span class="chev' + (open ? ' up' : '') + '"></span>'); }
 
   // ------------------------------------------------------------------ Help (the corner tab of My Menu)
   views.help = function () {
     return '<div class="help-menu">' +
-      link('help-btn raised', 'manual', null, '<span class="help-ico hi-manual">?</span>' + esc(T('manual'))) +
-      link('help-btn raised', 'about', null, '<span class="help-ico hi-about"><i></i><i></i><i></i></span>' + esc(T('about_eshopu'))) +
+      link('help-btn raised', 'manual', null, gimg('btn_menu_05.png', 'help-ico', '<span class="hi-box">?</span>') + esc(T('manual'))) +
+      link('help-btn raised', 'about', null, gimg('btn_about_eShop.png', 'help-ico', '<span class="hi-box hi-about"><i></i><i></i><i></i></span>') + esc(T('about_eshopu'))) +
       '</div>';
   };
-  views.manual = function () {
-    var h = crumb(T('manual'));
-    for (var i = 1; i <= 6; i++) h += '<div class="group-title">' + esc(T('man' + i + '_t')) + '</div><div class="panel">' + esc(T('man' + i)) + '</div>';
-    return h;
+  // Manual and About: full screen like the eShop's electronic manual (no side bar), with its own Close tab.
+  // Chapters replace each other in the history, so B / Close always go back to the Help menu.
+  var MANUAL_SECS = [['man_s1', [1, 2]], ['man_s2', [3, 4, 5]], ['man_s3', [6]]];
+  function manHead(small, big, num) {
+    return '<div class="man-head"><div class="man-h1">' + esc(small) + '</div><div class="man-h2">' +
+      (num ? '<span class="man-num">' + num + '</span>' : '') + esc(big) + '</div></div>';
+  }
+  function manClose(sub) {
+    return '<div class="man-close">' + link('man-x' + (sub ? ' has-toc' : ''), 'back', null, gimg('bg_manual_close.png', 'man-x-ico', '&#10006;') + esc(T('man_close'))) +
+      (sub ? link('man-toc', 'mantoc', null, esc(T('man_toc_btn'))) : '') + '</div>';
+  }
+  views.manual = function (arg) {
+    var n = parseInt(arg, 10) || 0, h, i, k;
+    if (n >= 1 && n <= 6) {
+      h = manHead(T('manual'), T('man' + n + '_t'), n) + '<div class="man-body"><p>' + nl2br(T('man' + n)) + '</p></div>' + manClose(true) +
+        '<div class="man-arrows">' + (n > 1 ? link('man-l', 'manpage', String(n - 1), gimg('bg_mba_l.png', 'man-ar', '&#8592;')) : '<span class="man-l off"></span>') +
+        (n < 6 ? link('man-r', 'manpage', String(n + 1), gimg('bg_mba_r.png', 'man-ar', '&#8594;')) : '<span class="man-r off"></span>') + '</div>';
+      return h;
+    }
+    h = manHead(T('manual'), T('man_toc')) + '<div class="man-toc-list">';
+    for (i = 0; i < MANUAL_SECS.length; i++) {
+      h += '<div class="man-sec man-c' + (i + 1) + '"><div class="man-sec-h">' + esc(T(MANUAL_SECS[i][0])) + '</div>';
+      for (k = 0; k < MANUAL_SECS[i][1].length; k++) {
+        var c = MANUAL_SECS[i][1][k];
+        h += link('man-row', 'manpage', String(c), '<span class="man-rn">' + c + '</span><span class="man-rt">' + esc(T('man' + c + '_t')) + '</span>');
+      }
+      h += '</div>';
+    }
+    return h + '</div>' + manClose(false);
   };
   views.about = function () {
-    return crumb(T('about_eshopu')) +
+    return manHead(T('help'), T('about_eshopu')) + '<div class="man-body about-body">' +
       '<div class="group-title">' + esc(T('info')) + '</div><div class="panel">' +
       '<b>eShop-U</b> v' + VERSION + ' &middot; ' + (PLUG ? 'plugin v' + esc(PLUG.v) : 'plugin: -') + '<br>' +
       esc(T('hbas_credit')) + (HB_OK ? ' (' + HB.length + ')' : '') + '</div>' +
@@ -1363,7 +1399,8 @@
       '<b>wut</b> &middot; devkitPro<br>' +
       '<b>Homebrew App Store</b> &middot; fortheusers.org<br>' +
       esc(T('credits_logos')) + '<br>' +
-      '<span class="credits-note">' + esc(T('credits_note')) + '</span></div>';
+      '<span class="credits-note">' + esc(T('credits_note')) + '</span></div></div>' +
+      '<div class="man-close">' + link('man-x', 'back', null, gimg('bg_manual_close.png', 'man-x-ico', '&#10006;') + esc(T('close'))) + '</div>';
   };
 
   // ------------------------------------------------------------------ downloads ("Your Downloads")
@@ -2260,17 +2297,18 @@
 
   var SETTINGS_PAGES = [['language', 'language'], ['notif', 'notif_t'], ['look', 'appearance'], ['currency', 'currency_title'],
     ['server', 'srv_title'], ['update', 'plugin_update_title'], ['about', 'about_eshopu']];
+  function settingsButtons() {
+    var h = '';
+    for (var i = 0; i < SETTINGS_PAGES.length; i++) {
+      var pg = SETTINGS_PAGES[i];
+      if (PC_WEB && (pg[0] === 'server' || pg[0] === 'update')) continue;
+      h += bigBtn(pg[0] === 'language' || pg[0] === 'notif' || pg[0] === 'about' ? pg[0] : 'sset', pg[0], esc(T(pg[1])));
+    }
+    return h;
+  }
   views.settings = function (arg) {
     var h, i;
-    if (!arg) {
-      h = crumb(T('settings_btn'));
-      for (i = 0; i < SETTINGS_PAGES.length; i++) {
-        var pg = SETTINGS_PAGES[i];
-        if (PC_WEB && (pg[0] === 'server' || pg[0] === 'update')) continue;
-        h += bigBtn(pg[0] === 'language' || pg[0] === 'notif' || pg[0] === 'about' ? pg[0] : 'sset', pg[0], esc(T(pg[1])));
-      }
-      return h;
-    }
+    if (!arg) return crumb(T('settings_btn')) + settingsButtons();
     if (arg === 'look') {
       h = crumb(T('appearance'));
     h += link('accent-btn dark-toggle' + (DARK_MODE ? ' sel' : ''), 'darkmode', null,
@@ -2485,7 +2523,7 @@
   var SF_TYPES = ['app', 'plugin', 'legacy', 'own'];
   var SF_MIN = [0, 100, 500, 1000, 2000], SF_MAX = [-1, 0, 100, 500, 1000, 2000];
   function sfNew() { return { q: '', what: 'sw', types: {}, genres: {}, pubs: {}, pmin: 0, pmax: -1 }; }
-  var SF = sfNew();
+  var SF = sfNew(), SF_OPEN = { g: false, p: false };
   function sfCount(o) { var n = 0; for (var k in o) if (o[k]) n++; return n; }
   function sfRead() {
     var q = $('search-in'), a = $('sf-pmin'), b = $('sf-pmax');
@@ -2509,7 +2547,15 @@
     });
     return l;
   }
-  function cbx(act, arg, on, label) { return link('cb-row' + (on ? ' on' : ''), act, arg, '<span class="cb"></span>' + esc(label)); }
+  function cbx(act, arg, on, label) {
+    return link('cb-row' + (on ? ' on' : ''), act, arg, gimg(on ? 'icon_checked_on.png' : 'icon_checked.png', 'cb', '<span class="cb-d"></span>') + esc(label));
+  }
+  function sfList(which) {
+    var g = which === 'g', o = g ? SF.genres : SF.pubs, l = sfAll(which);
+    var h = '<div class="sf-open">' + cbx('sfpick', which + '|*', !sfCount(o), T(g ? 'sf_all_genres' : 'sf_all_pubs')) + '<div class="sf-grid">';
+    for (var i = 0; i < l.length; i++) h += cbx('sfpick', which + '|' + l[i], !!o[l[i]], g ? sfGenreName(l[i]) : l[i]);
+    return h + '</div></div>';
+  }
   function rdo(act, arg, on, label) { return link('rd-row' + (on ? ' on' : ''), act, arg, '<span class="rd"></span>' + esc(label)); }
   function sfPicked(o, name, allKey) {
     var l = [];
@@ -2533,9 +2579,9 @@
       h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_type')) + '</div>' + cbx('sftype', '*', allT, T('sf_all_types')) + '<div class="sf-dash"></div><div class="sf-grid">';
       for (i = 0; i < SF_TYPES.length; i++) h += cbx('sftype', SF_TYPES[i], !!SF.types[SF_TYPES[i]], T(SF_TYPES[i] === 'own' ? 'mine' : 'kind_' + SF_TYPES[i]));
       h += '</div></div>';
-      h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_genre')) + '</div>' + link('pill-btn raised sf-sel', 'sfpage', 'g', esc(T('sf_sel_genre'))) +
+      h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_genre')) + '</div>' + link('pill-btn raised sf-sel', 'sfpage', 'g', moreChev(SF_OPEN.g) + esc(T('sf_sel_genre'))) + (SF_OPEN.g ? sfList('g') : '') +
         '<div class="sf-dash"></div><div class="sf-picked-l">' + esc(T('sf_genres_sel')) + '</div><div class="sf-picked">' + esc(sfPicked(SF.genres, sfGenreName, 'sf_all_genres')) + '</div></div>';
-      h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_pub')) + '</div>' + link('pill-btn raised sf-sel', 'sfpage', 'p', esc(T('sf_sel_pub'))) +
+      h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_pub')) + '</div>' + link('pill-btn raised sf-sel', 'sfpage', 'p', moreChev(SF_OPEN.p) + esc(T('sf_sel_pub'))) + (SF_OPEN.p ? sfList('p') : '') +
         '<div class="sf-dash"></div><div class="sf-picked-l">' + esc(T('sf_pubs_sel')) + '</div><div class="sf-picked">' + esc(sfPicked(SF.pubs, null, 'sf_all_pubs')) + '</div></div>';
       h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_price')) + '</div><div class="sf-price">' +
         formSel('sf-pmin', priceOpts(SF_MIN), String(SF.pmin)) + '<span class="sf-dashc">-</span>' + formSel('sf-pmax', priceOpts(SF_MAX, 'sf_any'), String(SF.pmax)) +
@@ -2546,12 +2592,6 @@
     return h;
   };
 
-  views.sfilter = function (which) {
-    var g = which === 'g', o = g ? SF.genres : SF.pubs, l = sfAll(g ? 'g' : 'p');
-    var h = crumb(T(g ? 'sf_genre' : 'sf_pub')) + '<div class="sf-box">' + cbx('sfpick', '*', !sfCount(o), T(g ? 'sf_all_genres' : 'sf_all_pubs')) + '<div class="sf-dash"></div><div class="sf-grid">';
-    for (var i = 0; i < l.length; i++) h += cbx('sfpick', l[i], !!o[l[i]], g ? sfGenreName(l[i]) : l[i]);
-    return h + '</div></div><div class="cc-next wide">' + link('btn-white', 'back', null, esc(T('ok'))) + '</div>';
-  };
 
   function sfMatch(it) {
     var q = String(SF.q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
@@ -2667,7 +2707,7 @@
   var SIDE_OF = { home: 'side-home', mymenu: 'side-mymenu', downloads: 'side-mymenu', queue: 'side-mymenu', dlp: 'side-mymenu',
     activity: 'side-mymenu', settings: 'side-mymenu', cards: 'side-mymenu', game: 'side-mymenu', dl: 'side-mymenu', dlc: 'side-mymenu',
     help: 'side-mymenu', manual: 'side-mymenu', about: 'side-mymenu', language: 'side-mymenu', notif: 'side-mymenu', myrev: 'side-mymenu', rate: 'side-mymenu', rvform: 'side-mymenu',
-    sresults: 'side-search', sfilter: 'side-search', ccdone: 'side-balance',
+    sresults: 'side-search', ccdone: 'side-balance',
     funds: 'side-balance', ccamt: 'side-balance', ccpay: 'side-balance', ccform: 'side-balance', ccok: 'side-balance', search: 'side-search' };
   function sideCur(view, arg) {
     var cur = SIDE_OF[view] || (view === 'list' && String(arg || '').indexOf('wish') === 0 ? 'side-mymenu' : '');
@@ -3308,6 +3348,7 @@
   var MYREV = load('myrev', {});   // id -> time this console last sent a review for it
   views.rate = function () {
     if (PC_WEB) return crumb(T('rate_btn')) + '<div class="ur-msg rv-readonly">' + esc(T('rv_readonly')) + '</div>';
+    if (PLUG && !SDFILES) scanSd(function () { refreshIf(['rate']); });
     var h = crumb(T('rv_submit_t')) + '<div class="rv-band">' + link('pill-btn raised', 'myrev', null, esc(T('rv_yours'))) + '</div>', any = false;
     for (var i = 0; i < data.items.length; i++) {
       var it = data.items[i];
@@ -3560,6 +3601,8 @@
         });
         break;
       case 'help': sound('decide'); go('help'); break;
+      case 'manpage': sound('decide'); replaceCurrent('manual', arg); break;
+      case 'mantoc': sound('back'); replaceCurrent('manual'); break;
       case 'manual': case 'about': case 'language': case 'myrev': sound('decide'); go(act); break;
       case 'notif': NOTIF_PICK = null; sound('decide'); go('notif'); break;
       case 'sset': sound('decide'); go('settings', arg); break;
@@ -3569,24 +3612,28 @@
         dialog(esc(T('saved_ok')), [{ label: T('ok'), primary: true, fn: function () { back(); } }]);
         break;
       case 'fundsok': sound('decide'); replaceCurrent('funds'); break;
-      case 'sfwhat': sfRead(); sound('radio'); SF.what = arg; route(); break;
+      case 'sfwhat': sfRead(); sound('radio'); SF.what = arg; keepScroll(); break;
       case 'sftype':
         sfRead(); sound('radio');
         if (arg === '*') SF.types = {}; else { SF.types[arg] = !SF.types[arg]; if (sfCount(SF.types) === SF_TYPES.length) SF.types = {}; }
-        route(); break;
-      case 'sfpage': sfRead(); sound('decide'); go('sfilter', arg); break;
+        keepScroll(); break;
+      case 'sfpage': sfRead(); sound('decide'); SF_OPEN[arg] = !SF_OPEN[arg]; keepScroll(); break;
       case 'sfpick':
-        var sfo = parseHash().arg === 'g' ? 'genres' : 'pubs';
+        sfRead();
+        var sfw = String(arg).charAt(0), sfv = String(arg).substr(2), sfo = sfw === 'g' ? 'genres' : 'pubs';
         sound('radio');
-        if (arg === '*') SF[sfo] = {}; else { SF[sfo][arg] = !SF[sfo][arg]; if (!SF[sfo][arg]) delete SF[sfo][arg]; }
-        route(); break;
-      case 'sfresetprice': sfRead(); sound('back'); SF.pmin = 0; SF.pmax = -1; route(); break;
+        if (sfv === '*') SF[sfo] = {}; else { SF[sfo][sfv] = !SF[sfo][sfv]; if (!SF[sfo][sfv]) delete SF[sfo][sfv]; }
+        keepScroll(); break;
+      case 'mmset': sound('decide'); MM_SET_OPEN = !MM_SET_OPEN; keepScroll(); break;
+      case 'sfresetprice': sfRead(); sound('back'); SF.pmin = 0; SF.pmax = -1; keepScroll(); break;
       case 'sfreset': sound('back'); SF = sfNew(); route(); break;
       case 'sfgo': sfRead(); sfGo(); break;
       case 'sfvideos': sound('decide'); ARCHIVE_QUERY = SF.q; ARCHIVE_SEARCH_PAGE = 1; go('archive'); break;
       default: break;
     }
   }
+  // Redraw the page where it is (expanding a list must not jump to the top).
+  function keepScroll() { scrollPos[curKey()] = window.pageYOffset; route(); }
   function sfGo() {
     sound('decide');
     if (SF.what === 'vid') { ARCHIVE_QUERY = SF.q; ARCHIVE_SEARCH_PAGE = 1; go('archive'); return; }
