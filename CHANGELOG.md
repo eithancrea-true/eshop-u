@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.5.5
+
+- Rebuilt more store screens to match the original eShop: My Menu (Help tab, Watch List, Submit Reviews, History), the settings list with Language and Notifications pages, Add Funds with the card tiles, amount grid and confirmation, search with filters that expand in place, and Titles You've Downloaded with its two-part tab and Loading box.
+- Added Help with a full-screen electronic manual: 13 chapters in 5 sections, adapted from the eShop's own manual (English and Spanish; other languages show English), and a full-screen About eShop-U page.
+- The plugin downloads the original icons of these pages (help, about, reviews, checkboxes, radio buttons, manual buttons) from the archive, checked by SHA-256, and makes themed and dark-mode copies on the console. The PC store loads the same icons from the archive and makes its dark copies in the browser.
+- Radio buttons use the eShop's own lamp icons; the Search page button uses the original highlighted Search icon; each Settings & Other button has its own icon in the theme colour.
+- Card number, security code and port fields open the Wii U number pad; the code field opens the code keyboard.
+- Dark mode: no white outlines or halos on icons, darker checkboxes and radio buttons, card logos without a white box, and dark shadows on the manual buttons.
+- Text fields have a grey border instead of blue; theme colour on radio buttons, checkboxes, search sections and the funds notice.
+- Removed the Downloaded Content button from Your Downloads.
+- Admin portal: catalog and featured ordering, private news drafts, more overview stats and dark mode.
+
 ## 1.5.0
 
 - Added **Send to Wii U**: on the PC store, press "Send to Wii U" on any app, and a console on the same network with eShop-U open offers to open that app. Both sides show an animated PC-to-GamePad notification.
