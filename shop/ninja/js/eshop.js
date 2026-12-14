@@ -1327,7 +1327,8 @@
     'btn_set_more.png': 'image/always01_01/btn_set_more.png', 'icon_checked.png': 'image/always02_01/icon_checked.png',
     'icon_checked_on.png': 'image/always02_01/icon_checked_on.png', 'icon_lamp.png': 'image/icon_lamp.png',
     'icon_lamp_on.png': 'image/icon_lamp_on.png', 'bg_manual_close.png': 'manual/image/bg_manual_close.png',
-    'bg_mba_l.png': 'manual/image/bg_mba_l.png', 'bg_mba_r.png': 'manual/image/bg_mba_r.png'
+    'bg_mba_l.png': 'manual/image/bg_mba_l.png', 'bg_mba_r.png': 'manual/image/bg_mba_r.png',
+    'loading_i.png': 'manual/image/ja/loading_i.png'
   };
   var GEISHA_TINT = { 'ico_help.png': 1, 'btn_menu_05.png': 1, 'btn_about_eShop.png': 1, 'btn_recommend.png': 1,
     'btn_set_more.png': 1, 'icon_checked_on.png': 1, 'icon_lamp_on.png': 1 };
@@ -2861,7 +2862,7 @@
     if (!f) {
       f = document.createElement('div');
       f.id = 'pgfade';
-      f.innerHTML = '<div class="pg-spin"></div>';
+      f.innerHTML = gimg('loading_i.png', 'pg-spin', '<span class="pg-ring"></span>');
       document.body.appendChild(f);
     }
     if (fadeTimer) clearTimeout(fadeTimer);

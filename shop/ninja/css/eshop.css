@@ -1647,7 +1647,8 @@ body.dark-mode .nd-date { color: #9aa3b0; }
 #pgfade { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 55; background: #fff; opacity: 1; }
 #pgfade.on { display: block; }
 #pgfade.out { opacity: 0; -webkit-transition: opacity .25s linear; transition: opacity .25s linear; }
-#pgfade .pg-spin { position: absolute; left: 30px; top: 26px; width: 40px; height: 40px; border-radius: 50%; box-sizing: border-box;
-  border: 7px solid #d9eef8; border-top-color: #36b4e5; border-right-color: #8fd3ef; -webkit-animation: spin .8s linear infinite; animation: spin .8s linear infinite; }
+#pgfade .pg-spin { position: absolute; left: 30px; top: 26px; width: 44px; height: 44px; -webkit-animation: spin 1s linear infinite; animation: spin 1s linear infinite; }
+#pgfade .pg-spin img { width: 44px; height: 44px; }
+#pgfade .pg-ring { display: block; width: 44px; height: 44px; border-radius: 50%; box-sizing: border-box; border: 7px solid #d9eef8; border-top-color: #36b4e5; border-right-color: #8fd3ef; }
 body.dark-mode #pgfade { background: #2b2f36; }
-body.dark-mode #pgfade .pg-spin { border-color: #3a4655; border-top-color: #36b4e5; border-right-color: #2d7ea3; }
+body.dark-mode #pgfade .pg-ring { border-color: #3a4655; border-top-color: #36b4e5; border-right-color: #2d7ea3; }

@@ -64,6 +64,7 @@ static const Item ITEMS[] = {
         {"bg_manual_close.png", "geisha", "geisha/manual/image/bg_manual_close.png", "e7fd16f4ede9b95935b1a17d4588ce0c7877fa95e30317aa35187244875f4acd", nullptr},
         {"bg_mba_l.png", "geisha", "geisha/manual/image/bg_mba_l.png", "c0373da62e076bb3b621be2fa3418c0ad5ead49ef85d0005180f497ce2d4312b", nullptr},
         {"bg_mba_r.png", "geisha", "geisha/manual/image/bg_mba_r.png", "aa9def5eb53c64ef161ae3ac7e1ef3bd3ddd0f81bf4c5941478e1c1982817558", nullptr},
+        {"loading_i.png", "geisha", "geisha/manual/image/ja/loading_i.png", "daa6abb2dcd2ef070fcfabb8ecd8fabc3cbc2dd32bda71aa309d79837ba12616", nullptr},
         {"stars_l_off.png", "geisha", nullptr, nullptr, "stars_l.png"},
         {"stars_s_off.png", "geisha", nullptr, nullptr, "stars_s.png"},
         {"bg.png", "native", nullptr, nullptr, nullptr}, // from the eShop applet on the console
