@@ -289,6 +289,7 @@
       '.accent-btn.sel{border-color:' + c.bright + '!important;}' +
       '.rd-row.on .rd,.cb-row.on .cb-d{background:' + c.bright + '!important;border-color:' + c.main + '!important;}' +
       '.set-ico{color:' + c.bright + '!important;}' +
+      '.dl-tab.on{background:' + c.main + '!important;background:-webkit-linear-gradient(top,' + c.soft + ' 0%,' + c.bright + ' 100%)!important;background:linear-gradient(' + c.soft + ',' + c.bright + ')!important;}' +
       '.sf-h{border-left-color:' + c.light + '!important;}.fund-warn{color:' + (DARK_MODE ? c.soft : c.hot) + '!important;}' +
       (PC_WEB && c.iconHue ? '.gi.gt img{-webkit-filter:hue-rotate(' + c.iconHue + 'deg);filter:hue-rotate(' + c.iconHue + 'deg);}' : '') +
       '.dark-mode .tick.ico-check:after,.dark-mode .chk.ico-check:after{border-color:' + c.bright + '!important;}';
@@ -1774,16 +1775,18 @@
         '<div class="empty">' + esc(T('no_content')) + '</div>';
     }
     var all = tab === 'all';
-    var h = crumb(T('dl_sw')) + '<div class="pill">' +
-      link('pill-tab' + (all ? '' : ' on'), 'tab', 'sw', esc(T('tab_dl'))) +
-      link('pill-tab' + (all ? ' on' : ''), 'tab', 'all', esc(T('tab_console'))) + '</div>';
+    // Laid out like the eShop's Titles You've Downloaded: a grey band with a two-part tab, a notch under
+    // the open one, and a white Loading box while the list is not ready.
+    var h = crumb(T('dl_sw')).replace('class="crumb"', 'class="crumb crumb-s"') + '<div class="dl-band"><div class="dl-tabs">' +
+      link('dl-tab' + (all ? '' : ' on'), 'tab', 'sw', esc(T('tab_dl'))) +
+      link('dl-tab' + (all ? ' on' : ''), 'tab', 'all', esc(T('tab_console'))) + '</div></div>';
     var i, it, ins;
     if (PLUG && !SDFILES) scanSd(function () { refreshIf(['downloads']); });
     if (!all) {
       // Everything acquired with this account, ready to download again.
-      h += '<div class="sel-text">' + esc(T('acq_text')) + '</div>';
+      if (!hbTried) return h + dlLoadBox();
       var acq = acqList();
-      if (!acq.length) return h + '<div class="empty">' + esc(T('acq_none')) + '</div>';
+      if (!acq.length) return h + '<div class="dl-load dl-msg">' + esc(T('acq_none')) + '</div>';
       for (i = 0; i < acq.length; i++) {
         it = acq[i]; ins = INST[it.id];
         var upd = isUpdate(it);
@@ -1799,11 +1802,10 @@
       return h;
     }
     // What is on this console now: homebrew on the SD card, then Wii U software.
-    h += '<div class="sel-text">' + esc(T('console_text')) + '</div>';
     if (!PLUG) return h + '<div class="empty">' + esc(T('no_plugin')) + ' (' + esc(lastApiError || '-') + ')</div>';
+    if (!SDFILES) return h + dlLoadBox();
     h += sec(T('sec_homebrew'));
-    if (!SDFILES) h += '<div class="empty">' + esc(T('loading')) + '</div>';
-    else {
+    {
       var list = [];
       for (i = 0; i < data.items.length; i++) if (INST[data.items[i].id]) list.push(data.items[i]);
       list.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
@@ -1829,6 +1831,7 @@
     for (var t = 0; t < TITLES.length; t++) h += gameRow(TITLES[t]);
     return h;
   };
+  function dlLoadBox() { return '<div class="dl-load">' + esc(T('loading')) + '</div>'; }
   // Version of what eShop-U installed (from its record), shown on the title page.
   function loadVersion(it) {
     var i = INST[it.id];
