@@ -1647,7 +1647,7 @@ body.dark-mode .nd-date { color: #9aa3b0; }
 #pgfade { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 55; background: #fff; opacity: 1; }
 #pgfade.on { display: block; }
 #pgfade.out { opacity: 0; -webkit-transition: opacity .25s linear; transition: opacity .25s linear; }
-#pgfade .pg-spin { position: absolute; left: 26px; top: 22px; width: 100px; height: 100px; -webkit-animation: spin 1.8s linear infinite; animation: spin 1.8s linear infinite; -webkit-transform: translateZ(0); -webkit-backface-visibility: hidden; }
+#pgfade .pg-spin { position: absolute; left: 26px; top: 22px; width: 100px; height: 100px; -webkit-animation: spin 1.2s linear infinite; animation: spin 1.2s linear infinite; -webkit-transform: translateZ(0); -webkit-backface-visibility: hidden; }
 #pgfade .pg-spin img { width: 100px; height: 100px; }
 #pgfade .pg-ring { display: block; width: 100px; height: 100px; border-radius: 50%; box-sizing: border-box; border: 15px solid #d9eef8; border-top-color: #36b4e5; border-right-color: #8fd3ef; }
 body.dark-mode #pgfade { background: #2b2f36; }
