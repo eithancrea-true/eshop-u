@@ -2844,9 +2844,32 @@
     }
     if (r.view !== 'shot') shotBArmed = false;
     lastShotHash = r.view === 'shot' ? location.hash : null;
+    pageFade(r.view);
     render(r.view, r.arg);
     var y = scrollPos[curKey()];
     if (y) window.scrollTo(0, y);
+  }
+  // Like the eShop's own page loads: moving to another screen blanks the whole screen (white, or dark in
+  // dark mode) with the loading ring in the corner, then the new screen fades in. Tabs and pages of the
+  // same screen (charts filters, manual chapters, download tabs) change in place.
+  var FADE_VIEW = null, fadeTimer = null, NO_FADE = { shot: 1 };
+  function pageFade(view) {
+    var prev = FADE_VIEW;
+    FADE_VIEW = view;
+    if (!prev || prev === view || NO_FADE[view] || NO_FADE[prev]) return;
+    var f = $('pgfade');
+    if (!f) {
+      f = document.createElement('div');
+      f.id = 'pgfade';
+      f.innerHTML = '<div class="pg-spin"></div>';
+      document.body.appendChild(f);
+    }
+    if (fadeTimer) clearTimeout(fadeTimer);
+    f.className = 'on';
+    fadeTimer = setTimeout(function () {
+      f.className = 'on out';
+      fadeTimer = setTimeout(function () { f.className = ''; fadeTimer = null; }, 160);
+    }, 320);
   }
   window.onhashchange = function () { syncNavigation(); route(); };
 
