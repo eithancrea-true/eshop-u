@@ -2858,10 +2858,10 @@
   // On the console the loading screen fades in from the button press, the new screen is drawn under it,
   // and it fades out again: about 1 s in all.
   var FADE_VIEW = null, fadeTimer = null, fadeHeld = false, fadeBusy = false, NO_FADE = { shot: 1 };
-  // Opening an app, Charts, News, a category or Enter Download Code: no loading screen.
+  // Opening or leaving an app, Charts, News, a category or Enter Download Code: no loading screen.
   var NO_FADE_OPEN = { title: 1, charts: 1, news: 1, newsitem: 1, list: 1, cat: 1, archive: 1, code: 1 };
   function fadeWanted(view) {
-    return !PC_WEB && !!FADE_VIEW && view !== FADE_VIEW && !NO_FADE[view] && !NO_FADE[FADE_VIEW] && !NO_FADE_OPEN[view];
+    return !PC_WEB && !!FADE_VIEW && view !== FADE_VIEW && !NO_FADE[view] && !NO_FADE[FADE_VIEW] && !NO_FADE_OPEN[view] && !NO_FADE_OPEN[FADE_VIEW];
   }
   function fadeEl() {
     var f = $('pgfade');
@@ -2888,7 +2888,7 @@
     var prev = FADE_VIEW, held = fadeHeld;
     FADE_VIEW = view;
     fadeHeld = false;
-    if (!held && (PC_WEB || !prev || prev === view || NO_FADE[view] || NO_FADE[prev] || NO_FADE_OPEN[view])) return; // console only
+    if (!held && (PC_WEB || !prev || prev === view || NO_FADE[view] || NO_FADE[prev] || NO_FADE_OPEN[view] || NO_FADE_OPEN[prev])) return; // console only
     var f = fadeEl();
     if (fadeTimer) clearTimeout(fadeTimer);
     f.className = 'on';

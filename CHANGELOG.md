@@ -3,7 +3,7 @@
 ## 1.5.6
 
 - The plugin downloads the eShop's own loading icon (checked by SHA-256), so the console shows it while changing screens.
-- Changing screens on the console fades to a blank loading screen from the button press, then fades in the new screen (about 1 s). App pages, Charts, News, categories and Enter Download Code open at once, as does every screen on the PC store.
+- Changing screens on the console fades to a blank loading screen from the button press, then fades in the new screen (about 1 s). Opening or leaving app pages, Charts, News, categories and Enter Download Code is instant, as is every screen on the PC store.
 - News items open on their own page with date, title and paragraphs, instead of a popup.
 - Your Reviews also lists reviews you sent earlier or from another console with the same user.
 - Manual and Help: buttons match the rest of the store in dark mode, black shadows, grey divider, the store background, and Manual / About centred on the screen.
