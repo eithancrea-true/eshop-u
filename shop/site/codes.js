@@ -23,7 +23,11 @@
     cg_b2: 'Ve a Añadir fondos > Tarjeta Nintendo eShop.',
     cg_b3: 'Escribe el código de 16 dígitos.',
     cg_scratch: 'Rasca aquí',
-    cg_fine: 'Cada código sirve una vez en cada consola. Proyecto de fans, sin relación con Nintendo. Solo saldo simulado.',
+    cg_fine: 'Proyecto de fans, sin relación con Nintendo. Wii U es una marca de Nintendo.',
+    cg_f1: 'Añade fondos simulados a tu saldo de eShop-U',
+    cg_f2: 'Úsala en homebrew y en tu propio contenido',
+    cg_terms_t: 'Condiciones',
+    cg_terms: 'Esta tarjeta tiene un saldo simulado solo para la tienda eShop-U. No tiene valor en efectivo, no se puede vender, cambiar ni reembolsar, y no funciona en la Nintendo eShop. Cada código sirve una vez en cada consola.',
     cg_drag: 'Arrastra la tarjeta para girarla.',
     cg_flip: 'Voltear',
     cg_copy: 'Copiar código',
@@ -81,12 +85,13 @@
     // One set of pointer handlers: on the back, a press on the silver strip scratches; anywhere else turns.
     // (The hidden front face still gets the clicks in some browsers, so the strip is found by position.)
     function onFoil(e) {
-      if (revealed || !showingBack()) return false;
+      if (!showingBack()) return false;
       var r = foil.getBoundingClientRect();
       return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     }
     stage.addEventListener('pointerdown', function (e) {
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      if (onFoil(e) && revealed) return;   // the code is out: let the text be selected, don't turn
       if (onFoil(e)) { scratching = true; lastP = null; hint.style.opacity = '0'; scratchTo(point(e)); return; }
       dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
     });
@@ -173,6 +178,11 @@
       }
       code = makeCode(idx) || '';
       codeEl.textContent = pretty(code);
+      document.getElementById('serial').textContent = 'No. ' + randomDigits(7);
+      var bn = randomDigits(12), bars = '', w;
+      for (var b = 0; b < 46; b++) { w = 1 + (+bn.charAt(b % 12) + b) % 3; bars += '<i style="width:' + w + 'px;margin-right:' + (1 + (b * 7) % 3) + 'px"></i>'; }
+      document.getElementById('bars').innerHTML = bars;
+      document.getElementById('barnum').textContent = bn.charAt(0) + ' ' + bn.substr(1, 5) + ' ' + bn.substr(6, 5) + ' ' + bn.charAt(11);
       value.textContent = '$' + AMOUNTS[idx];
       card.style.setProperty('--cg-a', COLORS[idx][0]);
       card.style.setProperty('--cg-edge', COLORS[idx][1]);

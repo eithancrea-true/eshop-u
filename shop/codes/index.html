@@ -13,7 +13,7 @@
   <meta name="description" content="Make an eShop-U card code for the simulated balance of the eShop-U store.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
   <link rel="stylesheet" href="/site/portal.css?v=4">
-  <link rel="stylesheet" href="/site/codes.css?v=4">
+  <link rel="stylesheet" href="/site/codes.css?v=5">
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -49,18 +49,21 @@
         <div class="cg-face cg-front" id="front">
           <div class="cg-band">
             <div class="cg-shine" aria-hidden="true"></div>
-            <img class="cg-icon" src="/site/icon.svg" alt="" width="64" height="64">
             <div class="cg-brand">eShop-U</div>
             <div class="cg-kind" data-t="cg_kind">Store card</div>
           </div>
-          <div class="cg-body">
-            <div class="cg-value" id="value">$20</div>
-            <div class="cg-for" data-t="cg_for">For the eShop-U store on Wii U</div>
-          </div>
+          <img class="cg-icon" src="/site/icon.svg" alt="" width="96" height="96">
+          <div class="cg-value" id="value">$20</div>
+          <div class="cg-for" data-t="cg_for">For the eShop-U store on Wii U</div>
+          <ul class="cg-feats">
+            <li data-t="cg_f1">Adds simulated funds to your eShop-U balance</li>
+            <li data-t="cg_f2">Use it on homebrew and your own content</li>
+          </ul>
+          <div class="cg-plat">Wii U</div>
           <div class="cg-foot" data-t="cg_sim">Simulated balance &middot; not real money</div>
         </div>
         <div class="cg-face cg-back">
-          <div class="cg-strip" aria-hidden="true"></div>
+          <div class="cg-back-head"><span class="cg-back-brand">eShop-U</span><span class="cg-serial" id="serial">No. 0000000</span></div>
           <div class="cg-back-t" data-t="cg_back_t">How to use</div>
           <ol class="cg-steps">
             <li data-t="cg_b1">Open eShop-U on your Wii U.</li>
@@ -69,10 +72,13 @@
           </ol>
           <div class="cg-scratch" id="scratch">
             <div class="cg-code" id="code">0000-0000-0000-0000</div>
-            <canvas id="foil" width="560" height="96" aria-label="Scratch here"></canvas>
+            <canvas id="foil" width="440" height="120" aria-label="Scratch here"></canvas>
             <div class="cg-hint" id="hint" data-t="cg_scratch">Scratch here</div>
           </div>
-          <div class="cg-fine" data-t="cg_fine">Each code works once on each console. Fan project, not affiliated with Nintendo. Simulated balance only.</div>
+          <div class="cg-terms-t" data-t="cg_terms_t">Terms</div>
+          <p class="cg-terms" data-t="cg_terms">This card holds a simulated balance for the eShop-U store only. It has no cash value, cannot be sold, exchanged or refunded, and does not work in the Nintendo eShop. Each code works once on each console.</p>
+          <div class="cg-barcode" aria-hidden="true"><div class="cg-bars" id="bars"></div><span id="barnum">0 00000 00000 0</span></div>
+          <div class="cg-fine" data-t="cg_fine">Fan project, not affiliated with Nintendo. Wii U is a trademark of Nintendo.</div>
         </div>
       </div>
     </div>
@@ -94,7 +100,7 @@
     <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
   </footer>
 
-  <script src="/site/codes.js?v=3"></script>
+  <script src="/site/codes.js?v=5"></script>
   <script src="/site/portal.js?v=3"></script>
 </body>
 </html>

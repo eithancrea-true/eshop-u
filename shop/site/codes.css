@@ -67,3 +67,40 @@
 .cg-foot { justify-content: space-between; }
 .cg-foot::after { content: "eShop-U"; font-weight: 900; letter-spacing: .5px; color: #8b8f98; }
 @media (max-width: 420px) { .cg-value { font-size: 36px; } .cg-for { font-size: 10.5px; } }
+
+/* ---- Vertical card (portrait), with full front and back details ---- */
+.cg-card { width: min(270px, 74vw); aspect-ratio: 1 / 1.586; }
+.cg-face { border-radius: 16px; }
+.cg-band { height: 24%; padding: 16px 18px; text-align: center; border-radius: 0 0 50% 50% / 0 0 26% 26%; }
+.cg-brand { font-size: 26px; }
+.cg-kind { font-size: 11px; }
+.cg-icon { position: absolute; left: 50%; top: 21%; right: auto; width: 76px; height: 76px; transform: translateX(-50%);
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+.cg-front .cg-value { position: absolute; left: 50%; top: 44%; transform: translateX(-50%); font-size: 48px; }
+.cg-front .cg-for { position: absolute; left: 14px; right: 14px; top: 60%; text-align: center; max-width: none; font-size: 12px; }
+.cg-feats { position: absolute; left: 22px; right: 18px; top: 67%; margin: 0; padding: 0 0 0 14px; font-size: 10.5px; line-height: 1.4; color: #6c7079; font-weight: 700; }
+.cg-feats li::marker { color: var(--cg-edge); }
+.cg-plat { position: absolute; right: 14px; bottom: calc(10% + 8px); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 900;
+  color: #fff; background: #0099d6; letter-spacing: .5px; }
+.cg-foot { height: 10%; justify-content: center; text-align: center; padding: 0 12px; font-size: 10px; }
+.cg-foot::after { content: none; }
+
+.cg-back { padding: 0 16px; }
+.cg-back-head { display: flex; justify-content: space-between; align-items: center; height: 34px; margin: 0 -16px 8px; padding: 0 16px;
+  background: linear-gradient(135deg, var(--cg-a), var(--cg-edge)); color: #fff; }
+.cg-back-brand { font-weight: 900; font-size: 15px; }
+.cg-serial { font: 700 10px/1 "Consolas", "Menlo", monospace; opacity: .9; }
+.cg-strip { display: none; }
+.cg-back-t, .cg-terms-t { font-size: 11px; }
+.cg-steps { font-size: 11px; margin-bottom: 8px; }
+.cg-scratch { height: 58px; }
+.cg-code { font-size: 17px; letter-spacing: .5px; }
+.cg-terms-t { margin-top: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: var(--cg-edge); }
+.cg-terms { margin: 2px 0 0; font-size: 8.6px; line-height: 1.35; color: #5c6069; }
+.cg-barcode { position: absolute; left: 16px; bottom: 30px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 6px 2px; background: #fff; border-radius: 3px; }
+.cg-bars { display: flex; height: 26px; }
+.cg-bars i { display: block; height: 100%; background: #111; }
+.cg-barcode span { font: 700 8px/1 "Consolas", "Menlo", monospace; color: #222; }
+.cg-fine { left: 16px; right: 16px; bottom: 8px; font-size: 8px; }
+@media (max-width: 420px) { .cg-front .cg-value { font-size: 40px; } .cg-terms { font-size: 7.8px; } }
