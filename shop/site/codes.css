@@ -166,3 +166,10 @@
 .cg-side.r { right: 0; top: 14px; bottom: 14px; width: 7px; transform-origin: 100% 50%; transform: translateZ(-3.5px) rotateY(90deg); }
 .cg-side.t { top: 0; left: 14px; right: 14px; height: 7px; transform-origin: 50% 0; transform: translateZ(-3.5px) rotateX(90deg); background: #d3cabc; }
 .cg-side.b { bottom: 0; left: 14px; right: 14px; height: 7px; transform-origin: 50% 100%; transform: translateZ(3.5px) rotateX(90deg); background: #b3a897; }
+
+/* No shine: flat colour panel, and only a glow of the card's colour behind the eShop-U bag */
+.cg-front::after, .cg-shine, .cg-rays { display: none; }
+.cg-art { background: linear-gradient(180deg, var(--cg-a) 0%, var(--cg-edge) 100%); }
+.cg-art::before { content: ""; position: absolute; left: -14%; top: 0; width: 80%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--cg-glow) 0%, var(--cg-glow) 30%, transparent 100%); opacity: .9; }
+.cg-hero { filter: drop-shadow(0 0 14px var(--cg-glow)); }

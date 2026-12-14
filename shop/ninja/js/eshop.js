@@ -3394,6 +3394,7 @@
     var h = 5381;
     for (var i = 0; i < v.length; i++) h = ((h * 33) ^ v.charCodeAt(i)) >>> 0;
     var key = 'c' + h.toString(36), amt = [1000, 2000, 3500, 5000][h % 4];
+    if (v.charAt(0) === '0') amt = 500;   // $5 cards from the project site start with 0
     for (i = 0; i < WALLET.used.length; i++) if (WALLET.used[i] === key) {
       sound('error'); dialog(esc(T('code_used')), [{ label: T('ok'), primary: true }]); return true;
     }

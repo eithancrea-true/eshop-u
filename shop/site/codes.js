@@ -2,12 +2,14 @@
 // The store (shop/ninja/js/eshop.js, prepaidCode) hashes the 16 digits and picks the amount from the
 // hash, so this page draws random codes until one lands on the amount picked. Balance is simulated.
 (function () {
-  var AMOUNTS = [10, 20, 35, 50];
-  var COLORS = [
-    ['#20b26b', '#0f7a4a'],   // $10
-    ['#ff9d1c', '#e2541b'],   // $20
-    ['#3d8bfd', '#2650c9'],   // $35
-    ['#9b5cf6', '#5b2bc4']    // $50
+  // Index 0-3 follow the store's hash (h % 4); index 4 is $5: the store gives $5 for codes that start with 0.
+  var AMOUNTS = [10, 20, 35, 50, 5];
+  var COLORS = [               // band colour, darker shade, logo glow
+    ['#ffc61a', '#f0a000', '#fff3a6'],   // $10 yellow
+    ['#2f8cff', '#1557d6', '#a9d4ff'],   // $20 blue
+    ['#25b866', '#11864a', '#b4f5cf'],   // $35 green
+    ['#ef2b2b', '#b5141b', '#ffb3b3'],   // $50 red
+    ['#ef2b2b', '#b5141b', '#ffb3b3']    // $5 red
   ];
 
   // Spanish text for this page; portal.js swaps the [data-t] texts.
@@ -57,6 +59,7 @@
     return out;
   }
   function makeCode(idx) {
+    if (idx === 4) return '0' + randomDigits(15);
     for (var tries = 0; tries < 1000; tries++) {
       var c = randomDigits(16);
       if (c.charAt(0) !== '0' && amountIndex(c) === idx) return c;
@@ -189,6 +192,7 @@
       value.textContent = '$' + AMOUNTS[idx];
       card.style.setProperty('--cg-a', COLORS[idx][0]);
       card.style.setProperty('--cg-edge', COLORS[idx][1]);
+      card.style.setProperty('--cg-glow', COLORS[idx][2]);
       revealed = false; copyBtn.disabled = true; status.textContent = '';
       drawFoil();
       rotY = -18; rotX = 8; paint(true);
