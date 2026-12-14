@@ -1537,3 +1537,6 @@ body.dark-mode .man-h2, body.dark-mode .man-body, body.dark-mode .man-rt { color
 body.v-manual, body.v-about { background: #ebebeb !important; }
 body.dark-mode.v-manual, body.dark-mode.v-about { background: #1b212b !important; }
 .man-ar { display: block; }
+.man-h1 { height: 45px; line-height: 45px; padding: 0; overflow: hidden; white-space: nowrap; }
+.man-h2 { height: 110px; line-height: 110px; }
+.man-num { top: 15px; height: 80px; line-height: 80px; }
