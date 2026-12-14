@@ -288,7 +288,7 @@
       '.upd-bar,#ticker-txt{color:' + c.text + '!important;}.dl-badge{background:' + c.bright + '!important;}' +
       '.accent-btn.sel{border-color:' + c.bright + '!important;}' +
       '.rd-row.on .rd,.cb-row.on .cb-d{background:' + c.bright + '!important;border-color:' + c.main + '!important;}' +
-      '.set-ico{color:' + c.bright + '!important;}' +
+      '.set-ico{color:' + c.bright + '!important;}' + '.nd-url{color:' + c.bright + ';}' +
       '.dl-tab.on{background:' + c.main + '!important;background:-webkit-linear-gradient(top,' + c.soft + ' 0%,' + c.bright + ' 100%)!important;background:linear-gradient(' + c.soft + ',' + c.bright + ')!important;}' +
       '.sf-h{border-left-color:' + c.light + '!important;}.fund-warn{color:' + (DARK_MODE ? c.soft : c.hot) + '!important;}' +
       (PC_WEB && c.iconHue ? '.gi.gt img{-webkit-filter:hue-rotate(' + c.iconHue + 'deg);filter:hue-rotate(' + c.iconHue + 'deg);}' : '') +
@@ -2589,6 +2589,22 @@
     return h;
   };
 
+  // One news item on its own page: date, title, then the text split into paragraphs; web addresses are highlighted.
+  function newsText(t) {
+    var ps = String(t || '').replace(/\r/g, '').split(/\n\s*\n/), h = '';
+    for (var i = 0; i < ps.length; i++) {
+      if (!ps[i].replace(/\s/g, '')) continue;
+      h += '<p>' + esc(ps[i]).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<span class="nd-url">$1</span>') + '</p>';
+    }
+    return h;
+  }
+  views.newsitem = function (arg) {
+    var nw = (data.news || [])[parseInt(arg, 10)], h = crumb(T('news'));
+    if (!nw) return h + '<div class="empty">' + esc(T('no_news')) + '</div>';
+    return h + '<div class="nd-box">' + (nw.date ? '<div class="nd-date">' + esc(nw.date) + '</div>' : '') +
+      '<div class="nd-title">' + esc(loc(nw, 'title')) + '</div><div class="nd-body">' + newsText(loc(nw, 'body')) + '</div></div>';
+  };
+
   views.code = function () {
     return crumb(T('code_title')) +
       '<div class="panel">' + esc(T('code_text')) + '</div>' +
@@ -3634,7 +3650,7 @@
         break;
       case 'newsopen':
         var nw = (data.news || [])[parseInt(arg, 10)];
-        if (nw) dialog('<b>' + esc(loc(nw, 'title')) + '</b><br><br>' + esc(loc(nw, 'body')) + (nw.date ? '<br><br><span style="color:#888">' + esc(nw.date) + '</span>' : ''), [{ label: T('ok'), primary: true }]);
+        if (nw) { sound('decide'); go('newsitem', arg); }
         break;
       case 'expand':
         var td = $('tdesc');
@@ -4165,7 +4181,7 @@
       for (i = 0; i < data.news.length; i++) if (data.news[i]) seenNews[data.news[i].title + '|' + data.news[i].date] = 1;
       for (i = gn.length - 1; i >= 0; i--) { if (gn[i] && !seenNews[gn[i].title + '|' + gn[i].date]) { gn[i].global = true; data.news.unshift(gn[i]); } }
       var v = parseHash().view;
-      if ((n || gn.length) && (v === 'home' || v === 'news' || v === 'title' || v === 'list')) route();
+      if ((n || gn.length) && (v === 'home' || v === 'news' || v === 'newsitem' || v === 'title' || v === 'list')) route();
     };
     x.send(null);
   }
