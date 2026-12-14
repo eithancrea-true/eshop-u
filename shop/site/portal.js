@@ -54,7 +54,8 @@
     support_p: 'Es gratis y lo hago en mi tiempo libre. Si quieres ayudar a que siga creciendo, puedes invitarme un café.',
     buy_coffee: 'Invítame un café',
     foot_store: 'Tienda',
-    nav_codes: 'Códigos de tarjeta'
+    nav_codes: 'Códigos de tarjeta',
+    nav_3ds: '3DS'
   };
   // Extra Spanish text from the page's own script (codes.js).
   if (window.PORTAL_ES) for (var ek in window.PORTAL_ES) ES[ek] = window.PORTAL_ES[ek];

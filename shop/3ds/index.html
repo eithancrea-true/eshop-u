@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script>
+    (function () {
+      try { var t = localStorage.getItem('eshopu.site_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    }());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf7f4">
+  <title>eShop-U for 3DS</title>
+  <meta name="description" content="Browse and download 3DS homebrew in a two-screen store.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+  <link rel="stylesheet" href="/site/portal.css?v=4">
+  <link rel="stylesheet" href="/site/3ds.css?v=2">
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="bar">
+    <a class="brand" href="/" aria-label="eShop-U">
+      <img class="logo logo-dark-text" src="/site/logo.svg" alt="eShop-U" width="131" height="48">
+      <img class="logo logo-light-text" src="/site/logo-light.svg" alt="" width="131" height="48">
+    </a>
+    <nav class="bar-links">
+      <a href="/" data-t="nav_home">Home</a>
+      <a href="/codes/" data-t="nav_codes">Card codes</a>
+      <button class="chip" id="lang" type="button" aria-label="Language">ES</button>
+      <button class="chip theme" id="theme" type="button" aria-label="Light or dark mode"><span></span></button>
+    </nav>
+  </header>
+
+  <main class="t3">
+    <h1 class="t3-title" data-t="t3_title">eShop-U for 3DS</h1>
+    <p class="t3-lead" data-t="t3_lead">3DS homebrew in a two-screen store. Pick an app on the bottom screen to see it on the top one, then download it to your SD card.</p>
+
+    <div class="t3-fit" id="fit">
+      <div class="t3-console" id="console">
+        <div class="t3-shell t3-shell-top">
+          <div class="t3-screen t3-top" id="top" aria-live="polite"></div>
+        </div>
+        <div class="t3-hinge" aria-hidden="true"></div>
+        <div class="t3-shell t3-shell-bottom">
+          <div class="t3-screen t3-bottom" id="bottom"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="t3-keys tiny" data-t="t3_keys">Tip: use the arrow keys, Enter to open and Esc to go back.</p>
+    <p class="t3-credit tiny"><span data-t="t3_credit">Catalogue from</span> <a href="https://db.universal-team.net/" target="_blank" rel="noopener">Universal-DB</a>. <span data-t="t3_credit2">Every download comes from its author's own page.</span></p>
+  </main>
+
+  <footer class="foot">
+    <span>eShop-U</span>
+    <a href="/" data-t="nav_home">Home</a>
+    <a href="/codes/" data-t="nav_codes">Card codes</a>
+    <a href="https://discord.gg/D8XMxQVWC" target="_blank" rel="noopener">Discord</a>
+    <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <script src="/site/3ds.js?v=2"></script>
+  <script src="/site/portal.js?v=4"></script>
+</body>
+</html>
