@@ -51,7 +51,7 @@ reviews, with the look and feel of the original store.
 - **Default store** at `http://eshop-u.surge.sh`, ready with no setup, plus global apps and news for every user.
 - **Your own server** with an **admin portal**: users, blocks, apps, news, reviews, and a store notice.
 
-Current plugin release: **1.5.5**. See [the release notes](CHANGELOG.md) for changes in this version.
+Current plugin release: **1.5.6**. See [the release notes](CHANGELOG.md) for changes in this version.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ Current plugin release: **1.5.5**. See [the release notes](CHANGELOG.md) for cha
 
 That's all: no PC, no Python and no server of your own. The plugin already comes with a default store.
 
-For a ready-to-run PC server, download `eshop-u-server-v1.5.5.zip` from [Releases](https://github.com/eithancrea-true/eshop-u/releases), extract it, and run `python server/shop_server.py` from the extracted folder.
+For a ready-to-run PC server, download `eshop-u-server-v1.5.6.zip` from [Releases](https://github.com/eithancrea-true/eshop-u/releases), extract it, and run `python server/shop_server.py` from the extracted folder.
 
 ## Install
 
