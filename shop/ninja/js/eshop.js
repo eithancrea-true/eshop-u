@@ -1359,7 +1359,7 @@
   };
   // Manual and About: full screen like the eShop's electronic manual (no side bar), with its own Close tab.
   // Chapters replace each other in the history, so B / Close always go back to the Help menu.
-  var MANUAL_SECS = [['man_s1', [1, 2]], ['man_s2', [3, 4, 5]], ['man_s3', [6]]];
+  function manData() { var m = window.ESHOPU_MANUAL || {}; return m[LANGS[LANG].id] || m.en || { secs: [], ch: [] }; }
   function manHead(small, big, num) {
     return '<div class="man-head"><div class="man-h1">' + esc(small) + '</div><div class="man-h2">' +
       (num ? '<span class="man-num">' + num + '</span>' : '') + esc(big) + '</div></div>';
@@ -1368,21 +1368,39 @@
     return '<div class="man-close">' + link('man-x' + (sub ? ' has-toc' : ''), 'back', null, gimg('bg_manual_close.png', 'man-x-ico', '&#10006;') + esc(T('man_close'))) +
       (sub ? link('man-toc', 'mantoc', null, esc(T('man_toc_btn'))) : '') + '</div>';
   }
+  // A chapter number at the end of a text becomes a link to that chapter, like the eShop manual's page icons.
+  function manText(t, n) {
+    return esc(t).replace(/ (\d{1,2})(?=(?: \d{1,2})*(?:[,.;)]|$))/g, function (all, d) {
+      var c = parseInt(d, 10);
+      return c >= 1 && c <= n ? ' ' + link('man-ref', 'manpage', String(c), String(c)) : all;
+    });
+  }
+  function manBlocks(b, n) {
+    var h = '';
+    for (var i = 0; i < b.length; i++) {
+      var x = b[i];
+      if (x[0] === 'h') h += '<div class="man-sh">' + manText(x[1], n) + '</div>';
+      else if (x[0] === 'i') h += '<div class="man-it"><div class="man-it-l">&#9679; ' + esc(x[1]) + '</div><div class="man-it-t">' + manText(x[2], n) + '</div></div>';
+      else if (x[0] === 'n') h += '<div class="man-note">&#8251;' + manText(x[1], n) + '</div>';
+      else if (x[0] === 'q') h += '<div class="man-qa"><div class="man-q"><b>Q</b>' + esc(x[1]) + '</div><div class="man-a"><b>A</b>' + manText(x[2], n) + '</div></div>';
+      else h += '<p>' + manText(x[1], n) + '</p>';
+    }
+    return h;
+  }
   views.manual = function (arg) {
-    var n = parseInt(arg, 10) || 0, h, i, k;
-    if (n >= 1 && n <= 6) {
-      h = manHead(T('manual'), T('man' + n + '_t'), n) + '<div class="man-body"><p>' + nl2br(T('man' + n)) + '</p></div>' + manClose(true) +
+    var md = manData(), chs = md.ch, n = parseInt(arg, 10) || 0, h, i, k;
+    if (n >= 1 && n <= chs.length) {
+      var ch = chs[n - 1];
+      return manHead(T('manual'), ch.t, n).replace('class="man-head"', 'class="man-head man-c' + (ch.s + 1) + '"') +
+        '<div class="man-body">' + manBlocks(ch.b, chs.length) + '</div>' + manClose(true) +
         '<div class="man-arrows">' + (n > 1 ? link('man-l', 'manpage', String(n - 1), gimg('bg_mba_l.png', 'man-ar', '&#8592;')) : '<span class="man-l off"></span>') +
-        (n < 6 ? link('man-r', 'manpage', String(n + 1), gimg('bg_mba_r.png', 'man-ar', '&#8594;')) : '<span class="man-r off"></span>') + '</div>';
-      return h;
+        (n < chs.length ? link('man-r', 'manpage', String(n + 1), gimg('bg_mba_r.png', 'man-ar', '&#8594;')) : '<span class="man-r off"></span>') + '</div>';
     }
     h = manHead(T('manual'), T('man_toc')) + '<div class="man-toc-list">';
-    for (i = 0; i < MANUAL_SECS.length; i++) {
-      h += '<div class="man-sec man-c' + (i + 1) + '"><div class="man-sec-h">' + esc(T(MANUAL_SECS[i][0])) + '</div>';
-      for (k = 0; k < MANUAL_SECS[i][1].length; k++) {
-        var c = MANUAL_SECS[i][1][k];
-        h += link('man-row', 'manpage', String(c), '<span class="man-rn">' + c + '</span><span class="man-rt">' + esc(T('man' + c + '_t')) + '</span>');
-      }
+    for (i = 0; i < md.secs.length; i++) {
+      h += '<div class="man-sec man-c' + (i + 1) + '"><div class="man-sec-h">' + esc(md.secs[i]) + '</div>';
+      for (k = 0; k < chs.length; k++) if (chs[k].s === i)
+        h += link('man-row', 'manpage', String(k + 1), '<span class="man-rn">' + (k + 1) + '</span><span class="man-rt">' + esc(chs[k].t) + '</span>');
       h += '</div>';
     }
     return h + '</div>' + manClose(false);

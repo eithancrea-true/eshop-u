@@ -1540,3 +1540,30 @@ body.dark-mode.v-manual, body.dark-mode.v-about { background: #1b212b !important
 .man-h1 { height: 45px; line-height: 45px; padding: 0; overflow: hidden; white-space: nowrap; }
 .man-h2 { height: 110px; line-height: 110px; }
 .man-num { top: 15px; height: 80px; line-height: 80px; }
+
+/* Manual chapters: section colours like the original (orange, red, pink, blue, teal) */
+.man-c3 .man-sec-h { background: #ff57bb; background: -webkit-linear-gradient(top, #ff82be 0%, #ff57bb 100%); text-shadow: 0 -2px 2px #ff3b9d; }
+.man-c4 .man-sec-h { background: #00a8e8; background: -webkit-linear-gradient(top, #00bee8 0%, #00a8e8 100%); text-shadow: 0 -2px 2px #0089e5; }
+.man-c5 .man-sec-h { background: #0092aa; background: -webkit-linear-gradient(top, #00a0be 0%, #0092aa 100%); text-shadow: 0 -2px 2px #007682; }
+.man-c3 .man-rn, .man-head.man-c3 .man-num { color: #ff57bb; border-color: #ff57bb; }
+.man-c4 .man-rn, .man-head.man-c4 .man-num { color: #00a8e8; border-color: #00a8e8; }
+.man-c5 .man-rn, .man-head.man-c5 .man-num { color: #0092aa; border-color: #0092aa; }
+.man-head.man-c2 .man-num { color: #ff6473; border-color: #ff6473; }
+.man-body { width: 1060px; margin: 34px auto 0; text-align: left; font-size: 25px; line-height: 38px; }
+.man-body p { margin: 0 0 18px; }
+.man-sh { margin: 30px 0 14px; padding: 4px 0 6px 16px; border-left: 8px solid #ff9100; border-bottom: 2px solid #d0d0d0; font-size: 27px; color: #323232; }
+.man-it { margin: 0 0 14px 10px; }
+.man-it-l { font-size: 25px; color: #323232; }
+.man-it-l:first-letter { color: #ff9100; }
+.man-it-t { margin-left: 34px; color: #555; }
+.man-note { position: relative; margin: 0 0 10px; padding-left: 32px; font-size: 22px; line-height: 32px; color: #666; text-indent: -32px; }
+.man-qa { margin: 0 0 18px 10px; }
+.man-q, .man-a { position: relative; padding-left: 48px; }
+.man-q b, .man-a b { position: absolute; left: 0; top: 0; font-size: 28px; }
+.man-q b { color: #ff9100; }
+.man-a b { color: #00a8e8; }
+.man-a { color: #555; margin-top: 4px; }
+.man-ref { display: inline-block; min-width: 34px; height: 34px; line-height: 34px; padding: 0 6px; margin: 0 2px; border-radius: 6px; font-size: 20px; text-align: center; text-indent: 0; vertical-align: middle;
+  color: #fff; background: #ff9100; background: -webkit-linear-gradient(top, #ffaf00 0%, #ff9100 100%); }
+body.dark-mode .man-sh, body.dark-mode .man-it-l { color: #e2e6ed; border-bottom-color: #394251; }
+body.dark-mode .man-it-t, body.dark-mode .man-note, body.dark-mode .man-a { color: #aeb7c4; }
