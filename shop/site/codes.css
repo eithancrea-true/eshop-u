@@ -135,3 +135,23 @@
   font-size: 50px; color: #fff; text-shadow: 0 3px 8px rgba(0,0,0,.3); }
 .cg-front .cg-band, .cg-front .cg-body, .cg-front .cg-foot, .cg-front .cg-feats, .cg-front .cg-plat, .cg-front .cg-for, .cg-front > .cg-icon { display: none; }
 @media (max-width: 420px) { .cg-logo span { font-size: 24px; } .cg-front .cg-value { font-size: 42px; } }
+
+/* ---- Thick card with a hang hole cut right through, kept behind the page controls ---- */
+.cg-head, .cg-amounts, .cg-drag, .cg-actions, .cg-status { position: relative; z-index: 2; }
+.bar { position: relative; z-index: 3; }
+.cg-stage { position: relative; z-index: 0; isolation: isolate; }
+.cg-stage::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 200px; height: 22px; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.28), rgba(0,0,0,0)); z-index: -1; pointer-events: none; }
+.cg-face, .cg-layer { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H270V428H0Z M88 12H182A9 9 0 0 1 182 30H88A9 9 0 0 1 88 12Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 428' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H270V428H0Z M88 12H182A9 9 0 0 1 182 30H88A9 9 0 0 1 88 12Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.cg-face { box-shadow: none; }
+.cg-front { transform: translateZ(3.5px); }
+.cg-back { transform: rotateY(180deg) translateZ(3.5px); }
+.cg-layer { position: absolute; inset: 0; border-radius: 16px; background: #cfc6b8; }
+.cg-layer:nth-child(odd) { background: #c4baab; }
+/* the hole: a darker rim on the face so it reads as a cut */
+.cg-top::before { content: ""; position: absolute; left: 32.6%; width: 34.8%; top: 31.6%; height: 47.4%; border-radius: 999px;
+  box-shadow: 0 0 0 1.5px rgba(0,0,0,.25), inset 0 1px 2px rgba(0,0,0,.3); }
+.cg-top { position: relative; }
+.cg-tag { left: 9px; padding: 1px 7px 2px; border: 1.6px solid #8b8f98; border-radius: 999px; font-size: 9.5px; font-weight: 900;
+  color: #6b6f78; background: #fff; letter-spacing: -.2px; }
+.cg-back-head { margin-top: 42px; }

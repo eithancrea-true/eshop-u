@@ -196,5 +196,26 @@
     for (var k = 0; k < amtBtns.length; k++) amtBtns[k].addEventListener('click', function () { newCard(+this.getAttribute('data-i')); });
     document.getElementById('again').addEventListener('click', function () { newCard(cur); });
     newCard(1);
+
+    // ---- left alone, the card turns slowly by itself (not while the pointer is over it or just after use)
+    var lastUse = performance.now(), hovering = false, lastT = 0;
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function used() { lastUse = performance.now(); }
+    stage.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovering = true; });
+    stage.addEventListener('pointerleave', function () { hovering = false; used(); });
+    ['pointerdown', 'pointermove'].forEach(function (t) { stage.addEventListener(t, function () { if (dragging || scratching) used(); }); });
+    document.querySelector('.cg-actions').addEventListener('click', used);
+    document.querySelector('.cg-amounts').addEventListener('click', used);
+    function spin(t) {
+      var dt = lastT ? Math.min(t - lastT, 250) : 0; lastT = t;
+      if (!calm && !dragging && !scratching && !hovering && t - lastUse > 3000) {
+        rotY += dt * 0.02;                      // 20 degrees a second
+        rotX += (0 - rotX) * Math.min(1, dt * 0.004);
+        rotY %= 360;
+        paint(false);
+      }
+      requestAnimationFrame(spin);
+    }
+    requestAnimationFrame(spin);
   });
 }());
