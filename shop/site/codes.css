@@ -173,3 +173,12 @@
 .cg-art::before { content: ""; position: absolute; left: -14%; top: 0; width: 80%; aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(closest-side, var(--cg-glow) 0%, var(--cg-glow) 30%, transparent 100%); opacity: .9; }
 .cg-hero { filter: drop-shadow(0 0 14px var(--cg-glow)); }
+
+/* Bag size follows the amount (--cg-s, set per card); the glow grows with it */
+.cg-card { --cg-s: .82; }
+.cg-hero { transform-origin: 50% 50%; transform: rotate(-12deg) scale(var(--cg-s)); transition: transform .35s ease; }
+.cg-art::before { transform: scale(var(--cg-s)); transition: transform .35s ease; }
+
+/* Subtler glow behind the bag */
+.cg-art::before { opacity: .38; background: radial-gradient(closest-side, var(--cg-glow) 0%, transparent 100%); }
+.cg-hero { filter: drop-shadow(0 0 6px rgba(255, 255, 255, .25)); }

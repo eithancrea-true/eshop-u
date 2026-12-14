@@ -193,6 +193,8 @@
       card.style.setProperty('--cg-a', COLORS[idx][0]);
       card.style.setProperty('--cg-edge', COLORS[idx][1]);
       card.style.setProperty('--cg-glow', COLORS[idx][2]);
+      // the bag starts small on $5 and grows a little with each amount, up to $50
+      card.style.setProperty('--cg-s', ({5: .62, 10: .72, 20: .82, 35: .92, 50: 1})[AMOUNTS[idx]]);
       revealed = false; copyBtn.disabled = true; status.textContent = '';
       drawFoil();
       rotY = -18; rotX = 8; paint(true);
