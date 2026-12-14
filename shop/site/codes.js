@@ -16,6 +16,7 @@
     cg_title: 'Códigos de tarjeta eShop-U',
     cg_lead: 'Elige un monto, voltea la tarjeta y rasca el código. Escríbelo en tu Wii U en Añadir fondos > Tarjeta Nintendo eShop.',
     cg_kind: 'Tarjeta de la tienda',
+    cg_for: 'Para la tienda eShop-U de Wii U',
     cg_sim: 'Saldo simulado · no es dinero real',
     cg_back_t: 'Cómo usarla',
     cg_b1: 'Abre eShop-U en tu Wii U.',
@@ -25,7 +26,6 @@
     cg_fine: 'Cada código sirve una vez en cada consola. Proyecto de fans, sin relación con Nintendo. Solo saldo simulado.',
     cg_drag: 'Arrastra la tarjeta para girarla.',
     cg_flip: 'Voltear',
-    cg_show: 'Ver código',
     cg_copy: 'Copiar código',
     cg_new: 'Otra tarjeta',
     nav_codes: 'Códigos de tarjeta'
@@ -151,10 +151,6 @@
     }
     function endScratch() { scratching = false; lastP = null; if (cleared() > 0.55) reveal(); }
 
-    document.getElementById('show').addEventListener('click', function () {
-      if (!showingBack()) { rotY = Math.round(rotY / 180) * 180 + 180; rotX = 0; paint(true); }
-      reveal();
-    });
     copyBtn.addEventListener('click', function () {
       if (!revealed) return;
       function done(ok) { status.textContent = msg(ok ? 'copied' : 'nocopy'); }
@@ -178,7 +174,7 @@
       code = makeCode(idx) || '';
       codeEl.textContent = pretty(code);
       value.textContent = '$' + AMOUNTS[idx];
-      front.style.background = 'linear-gradient(135deg,' + COLORS[idx][0] + ' 0%,' + COLORS[idx][1] + ' 100%)';
+      card.style.setProperty('--cg-a', COLORS[idx][0]);
       card.style.setProperty('--cg-edge', COLORS[idx][1]);
       revealed = false; copyBtn.disabled = true; status.textContent = '';
       drawFoil();

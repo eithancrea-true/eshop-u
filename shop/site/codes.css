@@ -14,14 +14,22 @@
 .cg-face { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   box-shadow: 0 18px 40px rgba(20, 22, 30, .28), 0 2px 0 rgba(255, 255, 255, .25) inset; }
 
-.cg-front { color: #fff; text-align: left; padding: 22px 24px; }
-.cg-shine { position: absolute; inset: 0; background: radial-gradient(120% 80% at 85% -10%, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 55%),
-  repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 14px, rgba(255,255,255,0) 14px 28px); pointer-events: none; }
-.cg-icon { position: absolute; right: 22px; top: 20px; width: 58px; height: 58px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
-.cg-brand { position: relative; font-size: 26px; font-weight: 900; letter-spacing: .3px; }
-.cg-kind { position: relative; font-size: 14px; font-weight: 700; opacity: .85; text-transform: uppercase; letter-spacing: 1.4px; }
-.cg-value { position: absolute; left: 24px; bottom: 34px; font-size: 64px; font-weight: 900; line-height: 1; text-shadow: 0 3px 12px rgba(0,0,0,.25); }
-.cg-sim { position: absolute; left: 24px; right: 24px; bottom: 14px; font-size: 12px; font-weight: 700; opacity: .9; }
+/* Front: white card with a coloured top band and a grey foot strip, like the store cards of the Wii U era */
+.cg-card { --cg-a: #ff9d1c; }
+.cg-front { background: #fdfdfd; color: #2b2e35; text-align: left; }
+.cg-band { position: absolute; left: 0; right: 0; top: 0; height: 44%; padding: 18px 22px; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, var(--cg-a) 0%, var(--cg-edge) 100%); }
+.cg-shine { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 85% -20%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 60%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.08) 0 12px, rgba(255,255,255,0) 12px 24px); }
+.cg-icon { position: absolute; right: 18px; top: 14px; width: 52px; height: 52px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.25)); }
+.cg-brand { position: relative; font-size: 24px; font-weight: 900; letter-spacing: .3px; line-height: 1.1; }
+.cg-kind { position: relative; font-size: 12px; font-weight: 800; opacity: .9; text-transform: uppercase; letter-spacing: 1.6px; }
+.cg-body { position: absolute; left: 22px; right: 22px; top: 44%; bottom: 17%; display: flex; flex-direction: column; justify-content: center; }
+.cg-value { font-size: 58px; font-weight: 900; line-height: 1; color: var(--cg-edge); letter-spacing: -1px; }
+.cg-for { margin-top: 4px; font-size: 12px; font-weight: 700; color: #7a7e87; }
+.cg-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 17%; display: flex; align-items: center; padding: 0 22px;
+  font-size: 11px; font-weight: 800; color: #5c6069; background: linear-gradient(#ececef, #dcdde2); border-top: 1px solid #d0d2d8; }
 
 .cg-back { transform: rotateY(180deg); background: #f4f1ee; color: #2b2e35; text-align: left; padding: 0 20px 12px; }
 :root[data-theme="dark"] .cg-back { background: #e9e5e1; }
@@ -40,8 +48,22 @@
 .cg-status { min-height: 1.6em; margin: 10px 0 0; font-weight: 700; color: var(--muted); }
 
 @media (max-width: 420px) {
-  .cg-value { font-size: 50px; bottom: 32px; }
+  .cg-value { font-size: 44px; }
   .cg-steps { font-size: 11px; }
   .cg-fine { font-size: 8.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .cg-card { transition: none !important; } }
+
+/* Era finish: glossy plastic, a white curve under the band, a soft dot pattern and the amount on a badge */
+.cg-front { background: #fdfdfd radial-gradient(rgba(40,44,52,.07) 1px, transparent 1.4px) 0 0 / 9px 9px;
+  box-shadow: 0 18px 40px rgba(20,22,30,.28), inset 0 0 0 1px rgba(0,0,0,.08), inset 0 2px 0 rgba(255,255,255,.9); }
+.cg-band { height: 46%; border-radius: 0 0 50% 50% / 0 0 22% 22%; box-shadow: 0 3px 0 rgba(255,255,255,.9), 0 6px 10px rgba(0,0,0,.12); }
+.cg-front::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 18px;
+  background: linear-gradient(118deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.55) 44%, rgba(255,255,255,0) 58%); mix-blend-mode: soft-light; }
+.cg-body { top: 50%; bottom: 17%; flex-direction: row; align-items: center; gap: 12px; }
+.cg-value { display: inline-block; padding: 4px 14px 6px; border-radius: 14px; font-size: 46px; color: #fff;
+  background: linear-gradient(var(--cg-a), var(--cg-edge)); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 3px 8px rgba(0,0,0,.18); text-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.cg-for { margin: 0; max-width: 150px; line-height: 1.3; }
+.cg-foot { justify-content: space-between; }
+.cg-foot::after { content: "eShop-U"; font-weight: 900; letter-spacing: .5px; color: #8b8f98; }
+@media (max-width: 420px) { .cg-value { font-size: 36px; } .cg-for { font-size: 10.5px; } }

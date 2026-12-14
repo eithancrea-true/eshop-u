@@ -13,7 +13,7 @@
   <meta name="description" content="Make an eShop-U card code for the simulated balance of the eShop-U store.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
   <link rel="stylesheet" href="/site/portal.css?v=4">
-  <link rel="stylesheet" href="/site/codes.css?v=1">
+  <link rel="stylesheet" href="/site/codes.css?v=4">
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -47,12 +47,17 @@
     <div class="cg-stage" id="stage">
       <div class="cg-card" id="card">
         <div class="cg-face cg-front" id="front">
-          <div class="cg-shine" aria-hidden="true"></div>
-          <img class="cg-icon" src="/site/icon.svg" alt="" width="64" height="64">
-          <div class="cg-brand">eShop-U</div>
-          <div class="cg-kind" data-t="cg_kind">Store card</div>
-          <div class="cg-value" id="value">$20</div>
-          <div class="cg-sim" data-t="cg_sim">Simulated balance &middot; not real money</div>
+          <div class="cg-band">
+            <div class="cg-shine" aria-hidden="true"></div>
+            <img class="cg-icon" src="/site/icon.svg" alt="" width="64" height="64">
+            <div class="cg-brand">eShop-U</div>
+            <div class="cg-kind" data-t="cg_kind">Store card</div>
+          </div>
+          <div class="cg-body">
+            <div class="cg-value" id="value">$20</div>
+            <div class="cg-for" data-t="cg_for">For the eShop-U store on Wii U</div>
+          </div>
+          <div class="cg-foot" data-t="cg_sim">Simulated balance &middot; not real money</div>
         </div>
         <div class="cg-face cg-back">
           <div class="cg-strip" aria-hidden="true"></div>
@@ -75,7 +80,6 @@
 
     <div class="cg-actions">
       <button type="button" class="btn ghost" id="flip"><span data-t="cg_flip">Turn over</span></button>
-      <button type="button" class="btn ghost" id="show"><span data-t="cg_show">Show code</span></button>
       <button type="button" class="btn primary" id="copy" disabled><span data-t="cg_copy">Copy code</span></button>
       <button type="button" class="btn ghost" id="again"><span data-t="cg_new">New card</span></button>
     </div>
@@ -90,7 +94,7 @@
     <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
   </footer>
 
-  <script src="/site/codes.js?v=2"></script>
+  <script src="/site/codes.js?v=3"></script>
   <script src="/site/portal.js?v=3"></script>
 </body>
 </html>
