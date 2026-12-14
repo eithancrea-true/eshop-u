@@ -8,7 +8,7 @@
  * Catalog: catalog.json (this store) + the Homebrew App Store list (hb-app.store), read through /__hbas__/.
  */
 (function () {
-  var VERSION = '1.4.10';
+  var VERSION = '1.5.6'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
 
   // ------------------------------------------------------------------ utils
   function $(id) { return document.getElementById(id); }
@@ -297,8 +297,19 @@
     var iconCss = '', ii;
     for (ii = 0; ii < iconNames.length; ii++)
       iconCss += '.ico-' + iconNames[ii] + '{background-image:url(/ninja/img/' + iconNames[ii] + sprite + (DARK_MODE ? '-dark' : '') + '.svg?v=156)!important;-webkit-filter:none!important;filter:none!important;}';
-    iconCss += '.fi-prepaid{background-image:url(/ninja/img/geisha/ico_money06_prepaid' + sprite + '.png?v=134)!important;-webkit-filter:none!important;filter:none!important;}' +
-      '.fi-credit{background-image:url(/ninja/img/geisha/ico_money06_credit' + sprite + '.png?v=134)!important;-webkit-filter:none!important;filter:none!important;}';
+    // The console gets the money icons (themed) from its plugin; the PC store loads the archived originals
+    // and tints them, and draws the screenshot viewer with the archived dialog background and arrows.
+    if (PC_WEB) {
+      var arch = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/';
+      var hue = c.iconHue ? '-webkit-filter:hue-rotate(' + c.iconHue + 'deg)!important;filter:hue-rotate(' + c.iconHue + 'deg)!important;' : '-webkit-filter:none!important;filter:none!important;';
+      iconCss += '.fi-prepaid{background-image:url(' + arch + 'money/ico_money06_prepaid.png)!important;' + hue + '}' +
+        '.fi-credit{background-image:url(' + arch + 'buy/ico_money06_credit.png)!important;' + hue + '}' +
+        '#viewer{background-image:url(' + arch + 'bg_dialog_01.png)!important;}' +
+        '.vw-pager{background-image:url(' + arch + 'data01_01/btn_data01_01_back.png)!important;}';
+    } else {
+      iconCss += '.fi-prepaid{background-image:url(/ninja/img/geisha/ico_money06_prepaid' + sprite + '.png?v=134)!important;-webkit-filter:none!important;filter:none!important;}' +
+        '.fi-credit{background-image:url(/ninja/img/geisha/ico_money06_credit' + sprite + '.png?v=134)!important;-webkit-filter:none!important;filter:none!important;}';
+    }
     css += iconCss;
     var style = document.getElementById('eshopu-accent-style');
     if (!style) { style = document.createElement('style'); style.id = 'eshopu-accent-style'; document.head.appendChild(style); }

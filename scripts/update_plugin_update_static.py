@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "eshop-u.wps"
 SOURCE = ROOT / "src" / "config.h"
 UPDATE_DIR = ROOT / "shop" / "__eshopu__" / "plugin-update"
+STORE_JS = ROOT / "shop" / "ninja" / "js" / "eshop.js"     # the store page shows the same version as the plugin
 MANIFEST = UPDATE_DIR / "index.html"
 ASSET = UPDATE_DIR / "file"
 ASSET_URL = "/__eshopu__/plugin-update/file"
@@ -61,6 +62,10 @@ def main():
         "sig": signature,
     }
     MANIFEST.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+    js = STORE_JS.read_text(encoding="utf-8")
+    synced = re.sub(r"var VERSION = '[0-9.]+';", "var VERSION = '%s';" % version.group(1).lstrip("v"), js, count=1)
+    if synced != js:
+        STORE_JS.write_text(synced, encoding="utf-8", newline="\n")
     print("Static updater: %s (%d bytes, sha256 %s, signed)" % (data["version"], len(binary), digest))
 
 
