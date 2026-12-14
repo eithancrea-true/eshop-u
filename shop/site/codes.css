@@ -155,3 +155,8 @@
 .cg-tag { left: 9px; padding: 1px 7px 2px; border: 1.6px solid #8b8f98; border-radius: 999px; font-size: 9.5px; font-weight: 900;
   color: #6b6f78; background: #fff; letter-spacing: -.2px; }
 .cg-back-head { margin-top: 42px; }
+
+/* The card is one solid object: nothing on it can be dragged out, selected or edited */
+.cg-card, .cg-card * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.cg-card img { pointer-events: none; }
+.cg-code { -webkit-user-select: none; user-select: none; }
