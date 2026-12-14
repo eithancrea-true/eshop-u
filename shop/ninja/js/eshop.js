@@ -2857,7 +2857,7 @@
   function pageFade(view) {
     var prev = FADE_VIEW;
     FADE_VIEW = view;
-    if (!prev || prev === view || NO_FADE[view] || NO_FADE[prev]) return;
+    if (PC_WEB || !prev || prev === view || NO_FADE[view] || NO_FADE[prev]) return; // console only
     var f = $('pgfade');
     if (!f) {
       f = document.createElement('div');
@@ -2870,7 +2870,7 @@
     fadeTimer = setTimeout(function () {
       f.className = 'on out';
       fadeTimer = setTimeout(function () { f.className = ''; fadeTimer = null; }, 260);
-    }, 1250);
+    }, 750);
   }
   window.onhashchange = function () { syncNavigation(); route(); };
 
