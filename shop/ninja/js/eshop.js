@@ -1446,7 +1446,7 @@
         miiImg('mm2-mii', MII) +
         '<div class="mm2-name">' + esc(userName()) + '</div>' +
         '<div class="mm2-bal">' + esc(T('balance')) + ' <b>' + esc(money(WALLET.bal)) + '</b></div>' +
-        '<div class="mm2-btns' + (PC_WEB ? '' : ' mm2-pair') + '">' + link('bigbtn raised', 'funds', null, esc(T('add_funds'))) +
+        '<div class="mm2-btns">' + link('bigbtn raised', 'funds', null, esc(T('add_funds'))) +
           (PC_WEB ? '' : link('bigbtn raised mm2-cc', 'cards', null, esc(T('cc_view')))) + '</div>' +
       '</div>';
     h += sec(T('offers_sec')) + '<div class="bb-wrap">' + link('bigbtn raised mm2-small', 'offers', null, esc(T('offers_btn'))) + '</div>';
