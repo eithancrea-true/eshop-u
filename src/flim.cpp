@@ -378,6 +378,15 @@ static void strip_light_rim(uint8_t *raw, size_t rowBytes, uint32_t w, uint32_t 
     for (uint32_t y = 0; y < h; y++)
         for (uint32_t x = 0; x < w; x++)
             if (raw[(size_t) y * rowBytes + 1 + x * 4 + 3] < 100) { dist[y * w + x] = 0; queue[tail++] = y * w + x; }
+    // The image border counts as transparent: light pixels on it are outline too.
+    for (uint32_t y = 0; y < h; y++)
+        for (uint32_t x = 0; x < w; x++) {
+            if ((x && y && x + 1 < w && y + 1 < h) || dist[y * w + x] != 255) continue;
+            const uint8_t *q = raw + (size_t) y * rowBytes + 1 + x * 4;
+            int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
+            int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
+            if (hi > 178 && (hi - lo) * 10 < hi * 3) { dist[y * w + x] = 1; queue[tail++] = y * w + x; }
+        }
     while (head < tail) {
         uint32_t idx = queue[head++];
         if (dist[idx] >= 2) continue;
@@ -403,6 +412,39 @@ static void strip_light_rim(uint8_t *raw, size_t rowBytes, uint32_t w, uint32_t 
             uint8_t *q = raw + (i / w) * rowBytes + 1 + (i % w) * 4;
             q[0] = q[1] = q[2] = q[3] = 0;
         }
+    // Pale highlights up to 3 pixels from a transparent area: grey ones go, tinted ones get their
+    // full colour back, so no light halo is left on the dark page.
+    memset(dist, 255, n);
+    head = tail = 0;
+    for (size_t i = 0; i < n; i++)
+        if (raw[(i / w) * rowBytes + 1 + (i % w) * 4 + 3] < 100) { dist[i] = 0; queue[tail++] = (uint32_t) i; }
+    for (size_t i = 0; i < n; i++) {
+        uint32_t x = (uint32_t) (i % w), y = (uint32_t) (i / w);
+        if (dist[i] == 255 && (!x || !y || x + 1 == w || y + 1 == h)) { dist[i] = 1; queue[tail++] = (uint32_t) i; }
+    }
+    while (head < tail) {
+        uint32_t idx = queue[head++];
+        if (dist[idx] >= 3) continue;
+        uint32_t x = idx % w, y = idx / w;
+        uint32_t next[4]; int k = 0;
+        if (x > 0) next[k++] = idx - 1;
+        if (x + 1 < w) next[k++] = idx + 1;
+        if (y > 0) next[k++] = idx - w;
+        if (y + 1 < h) next[k++] = idx + w;
+        for (int j = 0; j < k; j++)
+            if (dist[next[j]] == 255) { dist[next[j]] = (uint8_t) (dist[idx] + 1); queue[tail++] = next[j]; }
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (dist[i] == 255 || dist[i] == 0) continue;
+        uint8_t *q = raw + (i / w) * rowBytes + 1 + (i % w) * 4;
+        int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
+        int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
+        if (lo <= 140) continue;
+        if ((hi - lo) * 10 < hi * 3) { q[0] = q[1] = q[2] = q[3] = 0; continue; }
+        double hu, sa, va;
+        rgb_to_hsv(q[0], q[1], q[2], hu, sa, va);
+        hsv_to_rgb(hu, 0.95, va, q[0], q[1], q[2]);
+    }
     free(dist);
     free(queue);
 }

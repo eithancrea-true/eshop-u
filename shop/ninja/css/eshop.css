@@ -1606,3 +1606,6 @@ body.dark-mode .mm2-pair { background: #252c38; background: -webkit-linear-gradi
   background: linear-gradient(#3a4049 0%, #2e343d 56%, #252b34 100%); border-color: #485262; box-shadow: 0 2px 5px rgba(0,0,0,.42); }
 body.dark-mode .mm2-pair .bigbtn:first-child { border-bottom-color: #485262 !important; }
 body.dark-mode .mm2-pair .bigbtn:active, body.dark-mode .mm2-pair .bigbtn.pressed { background: rgba(0,0,0,.25) !important; }
+/* Manual in dark mode: the buttons' grey shadow looked like a glow on the dark page */
+body.dark-mode .man-close a, body.dark-mode .man-arrows .man-l, body.dark-mode .man-arrows .man-r { box-shadow: 0 3px 10px 0 rgba(0,0,0,.75); }
+body.dark-mode .man-x { text-shadow: 0 -2px 2px rgba(0,0,0,.6); }

@@ -1348,6 +1348,13 @@
     seen = new Uint8Array(n); st = [];
     for (i = 0; i < n; i++) seen[i] = 255;
     for (i = 0; i < n; i++) if (d[i * 4 + 3] < 100) { seen[i] = 0; st.push(i); }
+    // The image border counts as transparent: light pixels on it are outline too.
+    for (i = 0; i < n; i++) {
+      x = i % w; y = (i - x) / w;
+      if ((x && y && x + 1 < w && y + 1 < h) || seen[i] !== 255) continue;
+      hi = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); lo = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+      if (hi > 178 && (hi - lo) * 10 < hi * 3) { seen[i] = 1; st.push(i); }
+    }
     for (k = 0; k < st.length; k++) {
       idx = st[k];
       if (seen[idx] >= 2) continue;
@@ -1366,6 +1373,34 @@
       }
     }
     for (i = 0; i < n; i++) if (seen[i] !== 255) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = d[i * 4 + 3] = 0;
+    // Pale highlights up to 3 pixels from a transparent area: grey ones go, tinted ones get their full colour.
+    st = [];
+    for (i = 0; i < n; i++) { seen[i] = 255; if (d[i * 4 + 3] < 100) { seen[i] = 0; st.push(i); } }
+    for (i = 0; i < n; i++) {
+      x = i % w; y = (i - x) / w;
+      if (seen[i] === 255 && (!x || !y || x + 1 === w || y + 1 === h)) { seen[i] = 1; st.push(i); }
+    }
+    for (k = 0; k < st.length; k++) {
+      idx = st[k];
+      if (seen[idx] >= 3) continue;
+      x = idx % w; y = (idx - x) / w;
+      if (x > 0 && seen[idx - 1] === 255) { seen[idx - 1] = seen[idx] + 1; st.push(idx - 1); }
+      if (x + 1 < w && seen[idx + 1] === 255) { seen[idx + 1] = seen[idx] + 1; st.push(idx + 1); }
+      if (y > 0 && seen[idx - w] === 255) { seen[idx - w] = seen[idx] + 1; st.push(idx - w); }
+      if (y + 1 < h && seen[idx + w] === 255) { seen[idx + w] = seen[idx] + 1; st.push(idx + w); }
+    }
+    for (i = 0; i < n; i++) {
+      if (seen[i] === 255 || seen[i] === 0) continue;
+      var p = i * 4, r = d[p], g = d[p + 1], b = d[p + 2];
+      hi = Math.max(r, g, b); lo = Math.min(r, g, b);
+      if (lo <= 140) continue;
+      if ((hi - lo) * 10 < hi * 3) { d[p] = d[p + 1] = d[p + 2] = d[p + 3] = 0; continue; }
+      // Same hue and brightness, saturation 0.95.
+      var nl = hi * 0.05;
+      d[p] = Math.round(nl + (r - lo) * (hi - nl) / (hi - lo));
+      d[p + 1] = Math.round(nl + (g - lo) * (hi - nl) / (hi - lo));
+      d[p + 2] = Math.round(nl + (b - lo) * (hi - nl) / (hi - lo));
+    }
   }
   function pcDarkIcon(name) {
     if (PC_DARK_ICON[name] !== undefined) return PC_DARK_ICON[name];
@@ -2404,7 +2439,7 @@
   var SET_ICO = {
     language: '<circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><ellipse cx="20" cy="20" rx="6.5" ry="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 20h30M8 12h24M8 28h24" stroke="currentColor" stroke-width="3"/>',
     notif: '<path d="M20 4c-1.7 0-3 1.3-3 3v1.2C11.8 9.6 9 14 9 19v7l-3.5 4.5V32h29v-1.5L31 26v-7c0-5-2.8-9.4-8-10.8V7c0-1.7-1.3-3-3-3z" fill="currentColor"/><path d="M15.5 34.5a4.5 4.5 0 0 0 9 0z" fill="currentColor"/>',
-    look: '<path d="M20 4C11 4 4 10.6 4 19c0 8 6.4 15 14 15 2.4 0 3.6-1.4 3.6-3.2 0-2.4-2-2.8-2-5 0-1.8 1.4-3 3.4-3H27c5 0 9-3.4 9-8.4C36 8.6 28.8 4 20 4z" fill="currentColor"/><circle cx="12" cy="18" r="3" fill="#fff"/><circle cx="16.5" cy="10.5" r="3" fill="#fff"/><circle cx="25" cy="10.5" r="3" fill="#fff"/><circle cx="30" cy="17" r="2.6" fill="#fff"/>',
+    look: '<path fill-rule="evenodd" d="M20 4C11 4 4 10.6 4 19c0 8 6.4 15 14 15 2.4 0 3.6-1.4 3.6-3.2 0-2.4-2-2.8-2-5 0-1.8 1.4-3 3.4-3H27c5 0 9-3.4 9-8.4C36 8.6 28.8 4 20 4zM9 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M13.5 10.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M22 10.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M27.4 17a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0" fill="currentColor"/>',
     currency: '<circle cx="20" cy="20" r="16" fill="currentColor"/><path d="M25.5 13.5c-1.2-1.4-3.2-2.2-5.5-2.2-3.4 0-5.8 1.8-5.8 4.4 0 6 11.4 3 11.4 8.6 0 2.7-2.5 4.4-5.8 4.4-2.6 0-4.8-1-6-2.7M20 8v24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>',
     server: '<rect x="5" y="5" width="30" height="12" rx="3" fill="currentColor"/><rect x="5" y="23" width="30" height="12" rx="3" fill="currentColor"/><circle cx="11" cy="11" r="2.2" fill="#fff"/><circle cx="11" cy="29" r="2.2" fill="#fff"/><path d="M17 11h13M17 29h13" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
     update: '<path d="M33 20A13 13 0 1 1 28.5 10.2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 4l10 2.5-4 9.5z" fill="currentColor"/><path d="M20 13v10M15.5 19l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
