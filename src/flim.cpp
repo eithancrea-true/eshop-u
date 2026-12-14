@@ -365,6 +365,48 @@ static void dark_icon_sheet(uint8_t *raw, size_t rowBytes, uint32_t w, uint32_t 
     free(flag); free(stack); free(src);
 }
 
+// Dark-mode icons: remove the light outline the originals draw for the white page. Light grey or
+// white pixels connected to a transparent area (outside or a hole) become transparent.
+static void strip_light_rim(uint8_t *raw, size_t rowBytes, uint32_t w, uint32_t h) {
+    // Breadth-first from the transparent pixels, at most 2 pixels deep, so only the outline goes.
+    size_t n = (size_t) w * h;
+    uint8_t *dist = (uint8_t *) malloc(n);
+    uint32_t *queue = (uint32_t *) malloc(n * sizeof(uint32_t));
+    if (!dist || !queue) { free(dist); free(queue); return; }
+    memset(dist, 255, n);
+    size_t head = 0, tail = 0;
+    for (uint32_t y = 0; y < h; y++)
+        for (uint32_t x = 0; x < w; x++)
+            if (raw[(size_t) y * rowBytes + 1 + x * 4 + 3] < 100) { dist[y * w + x] = 0; queue[tail++] = y * w + x; }
+    while (head < tail) {
+        uint32_t idx = queue[head++];
+        if (dist[idx] >= 2) continue;
+        uint32_t x = idx % w, y = idx / w;
+        uint32_t next[4]; int k = 0;
+        if (x > 0) next[k++] = idx - 1;
+        if (x + 1 < w) next[k++] = idx + 1;
+        if (y > 0) next[k++] = idx - w;
+        if (y + 1 < h) next[k++] = idx + w;
+        for (int j = 0; j < k; j++) {
+            uint32_t m = next[j];
+            if (dist[m] != 255) continue;
+            const uint8_t *q = raw + (size_t) (m / w) * rowBytes + 1 + (m % w) * 4;
+            int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
+            int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
+            if (!(hi > 178 && (hi - lo) * 10 < hi * 3)) continue;
+            dist[m] = (uint8_t) (dist[idx] + 1);
+            queue[tail++] = m;
+        }
+    }
+    for (size_t i = 0; i < n; i++)
+        if (dist[i] != 255) {
+            uint8_t *q = raw + (i / w) * rowBytes + 1 + (i % w) * 4;
+            q[0] = q[1] = q[2] = q[3] = 0;
+        }
+    free(dist);
+    free(queue);
+}
+
 static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, bool dark, int kind,
                              uint8_t *out, size_t outCap, size_t *outLen) {
     static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
@@ -465,10 +507,10 @@ static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, 
             if (!row[i + 3]) continue;
             double hue, sat, val;
             rgb_to_hsv(row[i], row[i + 1], row[i + 2], hue, sat, val);
-            if (kind < 4 && sat >= 0.16 && hue >= 5 && hue <= 65)
+            if ((kind < 4 || (kind == 7 && hueDegrees >= 0)) && sat >= 0.16 && hue >= 5 && hue <= 65)
                 hsv_to_rgb(hueDegrees, sat, val, row[i], row[i + 1], row[i + 2]);
 
-            if (!dark || kind == 1 || kind == 2) continue; // menu and top bar: dark_icon_sheet below
+            if (!dark || kind == 1 || kind == 2 || kind >= 7) continue; // menu and top bar: dark_icon_sheet below
             if (kind == 4 || kind == 5 || kind == 6) {
                 int r = row[i], g = row[i + 1], b = row[i + 2];
                 int hi = r > g ? r : g; if (b > hi) hi = b;
@@ -515,6 +557,19 @@ static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, 
         }
     }
     if (dark && (kind == 1 || kind == 2)) dark_icon_sheet(raw, rowBytes, w, h, kind == 1 ? 386 : 0);
+    if (dark && kind == 7) strip_light_rim(raw, rowBytes, w, h);
+    if (dark && kind == 8) {
+        for (uint32_t y = 0; y < h; y++) {
+            uint8_t *row = raw + (size_t) y * rowBytes + 1;
+            for (uint32_t x = 0; x < w; x++) {
+                uint8_t *q = row + x * 4;
+                int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
+                int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
+                if (!q[3] || hi - lo > 40) continue;
+                for (int k = 0; k < 3; k++) q[k] = (uint8_t) (((q[k] * 14 + (255 - q[k]) * 86) * 9) / 1000);
+            }
+        }
+    }
     uLongf deflatedCap = compressBound((uLong) rawLen);
     uint8_t *deflated = (uint8_t *) malloc(deflatedCap);
     if (!deflated) { free(raw); return false; }
@@ -546,4 +601,10 @@ bool png_dark_review_asset(const uint8_t *png, size_t len, int kind,
                            uint8_t *out, size_t outCap, size_t *outLen) {
     if (kind < 4 || kind > 6) return false;
     return png_recolor_impl(png, len, 30.0, true, kind, out, outCap, outLen);
+}
+
+bool png_dark_icon(const uint8_t *png, size_t len, double hueDegrees, int kind,
+                   uint8_t *out, size_t outCap, size_t *outLen) {
+    if (kind != 7 && kind != 8) return false;
+    return png_recolor_impl(png, len, hueDegrees, true, kind, out, outCap, outLen);
 }

@@ -251,7 +251,11 @@
         'background-image:url(/ninja/img/geisha/' + spriteSet + '.png?v=162)!important;}' : '') +
       '#topbar .top-ico{background-image:url(/ninja/img/geisha/' + topSet + '.png?v=162)!important;}' +
       '.pg-arrow{background-image:url(/ninja/img/geisha/' + pageSet + '.png?v=134)!important;}';
-    var css = '#top-search,.top-search{border-color:' + c.main + '!important;}' + pcIcons +
+    // Search page button: the side menu's highlighted Search icon from the original sprite.
+    var sfGoIco = '.sf-go .sf-go-ico{background-image:' + (PC_WEB ? menuSprite : 'url(/ninja/img/geisha/' + spriteSet + '.png?v=162)') +
+      '!important;background-repeat:no-repeat!important;background-position:0 -1028px!important;background-size:auto!important;' +
+      '-webkit-filter:' + (PC_WEB ? iconFilter : 'none') + '!important;filter:' + (PC_WEB ? iconFilter : 'none') + '!important;}';
+    var css = '#top-search,.top-search{border-color:' + c.main + '!important;}' + pcIcons + sfGoIco +
       (DARK_MODE ? 'body.dark-mode #side .hint{background-image:url(/ninja/img/geisha/menu' + sprite + '.png?v=136)!important;}' : '') +
       '.badge{color:' + c.text + '!important;}.tp-stars{color:' + c.light + '!important;}' +
       '.lrow .rank{color:' + c.main + '!important;}.lrow.sel{border-color:' + c.main + '!important;}' +
@@ -283,6 +287,10 @@
       '#topbar .top-ico,#side-balance .side-ico,#side-search .side-ico,#side-back .side-ico{-webkit-filter:none!important;filter:none!important;}' +
       '.upd-bar,#ticker-txt{color:' + c.text + '!important;}.dl-badge{background:' + c.bright + '!important;}' +
       '.accent-btn.sel{border-color:' + c.bright + '!important;}' +
+      '.rd-row.on .rd,.cb-row.on .cb-d{background:' + c.bright + '!important;border-color:' + c.main + '!important;}' +
+      '.set-ico{color:' + c.bright + '!important;}' +
+      '.sf-h{border-left-color:' + c.light + '!important;}.fund-warn{color:' + (DARK_MODE ? c.soft : c.hot) + '!important;}' +
+      (PC_WEB && c.iconHue ? '.gi.gt img{-webkit-filter:hue-rotate(' + c.iconHue + 'deg);filter:hue-rotate(' + c.iconHue + 'deg);}' : '') +
       '.dark-mode .tick.ico-check:after,.dark-mode .chk.ico-check:after{border-color:' + c.bright + '!important;}';
     var iconNames = ['home','pencil','charts','news','check','list','download','gear','activity','funds','music','dpad','search-o'];
     var iconCss = '', ii;
@@ -1088,7 +1096,7 @@
     return null;
   }
   views.archive = function () {
-    var h = crumb(T('archived_videos')) + '<div class="archive-search-wrap"><input class="field f" id="archive-search" data-act="input" placeholder="' + esc(T('archive_search')) + '" value="' + esc(ARCHIVE_QUERY) + '" autocomplete="off"></div>' +
+    var h = crumb(T('archived_videos')) + '<div class="archive-search-wrap"><input class="field f" id="archive-search" data-act="input" keyboard="full" maxlength="50" placeholder="' + esc(T('archive_search')) + '" value="' + esc(ARCHIVE_QUERY) + '" autocomplete="off"></div>' +
       '<div id="archive-search-results">' + archiveSearchResults() + '</div><div id="archive-browse"' + (ARCHIVE_QUERY.replace(/^\s+|\s+$/g, '') ? ' style="display:none"' : '') + '>' +
       '<div class="section-title">' + esc(T('archive_specials')) + '</div><div class="pgrid archive-genres archive-specials">' +
       archiveFilterTile('nintendo', T('archive_nintendo')) + archiveFilterTile('switch', T('archive_switch')) + archiveFilterTile('reviews', T('archive_reviews')) +
@@ -1309,10 +1317,87 @@
   }
 
   // An image from the archived eShop (img/geisha, kept local); when it is missing the drawn fallback shows instead.
+  // Original eShop images of the newer pages. The console's plugin downloads them to the SD card and
+  // serves them with themed and dark copies; the PC site loads them from the public archive, tints them
+  // by filter and makes the dark copies in a canvas.
+  var GEISHA_SRC = {
+    'ico_help.png': 'image/always01_01/ico_help.png', 'btn_menu_05.png': 'image/always01_01/btn_menu_05.png',
+    'btn_about_eShop.png': 'image/always01_01/btn_about_eShop.png', 'btn_recommend.png': 'image/always01_01/btn_recommend.png',
+    'btn_set_more.png': 'image/always01_01/btn_set_more.png', 'icon_checked.png': 'image/always02_01/icon_checked.png',
+    'icon_checked_on.png': 'image/always02_01/icon_checked_on.png', 'icon_lamp.png': 'image/icon_lamp.png',
+    'icon_lamp_on.png': 'image/icon_lamp_on.png', 'bg_manual_close.png': 'manual/image/bg_manual_close.png',
+    'bg_mba_l.png': 'manual/image/bg_mba_l.png', 'bg_mba_r.png': 'manual/image/bg_mba_r.png'
+  };
+  var GEISHA_TINT = { 'ico_help.png': 1, 'btn_menu_05.png': 1, 'btn_about_eShop.png': 1, 'btn_recommend.png': 1,
+    'btn_set_more.png': 1, 'icon_checked_on.png': 1, 'icon_lamp_on.png': 1 };
+  // Dark mode: 7 = drop the light outline drawn for the white page, 8 = darken a white control.
+  var GEISHA_DARK = { 'ico_help.png': 7, 'btn_recommend.png': 7, 'btn_set_more.png': 7, 'btn_menu_05.png': 7, 'btn_about_eShop.png': 7, 'icon_checked.png': 8, 'icon_lamp.png': 8 };
+  var GEISHA_ARCHIVE = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/';
+  var PC_DARK_ICON = {};
+  function darkIconPixels(d, w, h, kind) {
+    var n = w * h, i, k, hi, lo, seen, st, idx, x, y;
+    if (kind === 8) {
+      for (i = 0; i < n * 4; i += 4) {
+        hi = Math.max(d[i], d[i + 1], d[i + 2]); lo = Math.min(d[i], d[i + 1], d[i + 2]);
+        if (!d[i + 3] || hi - lo > 40) continue;
+        for (k = 0; k < 3; k++) d[i + k] = Math.floor(((d[i + k] * 14 + (255 - d[i + k]) * 86) * 9) / 1000);
+      }
+      return;
+    }
+    // Breadth-first from the transparent pixels, at most 2 pixels deep, so only the outline goes.
+    seen = new Uint8Array(n); st = [];
+    for (i = 0; i < n; i++) seen[i] = 255;
+    for (i = 0; i < n; i++) if (d[i * 4 + 3] < 100) { seen[i] = 0; st.push(i); }
+    for (k = 0; k < st.length; k++) {
+      idx = st[k];
+      if (seen[idx] >= 2) continue;
+      x = idx % w; y = (idx - x) / w;
+      var nb = [], j, m;
+      if (x > 0) nb.push(idx - 1);
+      if (x + 1 < w) nb.push(idx + 1);
+      if (y > 0) nb.push(idx - w);
+      if (y + 1 < h) nb.push(idx + w);
+      for (j = 0; j < nb.length; j++) {
+        m = nb[j]; i = m * 4;
+        if (seen[m] !== 255) continue;
+        hi = Math.max(d[i], d[i + 1], d[i + 2]); lo = Math.min(d[i], d[i + 1], d[i + 2]);
+        if (!(hi > 178 && (hi - lo) * 10 < hi * 3)) continue;
+        seen[m] = seen[idx] + 1; st.push(m);
+      }
+    }
+    for (i = 0; i < n; i++) if (seen[i] !== 255) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = d[i * 4 + 3] = 0;
+  }
+  function pcDarkIcon(name) {
+    if (PC_DARK_ICON[name] !== undefined) return PC_DARK_ICON[name];
+    PC_DARK_ICON[name] = null;
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var cv = document.createElement('canvas'), cx, data;
+        cv.width = im.width; cv.height = im.height;
+        cx = cv.getContext('2d'); cx.drawImage(im, 0, 0);
+        data = cx.getImageData(0, 0, cv.width, cv.height);
+        darkIconPixels(data.data, cv.width, cv.height, GEISHA_DARK[name]);
+        cx.putImageData(data, 0, 0);
+        PC_DARK_ICON[name] = cv.toDataURL('image/png');
+        if (DARK_MODE) keepScroll();
+      } catch (e) {}
+    };
+    im.src = GEISHA_ARCHIVE + GEISHA_SRC[name];
+    return null;
+  }
   function gimg(name, cls, fallback) {
-    return '<span class="gi ' + (cls || '') + '"><img src="img/geisha/' + name + '" alt="" onerror="this.parentNode.className+=\' nog\'">' +
+    var tint = GEISHA_TINT[name] && ACCENT !== 'orange', dark = DARK_MODE && GEISHA_DARK[name], src, base;
+    if (PC_WEB && GEISHA_SRC[name]) src = (dark && pcDarkIcon(name)) || GEISHA_ARCHIVE + GEISHA_SRC[name];
+    else {
+      base = name.replace(/\.png$/, '');
+      src = 'img/geisha/' + base + (tint ? '-' + ACCENT : '') + (dark ? '-dark' : '') + '.png';
+    }
+    return '<span class="gi ' + (GEISHA_TINT[name] ? 'gt ' : '') + (cls || '') + '"><img src="' + src + '" alt="" onerror="this.parentNode.className+=\' nog\'">' +
       '<span class="gfb">' + (fallback || '') + '</span></span>';
   }
+  function rdLamp(on) { return gimg(on ? 'icon_lamp_on.png' : 'icon_lamp.png', 'rdi', '<span class="rd"></span>'); }
   function crumb(t) { return '<div class="crumb">' + esc(t) + '</div>'; }
   function sec(t) { return '<div class="sec">' + esc(t) + '</div>'; }
   function bigBtn(act, arg, label, extra) { return '<div class="bb-wrap">' + link('bigbtn raised', act, arg, label, extra) + '</div>'; }
@@ -1326,7 +1411,7 @@
         miiImg('mm2-mii', MII) +
         '<div class="mm2-name">' + esc(userName()) + '</div>' +
         '<div class="mm2-bal">' + esc(T('balance')) + ' <b>' + esc(money(WALLET.bal)) + '</b></div>' +
-        '<div class="mm2-btns">' + link('bigbtn raised', 'funds', null, esc(T('add_funds'))) +
+        '<div class="mm2-btns' + (PC_WEB ? '' : ' mm2-pair') + '">' + link('bigbtn raised', 'funds', null, esc(T('add_funds'))) +
           (PC_WEB ? '' : link('bigbtn raised mm2-cc', 'cards', null, esc(T('cc_view')))) + '</div>' +
       '</div>';
     h += sec(T('offers_sec')) + '<div class="bb-wrap">' + link('bigbtn raised mm2-small', 'offers', null, esc(T('offers_btn'))) + '</div>';
@@ -2315,12 +2400,25 @@
 
   var SETTINGS_PAGES = [['language', 'language'], ['notif', 'notif_t'], ['look', 'appearance'], ['currency', 'currency_title'],
     ['server', 'srv_title'], ['update', 'plugin_update_title'], ['about', 'about_eshopu']];
+  // Settings & Other: a glyph per button, flat and filled in the theme colour like the eShop's own icons.
+  var SET_ICO = {
+    language: '<circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="3.5"/><ellipse cx="20" cy="20" rx="6.5" ry="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 20h30M8 12h24M8 28h24" stroke="currentColor" stroke-width="3"/>',
+    notif: '<path d="M20 4c-1.7 0-3 1.3-3 3v1.2C11.8 9.6 9 14 9 19v7l-3.5 4.5V32h29v-1.5L31 26v-7c0-5-2.8-9.4-8-10.8V7c0-1.7-1.3-3-3-3z" fill="currentColor"/><path d="M15.5 34.5a4.5 4.5 0 0 0 9 0z" fill="currentColor"/>',
+    look: '<path d="M20 4C11 4 4 10.6 4 19c0 8 6.4 15 14 15 2.4 0 3.6-1.4 3.6-3.2 0-2.4-2-2.8-2-5 0-1.8 1.4-3 3.4-3H27c5 0 9-3.4 9-8.4C36 8.6 28.8 4 20 4z" fill="currentColor"/><circle cx="12" cy="18" r="3" fill="#fff"/><circle cx="16.5" cy="10.5" r="3" fill="#fff"/><circle cx="25" cy="10.5" r="3" fill="#fff"/><circle cx="30" cy="17" r="2.6" fill="#fff"/>',
+    currency: '<circle cx="20" cy="20" r="16" fill="currentColor"/><path d="M25.5 13.5c-1.2-1.4-3.2-2.2-5.5-2.2-3.4 0-5.8 1.8-5.8 4.4 0 6 11.4 3 11.4 8.6 0 2.7-2.5 4.4-5.8 4.4-2.6 0-4.8-1-6-2.7M20 8v24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>',
+    server: '<rect x="5" y="5" width="30" height="12" rx="3" fill="currentColor"/><rect x="5" y="23" width="30" height="12" rx="3" fill="currentColor"/><circle cx="11" cy="11" r="2.2" fill="#fff"/><circle cx="11" cy="29" r="2.2" fill="#fff"/><path d="M17 11h13M17 29h13" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
+    update: '<path d="M33 20A13 13 0 1 1 28.5 10.2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 4l10 2.5-4 9.5z" fill="currentColor"/><path d="M20 13v10M15.5 19l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    about: '<circle cx="20" cy="20" r="16" fill="currentColor"/><circle cx="20" cy="12" r="2.6" fill="#fff"/><path d="M20 18v12" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+  };
+  function setIco(id) {
+    return SET_ICO[id] ? '<svg class="set-ico" viewBox="0 0 40 40" width="40" height="40" xmlns="http://www.w3.org/2000/svg">' + SET_ICO[id] + '</svg>' : '';
+  }
   function settingsButtons() {
     var h = '';
     for (var i = 0; i < SETTINGS_PAGES.length; i++) {
       var pg = SETTINGS_PAGES[i];
       if (PC_WEB && (pg[0] === 'server' || pg[0] === 'update')) continue;
-      h += bigBtn(pg[0] === 'language' || pg[0] === 'notif' || pg[0] === 'about' ? pg[0] : 'sset', pg[0], esc(T(pg[1])));
+      h += '<div class="bb-wrap">' + link('bigbtn raised set-btn', pg[0] === 'language' || pg[0] === 'notif' || pg[0] === 'about' ? pg[0] : 'sset', pg[0], setIco(pg[0]) + esc(T(pg[1]))) + '</div>';
     }
     return h;
   }
@@ -2367,7 +2465,7 @@
   views.language = function () {
     var h = crumb(T('language')) + '<div class="set-text">' + esc(T('lang_t1')) + '<br>' + esc(T('lang_t2')) + '</div>' +
       '<div class="set-note">' + esc(T('lang_note')) + '</div><div class="radio-list">';
-    for (var i = 0; i < LANGS.length; i++) h += link('rd-row' + (i === LANG ? ' on' : ''), 'lang', LANGS[i].id, '<span class="rd"></span>' + esc(LANGS[i].name));
+    for (var i = 0; i < LANGS.length; i++) h += link('rd-row' + (i === LANG ? ' on' : ''), 'lang', LANGS[i].id, rdLamp(i === LANG) + esc(LANGS[i].name));
     return h + '</div>';
   };
 
@@ -2377,8 +2475,8 @@
     if (NOTIF_PICK === null) NOTIF_PICK = NOTIF;
     return crumb(T('notif_t')) + '<div class="set-text notif-text">' + esc(T('notif_q')) + '<br><br>' + esc(T('notif_q2')) + '</div>' +
       '<div class="rd-pair">' +
-        link('rd-row' + (NOTIF_PICK ? '' : ' on'), 'notifpick', '0', '<span class="rd"></span>' + esc(T('opt_out'))) +
-        link('rd-row' + (NOTIF_PICK ? ' on' : ''), 'notifpick', '1', '<span class="rd"></span>' + esc(T('opt_in'))) +
+        link('rd-row' + (NOTIF_PICK ? '' : ' on'), 'notifpick', '0', rdLamp(!NOTIF_PICK) + esc(T('opt_out'))) +
+        link('rd-row' + (NOTIF_PICK ? ' on' : ''), 'notifpick', '1', rdLamp(NOTIF_PICK) + esc(T('opt_in'))) +
       '</div><div class="cc-next wide">' + link('btn-white', 'notifok', null, esc(T('confirm'))) + '</div>';
   };
 
@@ -2402,8 +2500,8 @@
       h += menuRow('srvuse', String(i), 'ico-home', srvKey(sv.host, sv.port), on ? T('srv_current') : T('srv_tap'), on);
     }
     h += '<div class="srv-add">' +
-      '<input class="field f srv-host" id="srv-host" data-act="input" maxlength="63" placeholder="' + esc(T('srv_host_ph')) + '" autocomplete="off">' +
-      '<input class="field f srv-port" id="srv-port" data-act="input" data-digits="5" type="number" pattern="[0-9]*" value="80" autocomplete="off">' +
+      '<input class="field f srv-host" id="srv-host" data-act="input" keyboard="full" maxlength="63" placeholder="' + esc(T('srv_host_ph')) + '" autocomplete="off">' +
+      '<input class="field f srv-port" id="srv-port" data-act="input" data-digits="5" type="text" inputmode="numeric" keyboard="tenkey" inputform="monospace" maxlength="5" pattern="[0-9]*" value="80" autocomplete="off">' +
       link('btn-blue srv-go', 'srvadd', null, esc(T('srv_connect'))) + '</div>';
     if (SERVERS.length > 1) h += '<div style="width:300px;margin:10px auto 0">' + link('btn-white', 'srvforget', null, esc(T('srv_forget'))) + '</div>';
     return h;
@@ -2459,7 +2557,7 @@
   views.code = function () {
     return crumb(T('code_title')) +
       '<div class="panel">' + esc(T('code_text')) + '</div>' +
-      '<div class="field-wrap"><input class="field f" id="code-in" data-act="input" maxlength="20" placeholder="' + esc(T('code_ph')) + '" autocomplete="off"></div>' +
+      '<div class="field-wrap"><input class="field f" id="code-in" data-act="input" maxlength="20" keyboard="nnid" capslock="true" autocapitalize="characters" placeholder="' + esc(T('code_ph')) + '" autocomplete="off"></div>' +
       '<div style="width:300px;margin:0 auto">' + link('btn-blue', 'redeem', null, esc(T('ok'))) + '</div>';
   };
 
@@ -2574,7 +2672,7 @@
     for (var i = 0; i < l.length; i++) h += cbx('sfpick', which + '|' + l[i], !!o[l[i]], g ? sfGenreName(l[i]) : l[i]);
     return h + '</div></div>';
   }
-  function rdo(act, arg, on, label) { return link('rd-row' + (on ? ' on' : ''), act, arg, '<span class="rd"></span>' + esc(label)); }
+  function rdo(act, arg, on, label) { return link('rd-row' + (on ? ' on' : ''), act, arg, rdLamp(on) + esc(label)); }
   function sfPicked(o, name, allKey) {
     var l = [];
     for (var k in o) if (o[k]) l.push(name ? name(k) : k);
@@ -2589,8 +2687,8 @@
   views.search = function (q) {
     if (q) { SF.q = q; return views.sresults(); }
     var i, allT = !sfCount(SF.types);
-    var h = '<div class="sf-top"><input class="field f" id="search-in" data-act="input" placeholder="' + esc(T('search_ph')) + '" value="' + esc(SF.q) + '" autocomplete="off">' +
-      link('sf-go raised', 'sfgo', null, '<span class="sf-go-ico ico-search-o"></span>' + esc(T('search_with'))) + '</div>';
+    var h = '<div class="sf-top"><input class="field f" id="search-in" data-act="input" keyboard="full" maxlength="50" placeholder="' + esc(T('search_ph')) + '" value="' + esc(SF.q) + '" autocomplete="off">' +
+      link('sf-go raised', 'sfgo', null, '<span class="sf-go-ico"></span>' + esc(T('search_with'))) + '</div>';
     h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_what')) + '</div><div class="sf-rd3">' +
       rdo('sfwhat', 'sw', SF.what === 'sw', T('sf_sw')) + rdo('sfwhat', 'vid', SF.what === 'vid', T('sf_vid')) + rdo('sfwhat', 'both', SF.what === 'both', T('sf_both')) + '</div></div>';
     if (SF.what !== 'vid') {
@@ -2606,7 +2704,7 @@
         link('pill-btn raised sf-rp', 'sfresetprice', null, esc(T('sf_reset_price'))) + '</div></div>';
     }
     h += '<div class="sf-foot">' + link('pill-btn raised sf-reset', 'sfreset', null, esc(T('sf_reset_all'))) + '</div>' +
-      '<div class="sf-bottom">' + link('sf-go raised', 'sfgo', null, '<span class="sf-go-ico ico-search-o"></span>' + esc(T('search_with'))) + '</div>';
+      '<div class="sf-bottom">' + link('sf-go raised', 'sfgo', null, '<span class="sf-go-ico"></span>' + esc(T('search_with'))) + '</div>';
     return h;
   };
 
@@ -3083,9 +3181,9 @@
     return crumb(T('cc_title')) + simNote() +
       '<table class="cc-form">' +
         '<tr><td class="k">' + esc(T('cc_type')) + '</td><td><input type="hidden" id="cc-type" value="visa"><div class="cc-logos">' + ccLogoBtns('visa') + '</div></td></tr>' +
-        '<tr><td class="k">' + esc(T('cc_num')) + '</td><td><input class="field f" id="cc-num" type="number" pattern="[0-9]*" data-act="input" data-digits="16" autocomplete="off" placeholder="0000000000000000"></td></tr>' +
+        '<tr><td class="k">' + esc(T('cc_num')) + '</td><td><input class="field f" id="cc-num" type="text" inputmode="numeric" keyboard="tenkey" inputform="monospace" maxlength="16" pattern="[0-9]*" data-act="input" data-digits="16" autocomplete="off" placeholder="0000000000000000"></td></tr>' +
         '<tr><td class="k">' + esc(T('cc_exp')) + '</td><td><span class="cc-exp">' + formSel('cc-mm', months, '01') + '<span class="cc-slash">/</span>' + formSel('cc-yy', years, String(y0 + 3)) + '</span></td></tr>' +
-        '<tr><td class="k">' + esc(T('cc_cvv')) + '</td><td><input class="field f cc-cvv" id="cc-cvv" type="number" pattern="[0-9]*" data-act="input" data-digits="3" autocomplete="off" placeholder="000"></td></tr>' +
+        '<tr><td class="k">' + esc(T('cc_cvv')) + '</td><td><input class="field f cc-cvv" id="cc-cvv" type="text" inputmode="numeric" keyboard="tenkey" inputform="monospace" maxlength="4" pattern="[0-9]*" data-act="input" data-digits="3" autocomplete="off" placeholder="000"></td></tr>' +
       '</table>' +
       '<div class="cc-save-wrap">' + link('btn-white cc-save', 'ccsave', null, wishInnerTxt(false, T('cc_save'))) + '</div>' +
       '<div class="cc-next">' + link('btn-blue', 'ccnext', amt, esc(T('next'))) + '</div>';
@@ -3110,6 +3208,7 @@
     var d = ccDigits(t), n = $('cc-num'), c = $('cc-cvv');
     n.setAttribute('data-digits', d[0]);
     c.setAttribute('data-digits', d[1]);
+    n.setAttribute('maxlength', d[0]); c.setAttribute('maxlength', d[1]);
     n.placeholder = new Array(d[0] + 1).join('0');
     c.placeholder = new Array(d[1] + 1).join('0');
     digitsOnly(n);

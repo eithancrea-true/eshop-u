@@ -214,7 +214,7 @@ body.no-top #topbar { display: none; }
 
 .panel { background: #fff; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,.18); padding: 22px 28px; margin-bottom: 16px; font-size: 19px; line-height: 28px; color: #444; }
 .field {
-  width: 100%; height: 62px; border: 3px solid #3cc0e8; border-radius: 10px; font-size: 24px; padding: 0 18px; color: #333;
+  width: 100%; height: 62px; border: 3px solid #d0d0d0; border-radius: 10px; font-size: 24px; padding: 0 18px; color: #333;
   background: #fff; outline: none; -webkit-appearance: none; box-shadow: inset 0 2px 4px rgba(0,0,0,.12);
 }
 .field-wrap { margin: 18px 0; }
@@ -1567,3 +1567,42 @@ body.dark-mode.v-manual, body.dark-mode.v-about { background: #1b212b !important
   color: #fff; background: #ff9100; background: -webkit-linear-gradient(top, #ffaf00 0%, #ff9100 100%); }
 body.dark-mode .man-sh, body.dark-mode .man-it-l { color: #e2e6ed; border-bottom-color: #394251; }
 body.dark-mode .man-it-t, body.dark-mode .man-note, body.dark-mode .man-a { color: #aeb7c4; }
+
+/* Radios: the original lamp icons (fallback: the drawn circle) */
+.gi.rdi { position: absolute; left: 26px; top: 15px; width: 45px; height: 46px; }
+.gi.rdi img { width: 45px; height: 46px; }
+.gi.rdi .rd { left: 7px; top: 6px; }
+.rd-pair .gi.rdi { top: 27px; }
+/* My Menu: centre one or two lines in the credit card button */
+.mm2-btns .mm2-cc { display: -webkit-box !important; display: flex !important; -webkit-box-pack: center; justify-content: center; -webkit-box-align: center; align-items: center;
+  padding: 0 20px !important; line-height: 30px !important; }
+.sf-box .gi.rdi { left: 4px; top: 7px; }
+.sf-box .gi.rdi .rd { left: 7px; top: 6px; }
+.sf-go .sf-go-ico { width: 52px; height: 52px; margin: -6px 8px 0 -8px; }
+/* Settings & Other: icon at the left of each button */
+.set-btn { position: relative; }
+.set-ico { position: absolute; left: 22px; top: 50%; margin-top: -20px; width: 40px; height: 40px; color: #ff8a00; }
+/* Add Funds: the credit card tile and its "View Credit Card Information" strip are one button, split by a line */
+.fund-cc { border-radius: 12px; background: #fafafa;
+  background: -webkit-linear-gradient(top, #ffffff 0%, #ffffff 32%, #f5f5f5 64%, #f0f0f0 77%, #aaaaaa 100%);
+  background: linear-gradient(#ffffff 0%, #ffffff 32%, #f5f5f5 64%, #f0f0f0 77%, #aaaaaa 100%); box-shadow: 0 3px 10px 0 rgba(0,0,0,.6); }
+.fund-cc .fund-btn, .fund-cc .fund-info { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.fund-cc .fund-info { border-top: 1px solid #d2d2d2 !important; border-radius: 0 0 12px 12px; }
+.fund-cc .fund-btn:active, .fund-cc .fund-btn.pressed, .fund-cc .fund-info:active, .fund-cc .fund-info.pressed { background: rgba(0,0,0,.1) !important; }
+body.dark-mode .fund-cc { background: #202631; background: -webkit-linear-gradient(top, #3a404a 0%, #2b313a 52%, #202631 100%);
+  background: linear-gradient(#3a404a 0%, #2b313a 52%, #202631 100%); box-shadow: 0 2px 6px rgba(0,0,0,.42); }
+body.dark-mode .fund-cc .fund-info { border-top-color: #485262 !important; }
+body.dark-mode .fund-cc .fund-btn:active, body.dark-mode .fund-cc .fund-btn.pressed,
+body.dark-mode .fund-cc .fund-info:active, body.dark-mode .fund-cc .fund-info.pressed { background: rgba(0,0,0,.25) !important; }
+/* My Menu: Add Funds and View Credit Card Information form one button with a dividing line */
+.mm2-pair { border-radius: 10px; background: #f6f6f6;
+  background: -webkit-linear-gradient(top, #ffffff 0%, #f3f3f3 55%, #e2e2e2 100%); background: linear-gradient(#ffffff 0%, #f3f3f3 55%, #e2e2e2 100%);
+  border: 1px solid #c4c4c4; box-shadow: inset 0 1px 0 #fff, 0 2px 3px rgba(0,0,0,.18); }
+.mm2-pair .bigbtn { margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.mm2-pair .bigbtn:first-child { border-radius: 10px 10px 0 0; border-bottom: 1px solid #cfcfcf !important; }
+.mm2-pair .mm2-cc { border-radius: 0 0 10px 10px; }
+.mm2-pair .bigbtn:active, .mm2-pair .bigbtn.pressed { background: rgba(0,0,0,.1) !important; }
+body.dark-mode .mm2-pair { background: #252c38; background: -webkit-linear-gradient(top, #3a4049 0%, #2e343d 56%, #252b34 100%);
+  background: linear-gradient(#3a4049 0%, #2e343d 56%, #252b34 100%); border-color: #485262; box-shadow: 0 2px 5px rgba(0,0,0,.42); }
+body.dark-mode .mm2-pair .bigbtn:first-child { border-bottom-color: #485262 !important; }
+body.dark-mode .mm2-pair .bigbtn:active, body.dark-mode .mm2-pair .bigbtn.pressed { background: rgba(0,0,0,.25) !important; }

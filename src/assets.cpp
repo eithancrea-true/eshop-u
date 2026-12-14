@@ -51,6 +51,19 @@ static const Item ITEMS[] = {
         {"stars_l.png", "geisha", "gameaboutpage_files/img_data01_01_evaluation_large_05.png", "773c2cbdc6bb1bd7d674b57dfd80a020130408f7dd976216d11aba0fd693a9af", nullptr},
         {"stars_s.png", "geisha", "gameaboutpage_files/img_data01_01_evaluation_small_05.png", "7cf1aec03b5b45e47de608aee8806bf81c81265184a997e9435c6bcdb7984828", nullptr},
         {"top.png", "geisha", "geisha/image/top-sf60fceedc4.png", "f737aca8e5895f35c718c195d66fa13450df19a31709a7c41686bdd9959aec71", nullptr},
+        // Icons of the newer pages (My Menu, Help, Search filters, Manual).
+        {"ico_help.png", "geisha", "geisha/image/always01_01/ico_help.png", "d29b5983eed703bd11638f7b5883783e59f06d26e4284267678fddf68c67e689", nullptr},
+        {"btn_menu_05.png", "geisha", "geisha/image/always01_01/btn_menu_05.png", "eaa9ecbc66dd2b5ad343ee01b9498a26786d81af9c116e2e2354698d341971d3", nullptr},
+        {"btn_about_eShop.png", "geisha", "geisha/image/always01_01/btn_about_eShop.png", "52848b0b2ed8e84213100e516eef779bca422d138d272ea2b38a400df4f4754f", nullptr},
+        {"btn_recommend.png", "geisha", "geisha/image/always01_01/btn_recommend.png", "a515f926b3085fb597130d9d2035b8b3691565fad50a8e235ec284b2929c49c0", nullptr},
+        {"btn_set_more.png", "geisha", "geisha/image/always01_01/btn_set_more.png", "a35131deed8a17d7df2b8feaea3ba0633cdc3ce0ab4aabd1b1ecffb71bbc131c", nullptr},
+        {"icon_checked.png", "geisha", "geisha/image/always02_01/icon_checked.png", "04679de5a11839a5c8bb93f801babfb8b6513abb32e2d9c47288cb23a616f941", nullptr},
+        {"icon_checked_on.png", "geisha", "geisha/image/always02_01/icon_checked_on.png", "5b00902928d5e4c35802987af5237c49973a87d5d2cae922ffccff4e3a243756", nullptr},
+        {"icon_lamp.png", "geisha", "geisha/image/icon_lamp.png", "96e403c8bc3ae19b59ca3dcb73566789f220892ff3129b114eccc01fcb1f276d", nullptr},
+        {"icon_lamp_on.png", "geisha", "geisha/image/icon_lamp_on.png", "ce2a49e369b86e4b4d67ec5c4f529b3978028b3eafb047c496a3c5028bbd22fd", nullptr},
+        {"bg_manual_close.png", "geisha", "geisha/manual/image/bg_manual_close.png", "e7fd16f4ede9b95935b1a17d4588ce0c7877fa95e30317aa35187244875f4acd", nullptr},
+        {"bg_mba_l.png", "geisha", "geisha/manual/image/bg_mba_l.png", "c0373da62e076bb3b621be2fa3418c0ad5ead49ef85d0005180f497ce2d4312b", nullptr},
+        {"bg_mba_r.png", "geisha", "geisha/manual/image/bg_mba_r.png", "aa9def5eb53c64ef161ae3ac7e1ef3bd3ddd0f81bf4c5941478e1c1982817558", nullptr},
         {"stars_l_off.png", "geisha", nullptr, nullptr, "stars_l.png"},
         {"stars_s_off.png", "geisha", nullptr, nullptr, "stars_s.png"},
         {"bg.png", "native", nullptr, nullptr, nullptr}, // from the eShop applet on the console
@@ -61,7 +74,7 @@ static const int NITEMS = sizeof(ITEMS) / sizeof(ITEMS[0]);
 // In memory for the eShop. Plugin memory (BSS) is the same in every process; it is only written
 // by the Wii U Menu while it has the screen, and s_count is set last.
 // ---------------------------------------------------------------------------
-static uint8_t s_blob[0x28000] __attribute__((aligned(0x40)));
+static uint8_t s_blob[0x30000] __attribute__((aligned(0x40)));
 static struct { uint32_t off, len; } s_ent[NITEMS];
 static volatile int s_count = 0;
 // Nintendo sprite sheets and payment icons are recolored in memory for the active theme.
@@ -84,6 +97,23 @@ static const char *const TINT_SPRITES[] = {
     "menu.png", "top.png", "pagination.png", "ico_money06_credit.png", "ico_money06_prepaid.png"
 };
 static const int NTINT_THEMES = sizeof(TINT_THEMES) / sizeof(TINT_THEMES[0]);
+// Orange icons of the newer pages, recolored for the other themes (served as name-theme.png).
+static const char *const TINT_ICONS[] = {
+    "ico_help.png", "btn_menu_05.png", "btn_about_eShop.png", "btn_recommend.png", "btn_set_more.png", "icon_checked_on.png", "icon_lamp_on.png"
+};
+static const int NTINT_ICONS = sizeof(TINT_ICONS) / sizeof(TINT_ICONS[0]);
+// Dark mode: the light outline removed (per theme, name[-theme]-dark.png) and the white controls darkened.
+static const char *const DARK_RIM_ICONS[] = {"ico_help.png", "btn_recommend.png", "btn_set_more.png", "btn_menu_05.png", "btn_about_eShop.png"};
+static const int NDARK_RIM = sizeof(DARK_RIM_ICONS) / sizeof(DARK_RIM_ICONS[0]);
+static const char *const DARK_BOX_ICONS[] = {"icon_checked.png", "icon_lamp.png"};
+static const int NDARK_BOX = sizeof(DARK_BOX_ICONS) / sizeof(DARK_BOX_ICONS[0]);
+static uint8_t s_rimDarkBlob[5][0x3000] __attribute__((aligned(0x40)));
+static struct { uint32_t off, len; } s_rimDarkEnt[5][NDARK_RIM];
+static uint8_t s_boxDarkBlob[0x2000] __attribute__((aligned(0x40)));
+static struct { uint32_t off, len; } s_boxDarkEnt[NDARK_BOX];
+static int find_geisha(const char *name);
+static uint8_t s_iconTintBlob[5][0x3000] __attribute__((aligned(0x40)));
+static struct { uint32_t off, len; } s_iconTintEnt[5][NTINT_ICONS];
 static const int NTINT_SPRITES = sizeof(TINT_SPRITES) / sizeof(TINT_SPRITES[0]);
 
 static void item_path(const Item &it, char *out, int cap) { snprintf(out, cap, IMG_FS "/%s/%s", it.dir, it.name); }
@@ -109,6 +139,12 @@ static int read_all(const char *path, uint8_t *buf, int cap) {
     bool more = n == cap && fgetc(f) != EOF;
     fclose(f);
     return more ? -1 : n;
+}
+
+static int find_geisha(const char *name) {
+    for (int i = 0; i < NITEMS; i++)
+        if (!strcmp(ITEMS[i].dir, "geisha") && !strcmp(ITEMS[i].name, name)) return i;
+    return -1;
 }
 
 static void load_all() {
@@ -155,6 +191,53 @@ static void load_all() {
             }
         }
     }
+    for (int t = 1; t < NTINT_THEMES; t++) {
+        uint32_t iconUsed = 0;
+        for (int s = 0; s < NTINT_ICONS; s++) {
+            s_iconTintEnt[t][s].off = iconUsed;
+            s_iconTintEnt[t][s].len = 0;
+            int source = -1;
+            for (int i = 0; i < NITEMS; i++)
+                if (!strcmp(ITEMS[i].dir, "geisha") && !strcmp(ITEMS[i].name, TINT_ICONS[s])) { source = i; break; }
+            if (source < 0 || !s_ent[source].len || iconUsed >= sizeof(s_iconTintBlob[t])) continue;
+            size_t made = 0;
+            if (png_recolor_orange(s_blob + s_ent[source].off, s_ent[source].len, TINT_HUES[t],
+                                   s_iconTintBlob[t] + iconUsed, sizeof(s_iconTintBlob[t]) - iconUsed, &made)) {
+                s_iconTintEnt[t][s].len = (uint32_t) made;
+                iconUsed += ((uint32_t) made + 3) & ~3u;
+            }
+        }
+    }
+    for (int t = 0; t < NTINT_THEMES; t++) {
+        uint32_t used = 0;
+        for (int r = 0; r < NDARK_RIM; r++) {
+            s_rimDarkEnt[t][r].off = used;
+            s_rimDarkEnt[t][r].len = 0;
+            int source = find_geisha(DARK_RIM_ICONS[r]);
+            if (source < 0 || !s_ent[source].len || used >= sizeof(s_rimDarkBlob[t])) continue;
+            size_t made = 0;
+            if (png_dark_icon(s_blob + s_ent[source].off, s_ent[source].len, t ? TINT_HUES[t] : -1.0, 7,
+                              s_rimDarkBlob[t] + used, sizeof(s_rimDarkBlob[t]) - used, &made)) {
+                s_rimDarkEnt[t][r].len = (uint32_t) made;
+                used += ((uint32_t) made + 3) & ~3u;
+            }
+        }
+    }
+    {
+        uint32_t used = 0;
+        for (int b = 0; b < NDARK_BOX; b++) {
+            s_boxDarkEnt[b].off = used;
+            s_boxDarkEnt[b].len = 0;
+            int source = find_geisha(DARK_BOX_ICONS[b]);
+            if (source < 0 || !s_ent[source].len || used >= sizeof(s_boxDarkBlob)) continue;
+            size_t made = 0;
+            if (png_dark_icon(s_blob + s_ent[source].off, s_ent[source].len, -1.0, 8,
+                              s_boxDarkBlob + used, sizeof(s_boxDarkBlob) - used, &made)) {
+                s_boxDarkEnt[b].len = (uint32_t) made;
+                used += ((uint32_t) made + 3) & ~3u;
+            }
+        }
+    }
     uint32_t reviewUsed = 0;
     for (int r = 0; r < 10; r++) {
         int source = -1;
@@ -189,6 +272,32 @@ const uint8_t *assets_find(const char *path, uint32_t *len) {
         for (int r = 0; r < 10; r++) if (!strcmp(name, REVIEW_DARK_FILES[r]) && s_reviewDarkEnt[r].len) {
             *len = s_reviewDarkEnt[r].len;
             return s_reviewDarkBlob + s_reviewDarkEnt[r].off;
+        }
+        for (int t = 0; t < NTINT_THEMES; t++) for (int r = 0; r < NDARK_RIM; r++) {
+            char themed[64];
+            int base = (int) (strlen(DARK_RIM_ICONS[r]) - 4);
+            if (t) snprintf(themed, sizeof(themed), "%.*s-%s-dark.png", base, DARK_RIM_ICONS[r], TINT_THEMES[t]);
+            else snprintf(themed, sizeof(themed), "%.*s-dark.png", base, DARK_RIM_ICONS[r]);
+            if (!strcmp(name, themed) && s_rimDarkEnt[t][r].len) {
+                *len = s_rimDarkEnt[t][r].len;
+                return s_rimDarkBlob[t] + s_rimDarkEnt[t][r].off;
+            }
+        }
+        for (int b = 0; b < NDARK_BOX; b++) {
+            char dark[64];
+            snprintf(dark, sizeof(dark), "%.*s-dark.png", (int) (strlen(DARK_BOX_ICONS[b]) - 4), DARK_BOX_ICONS[b]);
+            if (!strcmp(name, dark) && s_boxDarkEnt[b].len) {
+                *len = s_boxDarkEnt[b].len;
+                return s_boxDarkBlob + s_boxDarkEnt[b].off;
+            }
+        }
+        for (int t = 1; t < NTINT_THEMES; t++) for (int s = 0; s < NTINT_ICONS; s++) {
+            char themed[64];
+            snprintf(themed, sizeof(themed), "%.*s-%s.png", (int) (strlen(TINT_ICONS[s]) - 4), TINT_ICONS[s], TINT_THEMES[t]);
+            if (!strcmp(name, themed) && s_iconTintEnt[t][s].len) {
+                *len = s_iconTintEnt[t][s].len;
+                return s_iconTintBlob[t] + s_iconTintEnt[t][s].off;
+            }
         }
         for (int t = 0; t < NTINT_THEMES; t++) for (int s = 0; s < NTINT_SPRITES; s++) {
             char themed[64];

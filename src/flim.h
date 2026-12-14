@@ -34,5 +34,9 @@ bool png_recolor_orange(const uint8_t *png, size_t len, double hueDegrees,
 bool png_recolor_orange_dark(const uint8_t *png, size_t len, double hueDegrees, int kind,
                              uint8_t *out, size_t outCap, size_t *outLen);
 // Create dark-mode review art: bubble (4), empty stars (5), filled/rating stars (6).
+// Dark-mode copies of page icons: 7 = recolor for the theme and remove the light outline,
+// 8 = darken a white control (empty checkbox or radio lamp).
+bool png_dark_icon(const uint8_t *png, size_t len, double hueDegrees, int kind,
+                   uint8_t *out, size_t outCap, size_t *outLen);
 bool png_dark_review_asset(const uint8_t *png, size_t len, int kind,
                            uint8_t *out, size_t outCap, size_t *outLen);
