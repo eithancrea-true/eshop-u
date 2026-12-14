@@ -1654,3 +1654,5 @@ body.dark-mode .nd-date { color: #9aa3b0; }
 #pgfade .pg-ring { display: block; width: 100px; height: 100px; border-radius: 50%; box-sizing: border-box; border: 15px solid #d9eef8; border-top-color: #36b4e5; border-right-color: #8fd3ef; }
 body.dark-mode #pgfade { background: #2b2f36; }
 body.dark-mode #pgfade .pg-ring { border-color: #3a4655; border-top-color: #36b4e5; border-right-color: #2d7ea3; }
+/* Dropdown arrow in the theme colour (orange by default) */
+.selbox-btn .tri { border-top-color: #ff8a00; }

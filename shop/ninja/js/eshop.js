@@ -288,7 +288,7 @@
       '.upd-bar,#ticker-txt{color:' + c.text + '!important;}.dl-badge{background:' + c.bright + '!important;}' +
       '.accent-btn.sel{border-color:' + c.bright + '!important;}' +
       '.rd-row.on .rd,.cb-row.on .cb-d{background:' + c.bright + '!important;border-color:' + c.main + '!important;}' +
-      '.set-ico{color:' + c.bright + '!important;}' + '.nd-url{color:' + c.bright + ';}' +
+      '.set-ico{color:' + c.bright + '!important;}' + '.nd-url{color:' + c.bright + ';}' + '.selbox-btn .tri{border-top-color:' + c.main + '!important;}' +
       '.dl-tab.on{background:' + c.main + '!important;background:-webkit-linear-gradient(top,' + c.soft + ' 0%,' + c.bright + ' 100%)!important;background:linear-gradient(' + c.soft + ',' + c.bright + ')!important;}' +
       '.sf-h{border-left-color:' + c.light + '!important;}.fund-warn{color:' + (DARK_MODE ? c.soft : c.hot) + '!important;}' +
       (PC_WEB && c.iconHue ? '.gi.gt img{-webkit-filter:hue-rotate(' + c.iconHue + 'deg);filter:hue-rotate(' + c.iconHue + 'deg);}' : '') +
