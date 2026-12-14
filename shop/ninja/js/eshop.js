@@ -3511,13 +3511,46 @@
     if (!any) h += '<div class="rv-none">' + esc(T('rv_none_now')) + '<br><br>' + esc(T('rv_need_dl')) + '</div>';
     return h;
   };
+  // Reviews sent before this list existed, or from another console with the same user, are found by asking the
+  // review server about each title this console can review; the answer marks this user's own review "mine".
+  var MYREV_CHECKED = {}, myrevBusy = false;
+  function myrevScan() {
+    if (myrevBusy || PC_WEB) return;
+    var todo = [];
+    for (var i = 0; i < data.items.length; i++) {
+      var id = data.items[i].id;
+      if (!MYREV_CHECKED[id] && !MYREV[id] && canRate(id)) todo.push(id);
+    }
+    if (!todo.length) return;
+    myrevBusy = true;
+    (function next() {
+      var id = todo.shift();
+      if (!id) { myrevBusy = false; refreshIf(['myrev']); return; }
+      MYREV_CHECKED[id] = 1;
+      revApi('reviews', 'id=' + encodeURIComponent(id), function (r) {
+        if (r && r.ok !== 0 && r.reviews) {
+          REV[id] = r;
+          for (var k = 0; k < r.reviews.length; k++) if (r.reviews[k].mine) {
+            MYREV[id] = r.reviews[k].time || new Date().getTime();
+            save('myrev', MYREV);
+            refreshIf(['myrev']);
+          }
+        }
+        next();
+      }, revGlobal(id));
+    })();
+  }
   views.myrev = function () {
+    if (PLUG && !SDFILES) scanSd(function () { myrevScan(); refreshIf(['myrev']); });
+    myrevScan();
     var h = crumb(T('rv_yours')), any = false;
     for (var i = 0; i < data.items.length; i++) if (MYREV[data.items[i].id]) {
       h += listRow(data.items[i]).replace('data-act="title"', 'data-act="rvwrite"');
       any = true;
     }
-    return h + (any ? '' : '<div class="rv-none">' + esc(T('rv_yours_none')) + '</div>');
+    if (any) return h;
+    if (myrevBusy || !hbTried) return h + dlLoadBox();
+    return h + '<div class="rv-none">' + esc(T('rv_yours_none')) + '</div>';
   };
 
   function rvSend(id, del) {

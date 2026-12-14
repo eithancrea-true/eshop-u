@@ -1623,3 +1623,15 @@ body.dark-mode .dl-tabs { box-shadow: 0 2px 4px rgba(0,0,0,.5); }
 body.dark-mode .dl-load { background: #252c38; color: #aeb7c4; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 .dl-load.dl-msg { display: table; width: auto; min-width: 300px; padding: 0 40px; }
 body.dark-mode .dl-tab.on:after { border-bottom-color: #33373e; }
+/* Charts: the grey bar starts at the top of the screen like the other list headers */
+body.v-charts .chead { margin-top: -110px; }
+/* Manual (dark): chapter and section buttons look like the other raised buttons, with a black shadow */
+body.dark-mode .man-row { background: #2e343d; background-image: -webkit-linear-gradient(top, #3a4049 0%, #2e343d 56%, #252b34 100%); background-image: linear-gradient(#3a4049 0%, #2e343d 56%, #252b34 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 3px 10px 0 rgba(0,0,0,.75); }
+body.dark-mode .man-row:active, body.dark-mode .man-row.pressed, body.dark-mode .man-row:focus { background: #252b34; background-image: none; }
+body.dark-mode .man-sec-h { box-shadow: 0 3px 10px 0 rgba(0,0,0,.75); }
+/* Divider under the manual's small title: grey, not white, in dark mode */
+body.dark-mode .man-h1 { box-shadow: 0 3px 0 0 #4a5361, 0 3px 10px 0 rgba(0,0,0,.6); }
+/* Help: Manual and About centred on the 1280 x 720 screen (the side bar is hidden here) */
+.help-menu { margin-left: -186px; margin-right: -10px; padding-top: 0; }
+.help-menu .help-btn:first-child { margin-top: 114px; }
