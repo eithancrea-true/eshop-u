@@ -1491,7 +1491,7 @@ body.dark-mode .sf-open { border-top-color: #394251; }
 
 /* Manual and About eShop-U: full screen like the eShop's electronic manual */
 body.v-manual #side, body.v-about #side, body.v-manual #topbar, body.v-about #topbar { display: none; }
-body.v-manual #main, body.v-about #main { margin-left: 0; padding: 0 0 120px; min-height: 720px; background: #ebebeb; }
+body.v-manual #main, body.v-about #main { margin-left: 0; padding: 0 0 120px; min-height: 720px; background: none; }
 .man-head { position: relative; height: 155px; text-shadow: 0 2px 2px #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2);
   background: #d9d9d9; background: -webkit-linear-gradient(top, #e6e6e6 0%, #cccccc 100%); }
 .man-h1 { height: 30px; padding-top: 15px; font-size: 25px; line-height: 1; color: #787878; text-indent: 65px;
@@ -1530,12 +1530,9 @@ body.v-manual #main, body.v-about #main { margin-left: 0; padding: 0 0 120px; mi
 .man-ar { width: 51px; height: 51px; margin: 24px auto 0; }
 .man-l .man-ar { margin-left: 59px; }
 .man-ar .gfb { font-size: 44px; line-height: 51px; color: #555; text-align: center; }
-body.dark-mode.v-manual #main, body.dark-mode.v-about #main { background: #1b212b; }
 body.dark-mode .man-head { background: #2a313d; text-shadow: none; }
 body.dark-mode .man-h1, body.dark-mode .man-close .man-toc, body.dark-mode .man-arrows .man-l, body.dark-mode .man-arrows .man-r, body.dark-mode .man-row { background: #252c38; color: #e2e6ed; }
 body.dark-mode .man-h2, body.dark-mode .man-body, body.dark-mode .man-rt { color: #e2e6ed; }
-body.v-manual, body.v-about { background: #ebebeb !important; }
-body.dark-mode.v-manual, body.dark-mode.v-about { background: #1b212b !important; }
 .man-ar { display: block; }
 .man-h1 { height: 45px; line-height: 45px; padding: 0; overflow: hidden; white-space: nowrap; }
 .man-h2 { height: 110px; line-height: 110px; }
