@@ -2868,8 +2868,8 @@
     f.className = 'on';
     fadeTimer = setTimeout(function () {
       f.className = 'on out';
-      fadeTimer = setTimeout(function () { f.className = ''; fadeTimer = null; }, 160);
-    }, 320);
+      fadeTimer = setTimeout(function () { f.className = ''; fadeTimer = null; }, 260);
+    }, 1250);
   }
   window.onhashchange = function () { syncNavigation(); route(); };
 
