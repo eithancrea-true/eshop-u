@@ -104,3 +104,34 @@
 .cg-barcode span { font: 700 8px/1 "Consolas", "Menlo", monospace; color: #222; }
 .cg-fine { left: 16px; right: 16px; bottom: 8px; font-size: 8px; }
 @media (max-width: 420px) { .cg-front .cg-value { font-size: 40px; } .cg-terms { font-size: 7.8px; } }
+
+/* ---- Front laid out like a retail store card of the Wii U / 3DS days, with eShop-U art ---- */
+.cg-front { background: #fff; padding: 0; }
+.cg-front::after { border-radius: 16px; }
+.cg-top { position: relative; height: 9%; background: linear-gradient(#f2f2f4, #dedfe3); display: flex; align-items: center; justify-content: center; }
+.cg-tag { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); padding: 1px 6px; border: 1.5px solid #6b6f78; border-radius: 4px;
+  font-size: 9px; font-weight: 900; color: #4a4e57; background: #fff; }
+.cg-slot { width: 42%; height: 34%; border-radius: 999px; background: #1d1f24; box-shadow: inset 0 2px 3px rgba(0,0,0,.6); }
+.cg-warn { height: 4.2%; display: flex; align-items: center; justify-content: center; background: #4a4d55; color: #fff;
+  font-size: 8.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .4px; }
+.cg-head2 { height: 21%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #fff;
+  border-bottom: 1px solid #e3e4e8; }
+.cg-logo { display: flex; align-items: center; gap: 6px; }
+.cg-logo img { width: 38px; height: 38px; }
+.cg-logo span { font-size: 30px; font-weight: 900; color: #6b6f78; letter-spacing: -.5px; }
+.cg-tagline { font-size: 11.5px; font-weight: 700; color: #6b6f78; }
+.cg-art { position: absolute; left: 0; right: 0; top: 34.2%; bottom: 0; overflow: hidden;
+  background: radial-gradient(130% 90% at 30% 40%, var(--cg-a) 0%, var(--cg-edge) 100%); }
+.cg-rays { position: absolute; inset: -40%; opacity: .18;
+  background: repeating-conic-gradient(from 0deg at 35% 45%, #fff 0 8deg, transparent 8deg 18deg); }
+.cg-hero { position: absolute; left: -6%; top: 10%; width: 64%; height: auto; transform: rotate(-12deg); filter: drop-shadow(0 10px 18px rgba(0,0,0,.3)); }
+.cg-sys { position: absolute; right: 0; top: 30%; width: 50%; background: #fff; border-radius: 10px 0 0 10px; padding: 7px 8px 6px 10px;
+  box-shadow: -3px 4px 10px rgba(0,0,0,.18); text-align: center; }
+.cg-sys-t { font-size: 8px; color: #6b6f78; font-weight: 700; text-align: left; margin-bottom: 4px; }
+.cg-sys-a { font-size: 15px; font-weight: 900; color: #d8001b; letter-spacing: .5px; border-bottom: 1px solid #e3e4e8; padding-bottom: 3px; }
+.cg-sys-a small { font-size: 8px; color: #8b8f98; font-weight: 800; text-transform: uppercase; vertical-align: middle; }
+.cg-sys-b { font-size: 18px; font-weight: 900; color: #0099d6; padding-top: 2px; }
+.cg-front .cg-value { position: absolute; left: auto; right: 12px; top: auto; bottom: 8px; transform: none; padding: 0; background: none; box-shadow: none;
+  font-size: 50px; color: #fff; text-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.cg-front .cg-band, .cg-front .cg-body, .cg-front .cg-foot, .cg-front .cg-feats, .cg-front .cg-plat, .cg-front .cg-for, .cg-front > .cg-icon { display: none; }
+@media (max-width: 420px) { .cg-logo span { font-size: 24px; } .cg-front .cg-value { font-size: 42px; } }
