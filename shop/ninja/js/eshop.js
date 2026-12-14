@@ -1767,12 +1767,7 @@
     if (!tab) {
       return crumb(T('your_dl')) + '<div class="sel-text">' + esc(T('select')) + '</div>' +
         bigBtn('dsel', 'sw', esc(T('dl_sw')), ' style="height:84px"') +
-        bigBtn('dsel', 'content', esc(T('dl_content')), ' style="height:84px"') +
         bigBtn('queue', null, esc(T('dl_status')), ' style="height:84px"');
-    }
-    if (tab === 'content') {
-      return crumb(T('dl_content')) + '<div class="sel-text">' + esc(T('content_text')) + '</div>' +
-        '<div class="empty">' + esc(T('no_content')) + '</div>';
     }
     var all = tab === 'all';
     // Laid out like the eShop's Titles You've Downloaded: a grey band with a two-part tab, a notch under
