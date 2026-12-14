@@ -1451,7 +1451,7 @@
         '<div class="mm2-name">' + esc(userName()) + '</div>' +
         '<div class="mm2-bal">' + esc(T('balance')) + ' <b>' + esc(money(WALLET.bal)) + '</b></div>' +
         '<div class="mm2-btns">' + link('bigbtn raised', 'funds', null, esc(T('add_funds'))) +
-          (PC_WEB ? '' : link('bigbtn raised mm2-cc', 'cards', null, esc(T('cc_view')))) + '</div>' +
+          link('bigbtn raised mm2-cc', 'cards', null, esc(T('cc_view'))) + '</div>' +
       '</div>';
     h += sec(T('offers_sec')) + '<div class="bb-wrap">' + link('bigbtn raised mm2-small', 'offers', null, esc(T('offers_btn'))) + '</div>';
     h += sec(T('wish_sec'));
@@ -3223,17 +3223,6 @@
   }
 
   views.funds = function () {
-    if (PC_WEB) {
-      var guest = crumb(T('add_funds')) + '<div class="fund-head"><span class="fund-lbl">' + esc(T('bal_now')) + '</span> <b>' + esc(money(WALLET.bal)) + '</b></div>' +
-        '<div class="fund-h2">' + esc(T('pc_guest_title')) + '</div><div class="amt-list">';
-      var guestAmounts = [1000, 2000, 5000, 10000];
-      for (var gi = 0; gi < guestAmounts.length; gi++) {
-        var ga = guestAmounts[gi], full = WALLET.bal + ga > MAX_BAL;
-        guest += link('amt-btn raised' + (full ? ' off' : ''), full ? 'none' : 'guestfund', String(ga),
-          '<span class="amt-v">' + esc(money(ga)) + '</span><span class="amt-after">' + esc(full ? T('funds_max', money(MAX_BAL)) : T('bal_after') + ' ' + money(WALLET.bal + ga)) + '</span>');
-      }
-      return guest + '</div>' + simNote();
-    }
     var h = crumb(T('add_funds')) +
       '<div class="fund-h2 fund-sure">' + esc(T('funds_sure')) + '</div>' +
       '<div class="fund-warn">' + esc(T('sim_note')) + '</div>' +
@@ -3380,6 +3369,7 @@
       CC_BUSY = false;
       if (p[1] !== 'saved' && card.save) WALLET.card = { type: card.type, last4: card.last4, exp: card.exp };
       addFunds(amt, 'card', ccLabel(card));
+      if (PC_WEB) report('guest-credit:' + amt);
       CC_PENDING = null;
       sound('ok');
       replaceCurrent('ccdone', String(amt));
@@ -3710,15 +3700,6 @@
       case 'game': sound('banner'); go('game', arg); break;
       case 'tab': sound('tab'); replaceCurrent('downloads', arg); break;
       case 'balance': case 'funds': sound('decide'); go('funds'); break;
-      case 'guestfund':
-        var guestAmount = Math.max(0, parseInt(arg, 10) || 0);
-        if (guestAmount && WALLET.bal + guestAmount <= MAX_BAL) {
-          addFunds(guestAmount, 'guest', 'PC Guest');
-          report('guest-credit:' + guestAmount);
-          sound('ok');
-          route();
-        }
-        break;
       case 'prepaid': sound('decide'); go('code'); break;
       case 'ccard': sound('decide'); go('ccamt'); break;
       case 'cards': sound('decide'); go('cards'); break;
