@@ -9,7 +9,7 @@
     ['#2f8cff', '#1557d6', '#a9d4ff'],   // $20 blue
     ['#25b866', '#11864a', '#b4f5cf'],   // $35 green
     ['#ef2b2b', '#b5141b', '#ffb3b3'],   // $50 red
-    ['#ef2b2b', '#b5141b', '#ffb3b3']    // $5 red
+    ['#f0706b', '#d0504c', '#ffd0ce']    // $5 paler red
   ];
 
   // Spanish text for this page; portal.js swaps the [data-t] texts.
