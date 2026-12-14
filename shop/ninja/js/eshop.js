@@ -3227,7 +3227,7 @@
   };
   // Digits per card type: number and security code (American Express: 15 and 4).
   function ccDigits(t) { return t === 'amex' ? [15, 4] : [16, 3]; }
-  function ccLogo(t, cls) { return '<span class="cc-logo ' + (cls || '') + '" style="background-image:url(img/geisha/cc_' + esc(t) + '.png?v=3)"></span>'; }
+  function ccLogo(t, cls) { return '<span class="cc-logo ' + (cls || '') + '" style="background-image:url(img/geisha/cc_' + esc(t) + (DARK_MODE && t === 'disc' ? '-dark' : '') + '.png?v=3)"></span>'; }
   function ccLogoBtns(cur) {
     var h = '';
     for (var i = 0; i < CC_TYPES.length; i++) {
