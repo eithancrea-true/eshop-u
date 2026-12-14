@@ -103,7 +103,8 @@ static const char *const TINT_ICONS[] = {
 };
 static const int NTINT_ICONS = sizeof(TINT_ICONS) / sizeof(TINT_ICONS[0]);
 // Dark mode: the light outline removed (per theme, name[-theme]-dark.png) and the white controls darkened.
-static const char *const DARK_RIM_ICONS[] = {"ico_help.png", "btn_recommend.png", "btn_set_more.png", "btn_menu_05.png", "btn_about_eShop.png"};
+static const char *const DARK_RIM_ICONS[] = {"ico_help.png", "btn_recommend.png", "btn_set_more.png", "btn_menu_05.png", "btn_about_eShop.png",
+                                                 "icon_checked_on.png", "icon_lamp_on.png"};
 static const int NDARK_RIM = sizeof(DARK_RIM_ICONS) / sizeof(DARK_RIM_ICONS[0]);
 static const char *const DARK_BOX_ICONS[] = {"icon_checked.png", "icon_lamp.png"};
 static const int NDARK_BOX = sizeof(DARK_BOX_ICONS) / sizeof(DARK_BOX_ICONS[0]);

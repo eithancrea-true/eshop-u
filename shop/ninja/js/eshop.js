@@ -1331,7 +1331,7 @@
   var GEISHA_TINT = { 'ico_help.png': 1, 'btn_menu_05.png': 1, 'btn_about_eShop.png': 1, 'btn_recommend.png': 1,
     'btn_set_more.png': 1, 'icon_checked_on.png': 1, 'icon_lamp_on.png': 1 };
   // Dark mode: 7 = drop the light outline drawn for the white page, 8 = darken a white control.
-  var GEISHA_DARK = { 'ico_help.png': 7, 'btn_recommend.png': 7, 'btn_set_more.png': 7, 'btn_menu_05.png': 7, 'btn_about_eShop.png': 7, 'icon_checked.png': 8, 'icon_lamp.png': 8 };
+  var GEISHA_DARK = { 'ico_help.png': 7, 'btn_recommend.png': 7, 'btn_set_more.png': 7, 'btn_menu_05.png': 7, 'btn_about_eShop.png': 7, 'icon_checked_on.png': 7, 'icon_lamp_on.png': 7, 'icon_checked.png': 8, 'icon_lamp.png': 8 };
   var GEISHA_ARCHIVE = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/';
   var PC_DARK_ICON = {};
   function darkIconPixels(d, w, h, kind) {
@@ -1340,7 +1340,9 @@
       for (i = 0; i < n * 4; i += 4) {
         hi = Math.max(d[i], d[i + 1], d[i + 2]); lo = Math.min(d[i], d[i + 1], d[i + 2]);
         if (!d[i + 3] || hi - lo > 40) continue;
-        for (k = 0; k < 3; k++) d[i + k] = Math.floor(((d[i + k] * 14 + (255 - d[i + k]) * 86) * 9) / 1000);
+        // White fill -> dark panel, grey border -> dim border; no light halo is left.
+        var sh = Math.min(0x60, 0x22 + Math.floor((255 - Math.floor((d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000)) * 51 / 141));
+        d[i] = sh; d[i + 1] = sh + 5; d[i + 2] = sh + 14;
       }
       return;
     }
@@ -1393,7 +1395,7 @@
       if (seen[i] === 255 || seen[i] === 0) continue;
       var p = i * 4, r = d[p], g = d[p + 1], b = d[p + 2];
       hi = Math.max(r, g, b); lo = Math.min(r, g, b);
-      if (lo <= 140) continue;
+      if (lo <= 110) continue;
       if ((hi - lo) * 10 < hi * 3) { d[p] = d[p + 1] = d[p + 2] = d[p + 3] = 0; continue; }
       // Same hue and brightness, saturation 0.95.
       var nl = hi * 0.05;

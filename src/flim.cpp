@@ -439,7 +439,7 @@ static void strip_light_rim(uint8_t *raw, size_t rowBytes, uint32_t w, uint32_t 
         uint8_t *q = raw + (i / w) * rowBytes + 1 + (i % w) * 4;
         int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
         int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
-        if (lo <= 140) continue;
+        if (lo <= 110) continue;
         if ((hi - lo) * 10 < hi * 3) { q[0] = q[1] = q[2] = q[3] = 0; continue; }
         double hu, sa, va;
         rgb_to_hsv(q[0], q[1], q[2], hu, sa, va);
@@ -608,7 +608,11 @@ static bool png_recolor_impl(const uint8_t *png, size_t len, double hueDegrees, 
                 int hi = q[0] > q[1] ? q[0] : q[1]; if (q[2] > hi) hi = q[2];
                 int lo = q[0] < q[1] ? q[0] : q[1]; if (q[2] < lo) lo = q[2];
                 if (!q[3] || hi - lo > 40) continue;
-                for (int k = 0; k < 3; k++) q[k] = (uint8_t) (((q[k] * 14 + (255 - q[k]) * 86) * 9) / 1000);
+                // White fill -> dark panel, grey border -> dim border; no light halo is left.
+                int lum = (q[0] * 299 + q[1] * 587 + q[2] * 114) / 1000;
+                int shade = 0x22 + (255 - lum) * 51 / 141;
+                if (shade > 0x60) shade = 0x60;
+                q[0] = (uint8_t) shade; q[1] = (uint8_t) (shade + 5); q[2] = (uint8_t) (shade + 14);
             }
         }
     }
