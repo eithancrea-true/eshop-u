@@ -234,7 +234,10 @@
       '#side-back .ico-back{width:50px!important;height:56px!important;background-image:' + menuSprite + '!important;background-repeat:no-repeat!important;background-position:0 -518px!important;background-size:auto!important;}' +
       '#side-back:focus .ico-back,#side-back.pressed .ico-back,#side-back:active .ico-back{background-position:0 -574px!important;}' +
       '#side-back .ico-close{width:42px!important;height:44px!important;background-image:' + menuSprite + '!important;background-repeat:no-repeat!important;background-position:0 -630px!important;background-size:auto!important;}' +
-      '#side .hint,#side-balance .side-ico,#side-search .side-ico,#side-back .side-ico,#topbar .top-ico,.pg-arrow{-webkit-filter:' + iconFilter + '!important;filter:' + iconFilter + '!important;}' +
+      // body.pc-web prefix: outranks eshop.css's dark-mode 'filter:none' for these icons
+      'body.pc-web #side .hint,body.pc-web #side-balance .side-ico,body.pc-web #side-search .side-ico,body.pc-web #side-back .side-ico,body.pc-web #topbar .top-ico,body.pc-web .pg-arrow{-webkit-filter:' + iconFilter + '!important;filter:' + iconFilter + '!important;}' +
+      // the News dot sits inside the News icon, which is already tinted: don't tint it twice
+      'body.pc-web #topbar .news-dot{-webkit-filter:none!important;filter:none!important;}' +
       /* Keep the original eShop sprite sheet on the PC portal too. The PC rule in
          eshop.css must keep its native pixel size or the sheet gets squeezed into
          each icon box after the page switches to PC layout. */
@@ -284,7 +287,8 @@
       '.ico-home,.ico-pencil,.ico-charts,.ico-news,.ico-check,.ico-list,.ico-download,.ico-gear,.ico-funds,.ico-music,.ico-dpad{' +
       '-webkit-filter:hue-rotate(' + c.iconHue + 'deg);filter:hue-rotate(' + c.iconHue + 'deg);}' +
       '.fi-prepaid,.fi-credit{-webkit-filter:hue-rotate(' + c.iconHue + 'deg);filter:hue-rotate(' + c.iconHue + 'deg);}' +
-      '#topbar .top-ico,#side-balance .side-ico,#side-search .side-ico,#side-back .side-ico{-webkit-filter:none!important;filter:none!important;}' +
+      // The console's plugin serves ready-tinted sheets, so no filter there; the PC tints the originals (iconFilter above).
+      (PC_WEB ? '' : '#topbar .top-ico,#side-balance .side-ico,#side-search .side-ico,#side-back .side-ico{-webkit-filter:none!important;filter:none!important;}') +
       '.upd-bar,#ticker-txt{color:' + c.text + '!important;}.dl-badge{background:' + c.bright + '!important;}' +
       '.accent-btn.sel{border-color:' + c.bright + '!important;}' +
       '.rd-row.on .rd,.cb-row.on .cb-d{background:' + c.bright + '!important;border-color:' + c.main + '!important;}' +
