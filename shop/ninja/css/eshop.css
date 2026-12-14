@@ -1646,6 +1646,8 @@ body.dark-mode .nd-date { color: #9aa3b0; }
 /* White screen between screens, with the loading ring in the corner like the eShop's own page loads */
 #pgfade { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 55; background: #fff; opacity: 1; }
 #pgfade.on { display: block; }
+#pgfade.pre { opacity: 0; }
+#pgfade.in { opacity: 1; -webkit-transition: opacity .2s ease-out; transition: opacity .2s ease-out; }
 #pgfade.out { opacity: 0; -webkit-transition: opacity .25s linear; transition: opacity .25s linear; }
 #pgfade .pg-spin { position: absolute; left: 26px; top: 22px; width: 100px; height: 100px; -webkit-animation: spin 1.2s linear infinite; animation: spin 1.2s linear infinite; -webkit-transform: translateZ(0); -webkit-backface-visibility: hidden; }
 #pgfade .pg-spin img { width: 100px; height: 100px; }

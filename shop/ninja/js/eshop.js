@@ -2826,9 +2826,11 @@
   }
 
   function go(view, arg) {
-    scrollPos[curKey()] = window.pageYOffset;
-    var h = hashOf(view, arg);
-    if (location.hash === h) route(); else { rememberNavigation(h, false); location.hash = h; }
+    fadeInThen(view, function () {
+      scrollPos[curKey()] = window.pageYOffset;
+      var h = hashOf(view, arg);
+      if (location.hash === h) route(); else { rememberNavigation(h, false); location.hash = h; }
+    });
   }
   var lastShotHash = null, shotBArmed = false;
   function route() {
@@ -2853,11 +2855,13 @@
   // Like the eShop's own page loads: moving to another screen blanks the whole screen (white, or dark in
   // dark mode) with the loading ring in the corner, then the new screen fades in. Tabs and pages of the
   // same screen (charts filters, manual chapters, download tabs) change in place.
-  var FADE_VIEW = null, fadeTimer = null, NO_FADE = { shot: 1 };
-  function pageFade(view) {
-    var prev = FADE_VIEW;
-    FADE_VIEW = view;
-    if (PC_WEB || !prev || prev === view || NO_FADE[view] || NO_FADE[prev]) return; // console only
+  // On the console the loading screen fades in from the button press, the new screen is drawn under it,
+  // and it fades out again: about 1 s in all.
+  var FADE_VIEW = null, fadeTimer = null, fadeHeld = false, fadeBusy = false, NO_FADE = { shot: 1 };
+  function fadeWanted(view) {
+    return !PC_WEB && !!FADE_VIEW && view !== FADE_VIEW && !NO_FADE[view] && !NO_FADE[FADE_VIEW];
+  }
+  function fadeEl() {
     var f = $('pgfade');
     if (!f) {
       f = document.createElement('div');
@@ -2865,12 +2869,31 @@
       f.innerHTML = gimg('loading_i.png', 'pg-spin', '<span class="pg-ring"></span>');
       document.body.appendChild(f);
     }
+    return f;
+  }
+  function fadeInThen(view, fn) {
+    if (fadeBusy) return;               // a second press while the screen is fading in
+    if (!fadeWanted(view)) { fn(); return; }
+    var f = fadeEl();
+    if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
+    fadeBusy = true;
+    f.className = 'on pre';
+    void f.offsetWidth;                 // start the transition from transparent
+    f.className = 'on in';
+    setTimeout(function () { fadeBusy = false; fadeHeld = true; fn(); }, 220);
+  }
+  function pageFade(view) {
+    var prev = FADE_VIEW, held = fadeHeld;
+    FADE_VIEW = view;
+    fadeHeld = false;
+    if (!held && (PC_WEB || !prev || prev === view || NO_FADE[view] || NO_FADE[prev])) return; // console only
+    var f = fadeEl();
     if (fadeTimer) clearTimeout(fadeTimer);
     f.className = 'on';
     fadeTimer = setTimeout(function () {
       f.className = 'on out';
       fadeTimer = setTimeout(function () { f.className = ''; fadeTimer = null; }, 260);
-    }, 750);
+    }, held ? 520 : 750);
   }
   window.onhashchange = function () { syncNavigation(); route(); };
 
@@ -2882,8 +2905,8 @@
       var target = NAV_HISTORY[NAV_INDEX - 1];
       NAV_INDEX--;
       NAV_HISTORY.length = NAV_INDEX + 1;
-      replaceCurrentHash(target);
-    } else replaceCurrent('home');
+      fadeInThen(String(target).replace(/^#/, '').split('/')[0] || 'home', function () { replaceCurrentHash(target); });
+    } else fadeInThen('home', function () { replaceCurrent('home'); });
   }
 
   // Static labels of the side menu and the top bar.
