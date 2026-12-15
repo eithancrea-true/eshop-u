@@ -668,6 +668,11 @@
     for (var z = -4; z <= 4; z += 2) h += '<i class="gl' + (z === 4 ? ' fr' : z === -4 ? ' bk' : '') + '" style="transform:translateZ(' + z + 'px)">' + svg + '</i>';
     return h;
   }
+  function bowLayers(cls) {
+    var h = '';
+    for (var z = -3; z <= 3; z += 1.5) h += '<i class="bl' + cls + (z === 3 ? ' fr' : '') + '" style="--z:' + z + 'px">' + BOW + '</i>';
+    return h;
+  }
   function cubeFaces(cls, inner) {
     return ['f', 'b', 'l', 'r', 't', 'd'].map(function (k) { return '<i class="' + cls + ' ' + k + '">' + ((inner || {})[k] || '') + '</i>'; }).join('');
   }
@@ -693,7 +698,7 @@
         '<b class="cube" id="dlbox">' + cubeFaces('cf', {
           f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="flash"></i>', l: side, r: side,
           t: '<i class="rib"></i><i class="rib h"></i>' }) +
-          '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i>' + BOW + '</i></b></b>' +
+          '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + bowLayers(' x') + '<i class="kn"></i></i></b></b>' +
       '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
     bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + '\n' + esc(T.warn) + '</div>' +
       '<button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button></div></div>';
@@ -708,7 +713,7 @@
     // the camera sways a little so the depth shows
     var yaw = 0;
     if (!dl.still) { var e0 = Math.min(1, t / 1.6); yaw = 9 * Math.pow(1 - e0, 3) + 3 * (1 - Math.cos(Math.max(0, t - 1.6) * 0.6)) / 2 * e0; }
-    el.w.style.transform = 'rotateX(-6deg) rotateY(' + yaw.toFixed(2) + 'deg)';
+    el.w.style.transform = 'rotateX(-15deg) rotateY(' + yaw.toFixed(2) + 'deg)';
     var face = 'rotateY(' + (-yaw).toFixed(2) + 'deg)';          // things drawn flat turn back to the camera
     // the bag waits next to the box, hops, then jumps in
     var bag = el.bag, it = dl.intro;
@@ -730,12 +735,25 @@
       if (u < ENTER) { var e = 1 - Math.pow(1 - u / ENTER, 3), st = -d * EDGE; r = st * (1 - e); }
       else if (u < ENTER + PAUSE) r = 0;
       else r = d * VEL * (u - ENTER - PAUSE);
+      if (dl.pg !== g) { dl.pg = g; dl.th = [0, 0, 0, 0]; dl.om = [0, 0, 0, 0]; dl.pr = r; dl.pv = null; }
+      var v = dt > 0 ? (r - dl.pr) / dt : 0, acc = dl.pv === null || dt <= 0 ? 0 : (v - dl.pv) / dt;
+      dl.pr = r; dl.pv = v;
+      if (dl.still) acc = 0;
+      for (j = 0; j < 4; j++) {
+        var n = 4, hdt = dt / n;
+        for (var s2 = 0; s2 < n; s2++) {
+          dl.om[j] += (-90 * Math.sin(dl.th[j]) - acc * .03 * Math.cos(dl.th[j]) - 3.2 * dl.om[j]) * hdt;
+          dl.th[j] = Math.max(-1.1, Math.min(1.1, dl.th[j] + dl.om[j] * hdt));
+        }
+      }
       for (j = 0; j < 4; j++) {
         var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j], k = dl.shp[g][j], spin = (t * 110 + j * 37) % 360, rot;
         rot = k === 'cube' ? 'rotateY(' + spin.toFixed(1) + 'deg) rotateX(-12deg)' : k === 'ball' ? face : 'rotateY(' + (-yaw + Math.sin(t * 3 + j) * 35).toFixed(1) + 'deg)';
-        if (Math.abs(hx) < EDGE + 10) { h.style.display = 'block'; h.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + RAILY + 'px,0) ' + face; }
+        var th = u < td ? dl.th[j] : 0, sw = 'rotateZ(' + (-th * 57.3).toFixed(1) + 'deg) ';
+        if (Math.abs(hx) < EDGE + 10) { h.style.display = 'block'; h.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + RAILY + 'px,0) ' + face + ' ' + sw; }
         if (u < td) {
-          if (Math.abs(hx) < EDGE + 14) { b.style.display = 'block'; b.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + HANGY + 'px,0) ' + rot; }
+          var L = HANGY - RAILY, gx = hx + L * Math.sin(th), gy = RAILY + L * Math.cos(th);
+          if (Math.abs(hx) < EDGE + 14) { b.style.display = 'block'; b.style.transform = 'translate3d(' + gx.toFixed(1) + 'px,' + gy.toFixed(1) + 'px,0) ' + sw + rot; }
         } else {
           var fy = HANGY + .5 * GRAV * (u - td) * (u - td);
           if (fy < BOXTOP + 26) { b.style.display = 'block'; b.style.transform = 'translate3d(0,' + fy.toFixed(1) + 'px,0) ' + rot + (k === 'ball' ? '' : ' rotateX(' + ((fy - HANGY) * 2).toFixed(1) + 'deg)'); }
@@ -752,7 +770,7 @@
     el.surf.style.transform = 'translateY(' + (35 - 70 * dl.fill).toFixed(1) + 'px) rotateX(90deg)';
     var e2 = dl.stage < 2 ? Math.exp(-(t - dl.bump) / .12) : 0, sy = 1 - .08 * e2, sx = 1 + .06 * e2;
     box.style.transform = 'translate3d(0,' + (-36 * sy).toFixed(2) + 'px,0) scale3d(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ',' + sx.toFixed(3) + ')';
-    el.bow.style.transform = 'translate3d(0,-50px,0) ' + face;
+    el.bow.style.transform = 'translate3d(0,-50px,0)';
     // full: it shines, flashes white and becomes a gift in the eShop-U colours
     if (t >= dl.tF && dl.stage < 1) { dl.stage = 1; dl.fill = 1; box.classList.add('glow'); }
     if (t >= dl.tF + 1.05 && dl.stage < 2) { dl.stage = 2; box.classList.add('white'); }

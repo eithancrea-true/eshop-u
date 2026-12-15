@@ -588,10 +588,9 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .cube.gift .rib { display: block; animation: dl3-rv .25s .15s ease-out both; }
 .cube.gift .rib.h { animation-name: dl3-rh; }
 .d3-bow { left: -24px; top: -14px; width: 48px; height: 28px; display: none; }
-.d3-bow i { inset: 0; }
 .d3-bow svg { display: block; width: 100%; height: 100%; }
 .d3 .cube.gift .d3-bow { display: block; }
-.cube.gift .d3-bow i { animation: dl3-bow .45s .4s cubic-bezier(.3,1.8,.5,1) both; }
+.cube.gift .d3-bow .bw { animation: dl3-bow .45s .4s cubic-bezier(.3,1.8,.5,1) both; }
 .d3 ~ .dl3-name { top: 182px; }
 
 /* closed, well-defined box: lid on, clear edges */
@@ -615,3 +614,26 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .eu-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: eu-blink 3.6s infinite; }
 @keyframes eu-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
 @media (prefers-reduced-motion: reduce) { .eu-eyes { animation: none; } }
+
+/* the background squares drift sideways while downloading */
+.dl3 { animation: d3-sky 6s linear infinite; }
+@keyframes d3-sky { to { background-position: 54px 0, 0 0; } }
+.d3-floor { animation: d3-floor 2.4s linear infinite; }
+@keyframes d3-floor { to { background-position: 0 0, 48px 0, 0 0; } }
+
+/* vertical framing: the eye sits level with the box */
+.d3 { perspective-origin: 200px 96px; }
+
+/* gift ribbons exactly centred on every face */
+.cube .rib { left: calc(50% - 6px); width: 12px; top: 0; bottom: 0; }
+.cube .rib.h { left: 0; right: 0; top: calc(50% - 6px); bottom: auto; width: auto; height: 12px; }
+
+/* 3D bow: layered loops with thickness, a crossed copy and a round knot, centred on the lid */
+.d3 .d3-bow { left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.d3 .d3-bow .bw { left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform-origin: 0 14px; }
+.d3 .d3-bow .bl { left: -24px; top: -14px; width: 48px; height: 28px; transform: translateZ(var(--z)); filter: brightness(.86); }
+.d3 .d3-bow .bl.x { transform: rotateY(90deg) translateZ(var(--z)) scale(.82); }
+.d3 .d3-bow .bl.fr { filter: none; }
+.d3 .d3-bow .kn { left: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 2px, #fde7ee 5px, #f4a3b8 100%); box-shadow: 0 0 0 1.5px #F2506E; transform: translateZ(4px); }
+.cube.gift .d3-bow .bw .bl { animation: none; }
