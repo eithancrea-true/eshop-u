@@ -26,7 +26,16 @@
     t3_credit: 'Catálogo de', t3_credit2: 'Cada descarga viene de la página de su autor.'
   };
   var TX = {
-    en: { home: 'Popular', recent: 'Recently Updated', menu: 'Menu', search: 'Search', back: 'Back', isnew: 'New',
+    en: { all: 'All', charts: 'Charts', arrivals: 'Recent Arrivals', sCat: 'Category', sKind: 'File type', results: function (n) { return 'Search results (' + n + ')'; },
+      lists: { stars: 'Most popular', updated: 'Latest updates', created: 'New titles' },
+      cinfo: { charts: 'Charts\nSee the most popular titles or the latest updates. Pick a chart.', arrivals: 'Recent Arrivals\nCheck out the newest titles and the latest updates.',
+        recent: 'Recent Arrivals\nCheck out the newest titles and the latest updates.', find: 'Search\nType a name, author or kind, narrow it down by category or file type, then touch Search.',
+        stars: 'The titles with the most stars on GitHub.', updated: 'The titles updated most recently.', created: 'The newest titles in the catalogue.',
+        search: 'Titles that match your search.', wish: 'Titles you starred on their page.', hist: 'Titles you downloaded here, latest first.', list: 'Titles in this list.',
+        game: 'Homebrew games made by the community: platformers, puzzles, ports and much more.', utility: 'Tools to manage and customise your system.',
+        app: 'Everyday apps: readers, clients, players and more.', emulator: 'Emulators to play classic systems on your 3DS.',
+        media: 'Music, video, picture and drawing apps.', 'save-tool': 'Managers to back up and edit your save data.', plugin: 'Luma3DS plugins that add features to games.' },
+      home: 'Popular', recent: 'Recently Updated', menu: 'Menu', search: 'Search', back: 'Back', isnew: 'New',
       free: 'Free', by: 'by', loading: 'Loading…', fail: 'The catalogue could not be loaded. Try again later.',
       find: 'Name, author or kind', none: 'Nothing found.', bal: function (n) { return n + ' apps'; },
       avail: 'Available now in eShop-U', authorOnly: 'Download from the author’s page', gh: 'on GitHub',
@@ -44,15 +53,25 @@
         wish: ['Wish List', 'Titles you starred on their page. Saved in this browser.'], hist: ['Download History', 'Titles you downloaded here, latest first.'],
         settings: ['Settings / Other', 'Language, preferred file, download animation and more.'] },
       st: { lang: ['Language', 'Language of the store.'], fmt: ['Preferred File', 'Which file to list first when a title has more than one.'],
+        zoom: ['Screen Size', 'Fit fills the window. Real pixels keeps the 3DS resolution and only scales it by whole steps (1×, 2×…).'],
         anim: ['Download Animation', 'Full shows the whole belt; Short finishes quicker.'], clrh: ['Clear Download History', 'Removes the list of titles you downloaded here.'],
         clrw: ['Clear Wish List', 'Removes every title from your Wish List.'], about: ['About eShop-U for 3DS', 'What this store is and where its titles come from.'],
         web: ['eShop-U Website', 'Back to the eShop-U home page.'] },
-      full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty.\nStar a title on its page to add it.', emptyHist: 'You have not downloaded anything here yet.',
+      zfit: 'Fit', zpx: 'Real pixels', full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty.\nStar a title on its page to add it.', emptyHist: 'You have not downloaded anything here yet.',
       wishAdd: 'Add to Wish List', wishDel: 'Remove from Wish List',
-      about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew. It is not affiliated with Nintendo.\n\nThe catalogue comes from Universal-DB, and every file downloads from its author\u2019s own page.',
+      about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew, not affiliated with Nintendo.\n\nThis web version is not finished yet. A version of this store that runs on the 3DS itself is being worked on.\n\nThe catalogue comes from Universal-DB, and every file downloads from its author\u2019s own page.',
       c: { game: 'Games', utility: 'Utilities', app: 'Apps', emulator: 'Emulators', media: 'Media', 'save-tool': 'Save Tools', plugin: 'Plugins' },
       c1: { game: 'Game', utility: 'Utility', app: 'App', emulator: 'Emulator', media: 'Media', 'save-tool': 'Save tool', plugin: 'Plugin' } },
-    es: { home: 'Populares', recent: 'Actualizados', menu: 'Menú', search: 'Buscar', back: 'Volver', isnew: 'Nuevo',
+    es: { all: 'Todas', charts: 'Rankings', arrivals: 'Novedades', sCat: 'Categoría', sKind: 'Tipo de archivo', results: function (n) { return 'Resultados (' + n + ')'; },
+      lists: { stars: 'Más populares', updated: 'Últimas actualizaciones', created: 'Programas nuevos' },
+      cinfo: { charts: 'Rankings\nMira los programas más populares o los últimos actualizados. Elige un ranking.', arrivals: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.',
+        recent: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.', find: 'Buscar\nEscribe un nombre, autor o tipo, filtra por categoría o tipo de archivo y toca Buscar.',
+        stars: 'Los programas con más estrellas en GitHub.', updated: 'Los programas actualizados más recientemente.', created: 'Los programas más nuevos del catálogo.',
+        search: 'Los programas que coinciden con tu búsqueda.', wish: 'Los programas que marcaste con la estrella en su página.', hist: 'Lo que descargaste aquí, lo más reciente primero.', list: 'Los programas de esta lista.',
+        game: 'Juegos homebrew hechos por la comunidad: plataformas, puzles, ports y mucho más.', utility: 'Herramientas para administrar y personalizar tu consola.',
+        app: 'Aplicaciones para el día a día: lectores, clientes, reproductores y más.', emulator: 'Emuladores para jugar a sistemas clásicos en tu 3DS.',
+        media: 'Programas de música, video, imágenes y dibujo.', 'save-tool': 'Gestores para respaldar y editar tus partidas guardadas.', plugin: 'Plugins de Luma3DS que añaden funciones a los juegos.' },
+      home: 'Populares', recent: 'Actualizados', menu: 'Menú', search: 'Buscar', back: 'Volver', isnew: 'Nuevo',
       free: 'Gratis', by: 'de', loading: 'Cargando…', fail: 'No se pudo cargar el catálogo. Prueba más tarde.',
       find: 'Nombre, autor o tipo', none: 'No se encontró nada.', bal: function (n) { return n + ' programas'; },
       avail: 'Disponible ya en eShop-U', authorOnly: 'Descarga en la página del autor', gh: 'en GitHub',
@@ -70,12 +89,13 @@
         wish: ['Lista de deseos', 'Los programas que marcaste con la estrella en su página. Se guarda en este navegador.'], hist: ['Historial de descargas', 'Lo que descargaste aquí, lo más reciente primero.'],
         settings: ['Configuración / Otros', 'Idioma, archivo preferido, animación de descarga y más.'] },
       st: { lang: ['Idioma', 'Idioma de la tienda.'], fmt: ['Archivo preferido', 'Qué archivo mostrar primero cuando un programa tiene varios.'],
+        zoom: ['Tamaño de pantalla', 'Ajustar llena la ventana. Píxeles reales mantiene la resolución de la 3DS y solo la agranda en pasos enteros (1×, 2×…).'],
         anim: ['Animación de descarga', 'Completa muestra toda la cinta; Corta termina más rápido.'], clrh: ['Borrar historial de descargas', 'Quita la lista de lo que descargaste aquí.'],
         clrw: ['Borrar lista de deseos', 'Quita todos los programas de tu lista de deseos.'], about: ['Acerca de eShop-U para 3DS', 'Qué es esta tienda y de dónde vienen sus programas.'],
         web: ['Web de eShop-U', 'Volver a la página principal de eShop-U.'] },
-      full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nMarca un programa con la estrella en su página para agregarlo.', emptyHist: 'Todavía no descargaste nada aquí.',
+      zfit: 'Ajustar', zpx: 'Píxeles reales', full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nMarca un programa con la estrella en su página para agregarlo.', emptyHist: 'Todavía no descargaste nada aquí.',
       wishAdd: 'Agregar a la lista de deseos', wishDel: 'Quitar de la lista de deseos',
-      about: 'eShop-U para 3DS es una tienda no oficial de homebrew para 3DS, hecha por fans. No tiene relación con Nintendo.\n\nEl catálogo viene de Universal-DB y cada archivo se descarga de la página de su autor.',
+      about: 'eShop-U para 3DS es una tienda no oficial de homebrew para 3DS, hecha por fans. No tiene relación con Nintendo.\n\nEsta versión web todavía no está terminada. Se está trabajando en una versión de esta tienda que funcione en la propia 3DS.\n\nEl catálogo viene de Universal-DB y cada archivo se descarga de la página de su autor.',
       c: { game: 'Juegos', utility: 'Utilidades', app: 'Aplicaciones', emulator: 'Emuladores', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugins' },
       c1: { game: 'Juego', utility: 'Utilidad', app: 'Aplicación', emulator: 'Emulador', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugin' } }
   };
@@ -96,10 +116,10 @@
   var all = [], fresh = [], big = [], failed = false;
   var view = 'loading', hrow = 0, ha = 0, hb = 0;                 // home: focused row, selection in each row
   var list = [], ltitle = '', lkey = '', sortBy = 'stars', page = 0, sel = 0, sortOpen = false, ssel = 0;
-  var PREF = 'eshopu.3ds', prefs = readPrefs(), rsel = { menu: 0, cats: 0, settings: 0 }, listBack = 'home', note = '', lsrc = [];
+  var PREF = 'eshopu.3ds', prefs = readPrefs(), rsel = { menu: 0, cats: 0, settings: 0, choice: 0 }, listBack = 'home', note = '', lsrc = [];
   function readPrefs() {
     var p = {}; try { p = JSON.parse(localStorage.getItem('eshopu.3ds')) || {}; } catch (e) {}
-    return { fmt: p.fmt === '3dsx' ? '3dsx' : 'cia', anim: p.anim === 'short' ? 'short' : 'full',
+    return { fmt: p.fmt === '3dsx' ? '3dsx' : 'cia', anim: p.anim === 'short' ? 'short' : 'full', zoom: p.zoom === 'px' ? 'px' : 'fit',
       wish: Array.isArray(p.wish) ? p.wish.slice(0, 200) : [], hist: Array.isArray(p.hist) ? p.hist.slice(0, 50) : [] };
   }
   function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {} }
@@ -133,8 +153,8 @@
         return { title: x.title || x.slug, author: x.author || '', icon: safeUrl(x.icon) || safeUrl(x.avatar), image: safeUrl(x.image),
           color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#e98a2b', desc: x.description || '', long: x.long_description || x.description || '',
           cats: x.categories || [], stars: x.stars || 0, updated: x.updated || '', version: x.version || '', license: x.license_name || '',
-          files: files, page: safeUrl(x.download_page), source: safeUrl(x.source), slug: x.slug };
-      });
+          files: files, page: safeUrl(x.download_page), source: safeUrl(x.source), slug: x.slug, created: x.created || '' };
+      }).filter(function (x) { return x.files.length; });   // only titles with a file to download
       var byStars = sorted(all, 'stars');
       fresh = sorted(all, 'updated').slice(0, 12);
       big = [{ k: 'stars', spr: 'charts', items: byStars }, { k: 'updated', spr: 'news', items: sorted(all, 'updated') }];
@@ -142,12 +162,14 @@
         var items = byStars.filter(function (x) { return x.cats.indexOf(c) >= 0; });
         if (items.length) big.push({ k: c, items: items });
       });
+      buildHome();
       view = 'home'; render();
     }).catch(function () { failed = true; render(); });
   }
   function sorted(src, by) {
     var a = src.slice();
-    if (by === 'updated') a.sort(function (x, y) { return x.updated < y.updated ? 1 : x.updated > y.updated ? -1 : 0; });
+    if (by === 'created') a.sort(function (x, y) { return x.created < y.created ? 1 : x.created > y.created ? -1 : 0; });
+    else if (by === 'updated') a.sort(function (x, y) { return x.updated < y.updated ? 1 : x.updated > y.updated ? -1 : 0; });
     else if (by === 'name') a.sort(function (x, y) { return x.title.toLowerCase() < y.title.toLowerCase() ? -1 : 1; });
     else a.sort(function (x, y) { return y.stars - x.stars; });
     return a;
@@ -208,7 +230,6 @@
       '<div class="card-r"><span class="st">★</span> ' + esc(stars(x.stars)) + ' <small>' + esc(L().gh) + '</small></div>' +
       '<div class="card-t">' + esc(x.title) + '</div>' +
       '<div class="card-p">' + esc(fs.length && fs[0].size ? blocks(fs[0].size) + ' · ' : '') + '<b>' + esc(L().free) + '</b></div>' +
-      '<div class="card-a">' + esc(x.files.length ? L().avail : L().authorOnly) + '</div>' +
       (wish ? '<button class="wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? L().wishDel : L().wishAdd) + '" aria-label="' + esc(on ? L().wishDel : L().wishAdd) + '">' + (on ? '★' : '☆') + '</button>' : '') + '</div>';
   }
 
@@ -225,37 +246,96 @@
     if (view === 'menu' || view === 'cats' || view === 'settings') return renderRows();
     if (view === 'about') return renderAbout();
     if (view === 'search') return renderSearch();
+    if (view === 'choice') return renderChoice();
     if (view === 'detail') return renderDetail();
   }
 
+  // home: function buttons, two featured titles and the category buttons on top; New titles below
+  var CCOL = { game: '#e2553f', utility: '#2f8fd6', app: '#8a5bd0', emulator: '#21a36a', media: '#ef8a17', 'save-tool': '#c49a06', plugin: '#d94c7a' };
+  var SPARK = '<svg viewBox="0 0 24 24" width="26" height="26"><path fill="#fff" d="M9 2l1.6 4.4L15 8l-4.4 1.6L9 14l-1.6-4.4L3 8l4.4-1.6zM17.5 11l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/><path fill="#fff" d="M4 18.5h16l-2 2.5H6z" opacity=".85"/></svg>';
+  var home = [], lastX = {};
+  function buildHome() {
+    var T = L(), games = big.filter(function (g) { return g.k === 'game'; })[0];
+    var f1 = big[0].items[0], f2 = games ? games.items.filter(function (x) { return x !== f1; })[0] : big[0].items[1];
+    home = [{ t: 'fn', id: 'settings', c: 'cream', ico: GEAR }, { t: 'fn', id: 'wish', c: 'cream', ico: STAR },
+      { t: 'fn', id: 'search', c: 'cream', ico: spr('find', 22) }, { t: 'fn', id: 'charts', c: 'gold', ico: spr('charts', 26) },
+      { t: 'fn', id: 'recent', c: 'gold', ico: SPARK }];
+    var first = home.length;
+    [f1, f2].forEach(function (x) { if (x) home.push({ t: 'app', x: x }); });
+    big.forEach(function (g) { if (CCOL[g.k]) home.push({ t: 'cat', g: g }); });
+    ha = first;
+  }
+  function homeLabel(it) {
+    var T = L();
+    if (it.t === 'app') return it.x.title;
+    if (it.t === 'cat') return bigLabel(it.g);
+    return { settings: T.m.settings[0], wish: T.m.wish[0], search: T.search, charts: T.charts, recent: T.arrivals }[it.id];
+  }
+  function catBanner(g, tag) {
+    var ic = g.items.slice(0, 3).map(function (x, i) { return '<span class="cb' + i + '">' + icon(x, 'big') + '</span>'; }).join('');
+    return '<div class="t-banner cat fx" style="' + esc('--cc:' + CCOL[g.k]) + '">' + ic + '<b class="cb-name">' + esc(bigLabel(g)) + '</b>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
+  }
+  function fnBanner(it) {
+    return '<div class="t-banner fnb ' + it.c + ' fx"><span class="fb a">' + it.ico + '</span><span class="fb b">' + it.ico + '</span><span class="fb c">' + it.ico + '</span>' +
+      '<span class="tag">' + esc(homeLabel(it)) + '</span></div>';
+  }
+  function homeTile(it, i) {
+    var on = hrow === 0 && i === ha, cls = 'h-tile ' + it.t + (it.t === 'fn' ? ' ' + it.c : '') + (i === ha ? ' sel' : '');
+    var face = it.t === 'fn' ? '<span class="fi">' + it.ico + '</span>' : it.t === 'app' ? icon(it.x) :
+      '<span class="cc" style="' + esc('--cc:' + CCOL[it.g.k]) + '">' + icon(it.g.items[0], 's') + icon(it.g.items[1] || it.g.items[0], 's') + '</span>';
+    return '<button class="' + cls + '" data-hi="' + i + '" aria-label="' + esc(homeLabel(it)) + '">' + face + '</button>';
+  }
   function renderHome() {
-    var b = big[ha], x = hrow === 0 ? b.items[0] : fresh[hb];
-    top.innerHTML = sbar() + '<div class="t-body home">' + banner(x, hrow === 0 ? bigLabel(b) : L().isnew) +
+    var it = home[ha], x = hrow === 1 ? fresh[hb] : null;
+    var ban = hrow === 1 ? banner(x, L().isnew) : it.t === 'app' ? banner(it.x, null) : it.t === 'cat' ? catBanner(it.g) : fnBanner(it);
+    top.innerHTML = sbar() + '<div class="t-body home">' + ban +
       '<div class="ticker"><span style="animation-delay:-' + (((Date.now() - T0) / 1000) % TICK).toFixed(2) + 's;animation-duration:' + TICK + 's">' + esc(L().ticker) + '</span></div>' + balance() + '</div>';
     var h = '<div class="bt home">' +
       '<div class="h-bar"><button class="h-menu" data-menu="1"><i></i>' + esc(L().menu) + '</button>' +
-      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 18) + '</button></div>' +
-      '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">';
-    big.forEach(function (g, i) {
-      var face = g.spr ? '<span class="ph">' + spr(g.spr, 30) + '</span>' : icon(g.items[0]);
-      h += '<button class="bt-tile' + (i === ha ? ' sel' : '') + '" data-ha="' + i + '" aria-label="' + esc(bigLabel(g)) + '">' + face + '</button>';
-    });
-    h += '</div><div class="lbl">' + esc(bigLabel(b)) + '</div></div><div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
+      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 16) + '</button></div>' +
+      '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">' + home.map(homeTile).join('') + '</div>' +
+      '<div class="lbl">' + esc(homeLabel(it)) + '</div></div>' +
+      '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
     fresh.forEach(function (y, i) {
       h += '<button class="sm-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(y.title) + '"><span class="new">' + esc(L().isnew) + '</span>' + icon(y) + '</button>';
     });
     bottom.innerHTML = h + '</div></div></div>';
-    placeHome();
+    place('ra', 'home-a'); place('rb', 'home-b');
   }
-  function placeHome() {
-    var a = document.getElementById('ra'), b = document.getElementById('rb');
-    if (a) a.style.transform = 'translateX(' + (160 - (ha * 60 + 26 + 14)) + 'px)';
-    if (b) b.style.transform = 'translateX(' + (160 - (hb * 50 + 20 + 8)) + 'px)';
+  // centre the selected tile; slide from where the row was so moving feels like the console
+  function place(id, key) {
+    var trk = document.getElementById(id); if (!trk) return;
+    var s = trk.querySelector('.sel'); if (!s) return;
+    var x = Math.round(160 - (s.offsetLeft + s.offsetWidth / 2)), prev = lastX[key];
+    if (prev != null && prev !== x) { trk.style.transition = 'none'; trk.style.transform = 'translateX(' + prev + 'px)'; void trk.offsetWidth; trk.style.transition = ''; }
+    trk.style.transform = 'translateX(' + x + 'px)'; lastX[key] = x;
   }
+  function homeAct(i) {
+    var it = home[i]; if (!it) return;
+    if (it.t === 'app') return openDetail(it.x, 'home');
+    if (it.t === 'cat') return openBig(big.indexOf(it.g), 'home');
+    if (it.id === 'settings') { rowsBack = 'home'; view = 'settings'; return render(); }
+    if (it.id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
+    if (it.id === 'search') return openSearch();
+    choice = it.id; rsel.choice = 0; view = 'choice'; render();
+  }
+  // Charts / Recent Arrivals: a panel with a few lists to pick from
+  var choice = '', rowsBack = 'menu';
+  function choiceOpts() { return choice === 'charts' ? ['stars', 'updated'] : ['created', 'updated']; }
+  function renderChoice() {
+    var T = L(), opts = choiceOpts(), i = rsel.choice;
+    top.innerHTML = sbar() + '<div class="t-body">' + head(choice === 'charts' ? T.charts : T.arrivals) +
+      '<div class="t-info"><div class="scan">' + esc(T.cinfo[choice]) + '</div></div>' + balance() + '</div>';
+    bottom.innerHTML = '<div class="bt"><div class="choice">' + opts.map(function (k, j) {
+      return '<button class="pop-row' + (j === i ? ' sel' : '') + '" data-ch="' + j + '">' + esc(T.lists[k]) + '</button>';
+    }).join('') + '</div>' + backBtn() + '</div>';
+  }
+  function choiceAct(j) { var k = choiceOpts()[j]; openList(k, L().lists[k], sorted(all, k), 'choice'); }
 
   function pages() { return Math.max(1, Math.ceil(list.length / PAGE)); }
-  function tiles() {           // the tiles of the current page: [prev?] titles [next?]
+  function tiles() {           // the tiles of the current page: [Info] [prev?] titles [next?]
     var t = [];
+    if (page === 0 && list.length) t.push({ info: 1 });
     if (page > 0) t.push({ nav: -1 });
     list.slice(page * PAGE, page * PAGE + PAGE).forEach(function (x) { t.push({ x: x }); });
     if (page < pages() - 1) t.push({ nav: 1 });
@@ -263,8 +343,8 @@
   }
   function openList(key, title, items, backTo) {
     lkey = key; ltitle = title; list = items; lsrc = items.slice(); page = 0; sel = 0; sortOpen = false; listBack = backTo || 'home';
-    sortBy = key === 'stars' || key === 'updated' ? key : key === 'wish' || key === 'hist' ? '' : 'stars';
-    view = 'list'; render();
+    sortBy = key === 'stars' || key === 'updated' || key === 'created' ? key : key === 'wish' || key === 'hist' || key === 'search' ? '' : 'stars';
+    lastX = {}; view = 'list'; render();
   }
   function renderList() {
     var t = tiles(), cs = t[sel] || {}, n = pages();
@@ -274,13 +354,16 @@
       return;
     }
     var topInner = turning ? '<div class="t-wait">' + ring() + '</div>' :
-      cs.nav ? '<div class="t-tip panel">' + esc(L().tip) + '</div>' : banner(cs.x, null);
+      cs.info ? '<div class="t-info"><div class="scan">' + esc(L().cinfo[lkey] || L().cinfo.list) + '</div></div>' :
+      cs.nav ? '<div class="t-info"><div class="scan">' + esc(L().tip) + '</div></div>' : banner(cs.x, null).replace('class="t-banner"', 'class="t-banner fx"');
     top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + topInner + balance() + '</div>';
-    var h = '<div class="bt">' + infoCard(cs.x, cs.nav ? L().page(page + 1 + cs.nav, n) : '') +
+    var h = '<div class="bt">' + (cs.info ? '<div class="card-cat"><span class="card-tab"><i></i></span><b>' + esc(ltitle) + '</b></div>' :
+      infoCard(cs.x, cs.nav ? L().page(page + 1 + cs.nav, n) : '')) +
       '<div class="car"><div class="trk" id="trk">';
     t.forEach(function (it, i) {
-      h += '<button class="c-tile' + (i === sel ? ' sel' : '') + (it.nav ? ' nav' : '') + '" data-ci="' + i + '" aria-label="' + esc(it.nav ? (it.nav < 0 ? L().prev : L().next) : it.x.title) + '">' +
-        (it.nav ? '<span>' + esc(it.nav < 0 ? L().prev : L().next) + '</span>' : icon(it.x)) + '</button>';
+      var lab = it.info ? 'Info' : it.nav ? (it.nav < 0 ? L().prev : L().next) : it.x.title;
+      h += '<button class="c-tile' + (i === sel ? ' sel' : '') + (it.nav || it.info ? ' nav' : '') + '" data-ci="' + i + '" aria-label="' + esc(lab) + '">' +
+        (it.nav || it.info ? '<span>' + esc(lab) + '</span>' : icon(it.x)) + '</button>';
     });
     h += '</div></div>' + backBtn() + '<span class="b-page">' + esc(L().pageOf(page + 1, n)) + '</span>' +
       '<button class="b-sort" data-sort="1">' + esc(L().sort) + '</button>';
@@ -290,20 +373,20 @@
       }).join('') + '</div></div>';
     }
     bottom.innerHTML = h + '</div>';
-    var trk = document.getElementById('trk');
-    if (trk) trk.style.transform = 'translateX(' + (160 - (sel * 54 + 23 + 12)) + 'px)';
+    place('trk', 'list' + page);
   }
   function moveList(step) {
     var t = tiles(); sel = Math.max(0, Math.min(t.length - 1, sel + step)); render();
   }
   function turnPage(dir) {
-    page += dir; sel = dir > 0 ? (page > 0 ? 1 : 0) : tiles().length - 2;
+    page += dir; sel = dir > 0 ? 1 : tiles().length - 2;
     turning = 1; render();
     setTimeout(function () { turning = 0; if (view === 'list') render(); }, 450);
   }
   function pickTile(i) {
     var t = tiles(), it = t[i]; if (!it) return;
     if (i !== sel) { sel = i; render(); return; }
+    if (it.info) return;
     if (it.nav) turnPage(it.nav); else openDetail(it.x, 'list');
   }
   function setSort(k) {
@@ -328,8 +411,9 @@
       { id: 'lang', t: T.st.lang, v: document.documentElement.lang === 'es' ? 'Español' : 'English' },
       { id: 'fmt', t: T.st.fmt, v: prefs.fmt.toUpperCase() },
       { id: 'anim', t: T.st.anim, v: prefs.anim === 'short' ? T.short : T.full },
+      { id: 'zoom', t: T.st.zoom, v: prefs.zoom === 'px' ? T.zpx : T.zfit },
       { id: 'clrh', t: T.st.clrh, v: prefs.hist.length }, { id: 'clrw', t: T.st.clrw, v: prefs.wish.length },
-      { id: 'about', t: T.st.about }, { id: 'web', t: T.st.web }];
+      { id: 'about', t: T.st.about }];
   }
   function renderRows() {
     var rows = rowsFor(view), i = Math.min(rsel[view], rows.length - 1), r = rows[i];
@@ -349,8 +433,8 @@
   }
   function act(id) {
     note = '';
-    if (id === 'search') { query = ''; qsel = 0; view = 'search'; bottom.innerHTML = ''; }
-    else if (id === 'cats' || id === 'settings') { view = id; }
+    if (id === 'search') return openSearch();
+    else if (id === 'cats' || id === 'settings') { rowsBack = 'menu'; view = id; }
     else if (id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'menu');
     else if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), 'menu');
     else if (id.indexOf('big:') === 0) return openBig(+id.slice(4), 'cats');
@@ -361,29 +445,43 @@
     }
     else if (id === 'fmt') { prefs.fmt = prefs.fmt === 'cia' ? '3dsx' : 'cia'; savePrefs(); }
     else if (id === 'anim') { prefs.anim = prefs.anim === 'full' ? 'short' : 'full'; savePrefs(); }
+    else if (id === 'zoom') { prefs.zoom = prefs.zoom === 'px' ? 'fit' : 'px'; savePrefs(); fit(); }
     else if (id === 'clrh') { prefs.hist = []; savePrefs(); note = L().cleared; }
     else if (id === 'clrw') { prefs.wish = []; savePrefs(); note = L().cleared; }
     else if (id === 'about') view = 'about';
-    else if (id === 'web') { location.href = '/'; return; }
     render();
   }
 
+  var sCat = '', sKind = '';
+  function openSearch() { query = ''; sCat = ''; sKind = ''; view = 'search'; bottom.innerHTML = ''; render(); }
+  function searchHits() {
+    var q = query.toLowerCase().trim();
+    return sorted(all.filter(function (y) {
+      if (sCat && y.cats.indexOf(sCat) < 0) return false;
+      if (sKind && !y.files.some(function (f) { return f.kind === sKind; })) return false;
+      return !q || (y.title + ' ' + y.author + ' ' + y.cats.join(' ') + ' ' + y.desc).toLowerCase().indexOf(q) >= 0;
+    }), 'stars');
+  }
   function renderSearch() {
-    var q = query.toLowerCase();
-    results = q ? sorted(all.filter(function (y) { return (y.title + ' ' + y.author + ' ' + y.cats.join(' ') + ' ' + y.desc).toLowerCase().indexOf(q) >= 0; }), 'stars').slice(0, 60) : [];
-    if (qsel >= results.length) qsel = 0;
-    var x = results[qsel];
-    top.innerHTML = sbar() + '<div class="t-body">' + head(L().search) + (x ? banner(x, null) : '<div class="t-banner empty"></div>') + balance() + '</div>';
+    var T = L(), hits = searchHits();
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.search) + '<div class="t-info"><div class="scan">' + esc(T.cinfo.find) + '</div></div>' + balance() + '</div>';
     var had = document.getElementById('q'), focused = had && document.activeElement === had;
+    var chips = '<div class="s-lbl">' + esc(T.sCat) + '</div><div class="chips">' + [''].concat(CATS).map(function (c) {
+      return '<button class="chip3' + (c === sCat ? ' on' : '') + '" data-sc="' + c + '">' + esc(c ? T.c[c] : T.all) + '</button>';
+    }).join('') + '</div><div class="s-lbl">' + esc(T.sKind) + '</div><div class="chips">' + ['', 'cia', '3dsx', '3gx'].map(function (k) {
+      return '<button class="chip3' + (k === sKind ? ' on' : '') + '" data-sk="' + k + '">' + esc(k ? k.toUpperCase() : T.all) + '</button>';
+    }).join('') + '</div>';
     if (!had) {
-      bottom.innerHTML = '<div class="bt"><div class="h-bar"><input id="q" type="search" autocomplete="off" placeholder="' + esc(L().find) + '">' +
-        '<span class="h-go">' + spr('find', 18) + '</span></div><div class="list s" id="res"></div>' + backBtn() + '</div>';
+      bottom.innerHTML = '<div class="bt"><div class="h-bar"><input id="q" type="search" autocomplete="off" placeholder="' + esc(T.find) + '">' +
+        '<span class="h-go">' + spr('find', 16) + '</span></div><div class="s-filters" id="sf"></div>' + backBtn() +
+        '<button class="pill go s-go" data-go="1" id="sgo"></button></div>';
       had = document.getElementById('q'); had.value = query;
     }
-    document.getElementById('res').innerHTML = (q && !results.length ? '<div class="empty">' + esc(L().none) + '</div>' : '') +
-      results.map(function (y, i) { return '<button class="row' + (i === qsel ? ' sel' : '') + '" data-qi="' + i + '">' + icon(y, 's') + '<b>' + esc(y.title) + '</b><small>★ ' + stars(y.stars) + '</small></button>'; }).join('');
-    if (!focused) { had.focus(); had.setSelectionRange(query.length, query.length); }
+    document.getElementById('sf').innerHTML = chips;
+    var go = document.getElementById('sgo'); go.textContent = T.search + ' (' + hits.length + ')'; go.disabled = !hits.length;
+    if (!focused && !had._f) { had._f = 1; had.focus(); }
   }
+  function runSearch() { var hits = searchHits(); if (hits.length) openList('search', L().results(hits.length), hits, 'search'); }
 
   function openDetail(x, origin) { if (!x) return; cur = x; from = origin; view = 'detail'; render(); }
   function renderDetail() {
@@ -486,10 +584,14 @@
     if (swiped) { swiped = false; return; }
     var b = e.target.closest('button,a'); if (!b) return;
     var d = b.dataset || {};
-    if (d.ha != null) { var i = +d.ha; if (hrow === 0 && i === ha) openBig(i); else { hrow = 0; ha = i; render(); } return; }
+    if (d.hi != null) { var i = +d.hi; if (hrow === 0 && i === ha) homeAct(i); else { hrow = 0; ha = i; render(); } return; }
+    if (d.ch != null) { if (+d.ch === rsel.choice) choiceAct(+d.ch); else { rsel.choice = +d.ch; render(); } return; }
+    if (d.sc != null) { sCat = d.sc; render(); return; }
+    if (d.sk != null) { sKind = d.sk; render(); return; }
+    if (d.go) { runSearch(); return; }
     if (d.hb != null) { var k = +d.hb; if (hrow === 1 && k === hb) openDetail(fresh[k], 'home'); else { hrow = 1; hb = k; render(); } return; }
     if (d.menu) { note = ''; view = 'menu'; render(); return; }
-    if (d.find) { query = ''; qsel = 0; view = 'search'; bottom.innerHTML = ''; render(); return; }
+    if (d.find) { openSearch(); return; }
     if (d.row != null) { var r = +d.row; if (r === rsel[view]) act(rowsFor(view)[r].id); else { rsel[view] = r; note = ''; render(); } return; }
     if (d.wish) { var w = prefs.wish.indexOf(cur.slug); if (w >= 0) prefs.wish.splice(w, 1); else prefs.wish.unshift(cur.slug); savePrefs(); render(); return; }
     if (d.qi != null) { if (+d.qi === qsel) openDetail(results[qsel], 'search'); else { qsel = +d.qi; render(); } return; }
@@ -506,7 +608,8 @@
     else if (sortOpen) sortOpen = false;
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
     else if (view === 'list') view = listBack;
-    else if (view === 'cats' || view === 'settings') view = 'menu';
+    else if (view === 'cats' || view === 'settings') view = rowsBack;
+    else if (view === 'choice') view = 'home';
     else if (view === 'about') view = 'settings';
     else if (view === 'menu' || view === 'search') view = 'home';
     note = '';
@@ -522,9 +625,9 @@
     e.preventDefault();
     if (view === 'home') {
       if (ud) hrow = ud > 0 ? 1 : 0;
-      else if (lr && hrow === 0) ha = Math.max(0, Math.min(big.length - 1, ha + lr));
+      else if (lr && hrow === 0) ha = Math.max(0, Math.min(home.length - 1, ha + lr));
       else if (lr) hb = Math.max(0, Math.min(fresh.length - 1, hb + lr));
-      else if (k === 'Enter') { if (hrow === 0) openBig(ha); else openDetail(fresh[hb], 'home'); return; }
+      else if (k === 'Enter') { if (hrow === 0) homeAct(ha); else openDetail(fresh[hb], 'home'); return; }
       render();
     } else if (view === 'list') {
       if (sortOpen) { if (ud) { ssel = Math.max(0, Math.min(2, ssel + ud)); render(); } else if (k === 'Enter') setSort(['stars', 'updated', 'name'][ssel]); return; }
@@ -532,27 +635,29 @@
     } else if (rsel[view] !== undefined) {
       var rows = rowsFor(view);
       if (ud) { rsel[view] = Math.max(0, Math.min(rows.length - 1, rsel[view] + ud)); note = ''; render(); } else if (k === 'Enter') act(rows[rsel[view]].id);
-    } else if (view === 'search') {
-      if (ud) { qsel = Math.max(0, Math.min(results.length - 1, qsel + ud)); render(); } else if (k === 'Enter') openDetail(results[qsel], 'search');
-    }
+    } else if (view === 'choice') {
+      if (ud) { rsel.choice = Math.max(0, Math.min(choiceOpts().length - 1, rsel.choice + ud)); render(); } else if (k === 'Enter') choiceAct(rsel.choice);
+    } else if (view === 'search' && k === 'Enter') runSearch();
   }
   function swipe(dx) {
     var n = (dx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dx) / 55));
     if (view === 'list') moveList(n);
-    else if (view === 'home') { if (hrow === 0) ha = Math.max(0, Math.min(big.length - 1, ha + n)); else hb = Math.max(0, Math.min(fresh.length - 1, hb + n)); render(); }
+    else if (view === 'home') { if (hrow === 0) ha = Math.max(0, Math.min(home.length - 1, ha + n)); else hb = Math.max(0, Math.min(fresh.length - 1, hb + n)); render(); }
   }
 
   // ---------- sizing: the console fits the window ----------
   function fit() {
     var con = document.getElementById('console');
-    var k = Math.max(0.5, Math.min(window.innerWidth / 400, (window.innerHeight - 8) / 486));
+    var f = Math.min(window.innerWidth / 400, (window.innerHeight - 8) / 486);
+    // the screens are always the 3DS's 400x240 / 320x240 pixels; 'Real pixels' scales them only by whole steps
+    var k = prefs.zoom === 'px' && f >= 1 ? Math.floor(f) : Math.max(0.5, f);
     con.style.setProperty('--k', k.toFixed(3));
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     top = document.getElementById('top'); bottom = document.getElementById('bottom');
     bottom.addEventListener('click', onClick);
-    bottom.addEventListener('input', function (e) { if (e.target.id === 'q') { query = e.target.value; qsel = 0; render(); } });
+    bottom.addEventListener('input', function (e) { if (e.target.id === 'q') { query = e.target.value; render(); } });
     bottom.addEventListener('wheel', function (e) {
       if (view !== 'list' && view !== 'home') return;
       e.preventDefault(); swipe((e.deltaY || e.deltaX) > 0 ? -60 : 60);
@@ -569,7 +674,7 @@
       if (swiped) swipe(dx);
     });
     window.addEventListener('resize', fit);
-    new MutationObserver(function () { if (view === 'search') bottom.innerHTML = ''; if (view !== 'download') render(); else refreshBar(); })
+    new MutationObserver(function () { if (view === 'search') bottom.innerHTML = ''; lastX = {}; if (view !== 'download') render(); else refreshBar(); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     fit(); render(); watchStatus(); load();
   });
