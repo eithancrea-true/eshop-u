@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.5.8
+
+- Fixed: the console didn't show the Nintendo 3DS titles' icons, banners and screenshots (the plugin's picture route in 1.5.7 never matched).
+
 ## 1.5.7
 
 - Nintendo 3DS software in the Wii U store: Universal-DB's 3DS homebrew (the same catalogue as the eShop-U 3DS store) appears in the matching categories and in a new Nintendo 3DS category, in search, charts and the wish list. On the Wii U it can only be acquired and reviewed; it is downloaded on the 3DS. On a PC it can also be downloaded.

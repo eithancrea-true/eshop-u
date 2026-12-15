@@ -8,7 +8,7 @@
  * Catalog: catalog.json (this store) + the Homebrew App Store list (hb-app.store), read through /__hbas__/.
  */
 (function () {
-  var VERSION = '1.5.7'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
+  var VERSION = '1.5.8'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
 
   // ------------------------------------------------------------------ utils
   function $(id) { return document.getElementById(id); }

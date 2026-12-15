@@ -1713,7 +1713,8 @@ static void handle(int c, int w) {
     else if (strncmp(path, "/__rev__/mii/", 13) == 0) { proxy(c, raw, s_pbuf[w], sizeof(s_pbuf[w]), 3); return; }
     // Nintendo 3DS software pictures (icon, banner, screenshots): the reviews server passes on only the
     // ones Universal-DB lists, so the store can show them (the eShop's browser only reaches 127.0.0.1).
-    else if (strncmp(path, "/__rev__/n3img?", 15) == 0) { proxy(c, raw, s_pbuf[w], sizeof(s_pbuf[w]), 3); return; }
+    // (the query was already cut off at '?' above, so compare the bare path; proxy() forwards the raw request line)
+    else if (strcmp(path, "/__rev__/n3img") == 0) { proxy(c, raw, s_pbuf[w], sizeof(s_pbuf[w]), 3); return; }
     else if (strncmp(path, "/__archive__/", 13) == 0) {
         // Fixed route for captured MP4 files; this is not a general purpose proxy.
         const char *v = path + 13;
