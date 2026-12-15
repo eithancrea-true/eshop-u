@@ -737,3 +737,14 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 /* Proceed to Download as a physical button: half of it sinks below the screen's bottom edge,
    the text sits centred in the visible half */
 .dc-go { bottom: -15px; height: 38px; border-radius: 14px; padding: 0 0 15px; line-height: 21px; box-sizing: border-box; }
+
+/* Back fills the bottom-left corner like the console's tab: flush with both edges, only the inner corner rounded */
+.b-back { left: 0; bottom: 0; width: 58px; height: 38px; padding: 0; border: 1px solid #2e2e2e; border-left: 0; border-bottom: 0; border-radius: 0 14px 0 0; }
+.dc-go { left: 66px; }
+/* the original arrow (Geisha sprite, 170x1080; arrow at 0 -518, 50x56; pressed orange at 0 -574), drawn white on the tab */
+.gb-ico { display: none; }
+.geisha-back .b-back .spr { display: none; }
+.geisha-back .b-back .gb-ico { display: block; width: 23px; height: 25.8px; background-repeat: no-repeat; background-size: 78.2px 496.8px; background-position: 0 -238.3px;
+  -webkit-filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,0,0,.35)); filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+.geisha-back .b-back:active .gb-ico { background-position: 0 -264.0px; -webkit-filter: none; filter: none; }
+.b-page { left: 64px; }

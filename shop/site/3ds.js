@@ -244,7 +244,20 @@
   }
   function balance() { return '<div class="t-bal">' + esc(L().bal(all.length)) + '</div>'; }
   function head(t) { return '<div class="t-head">' + esc(t) + '</div>'; }
-  function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '</button>'; }
+  // the original eShop back arrow, from the archived Geisha sprite sheet (loaded from the public archive at runtime,
+  // never copied into this repo); our own arrow stays as the fallback if the archive can't be reached
+  var GEISHA_MENU = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/menu-s86d7c3ff7b.png';
+  (function () {
+    var im = new Image();
+    im.onload = function () {
+      var st = document.createElement('style');
+      st.textContent = '.gb-ico{background-image:url(' + GEISHA_MENU + ')}';
+      document.head.appendChild(st);
+      document.documentElement.classList.add('geisha-back');
+    };
+    im.src = GEISHA_MENU;
+  })();
+  function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '<i class="gb-ico"></i></button>'; }
   function infoCard(x, pageMsg, wish) {
     if (pageMsg) return '<div class="card"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><div class="card-page">' + esc(pageMsg) + '</div></div>';
     var on = prefs.wish.indexOf(x.slug) >= 0, fs = filesOf(x);
