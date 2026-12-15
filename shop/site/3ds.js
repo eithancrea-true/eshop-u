@@ -776,12 +776,12 @@
   function renderDownload() {
     var T = L(), x = dl.x, hk = '', gm = '';
     for (var j = 0; j < 4; j++) { hk += '<i class="hk3"></i>'; gm += '<b class="gq"></b>'; }
-    var side = '<i class="fill"></i><i class="rib"></i><i class="rib h"></i><i class="flash"></i>';
+    var side = '<i class="fill"></i><i class="rib"></i><i class="flash"></i>';
     top.innerHTML = sbar() + '<div class="dl3"><div class="dl3-head">' + esc(T.dling) + '</div>' +
       '<div class="d3"><div class="d3-w" id="d3w"><i class="d3-floor"></i><i class="d3-rail"></i>' + hk + gm +
         '<b class="d3-bag" id="dlbag">' + MASCOT + '</b>' +
         '<b class="cube" id="dlbox">' + cubeFaces('cf', {
-          f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="rib h"></i><i class="flash"></i>', l: side, r: side,
+          f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="flash"></i>', l: side, r: side,
           t: '<i class="rib"></i><i class="rib h"></i>' }) +
           '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + '<i class="kn"></i></i></b></b>' +
       '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
