@@ -767,6 +767,19 @@
     }
     return best >= 0 ? best : other;
   }
+  // The file a PC downloads (like the 3DS store's first choice): stable before pre-release/nightly,
+  // then .cia, .3dsx and the rest; builds for other systems only when there is nothing else.
+  var N3_KINDS = ['cia', '3dsx', '3gx', 'zip', '7z', 'ips', 'firm', 'nds', 'gz', 'tar', 'rar', 'bin'];
+  function n3File(x) {
+    var best = null, br = 1e9, srcs = [[x.downloads, 0], [(x.prerelease || {}).downloads, 100], [(x.nightly || {}).downloads, 100]], i, k;
+    for (i = 0; i < srcs.length; i++) for (k in (srcs[i][0] || {})) {
+      var f = srcs[i][0][k], m = N3_FILE.exec(k);
+      if (!m || !f || !/^https:\/\/[^\s"'<>]+$/.test(f.url || '')) continue;
+      var r = srcs[i][1] + N3_KINDS.indexOf(m[1].toLowerCase()) + (N3_OTHER.test(k) ? 1000 : 0);
+      if (r < br) { br = r; best = { name: k, url: f.url, size: f.size || 0 }; }
+    }
+    return best;
+  }
   function n3Item(x, live) {
     var slug = String(x.slug || '').replace(/[^A-Za-z0-9_.+-]/g, '-').substr(0, 76), cats = [], i;
     for (i = 0; i < (x.categories || []).length; i++) { var c = N3_CAT[x.categories[i]]; if (c && cats.indexOf(c) < 0) cats.push(c); }
@@ -781,7 +794,8 @@
       size: size > 0 ? (size / 1048576).toFixed(1) + ' MB' : '',
       description: String((live ? x.long_description || x.description : x.description) || '').substr(0, 1500),
       url: /^https?:\/\/[^\s"<>]+$/.test(x.source || '') ? x.source : '',
-      icon: https(x.icon) || https(x.avatar), banner: https(x.image), screens: shots
+      icon: https(x.icon) || https(x.avatar), banner: https(x.image), screens: shots,
+      n3file: live ? n3File(x) : null     // only PCs download 3DS software; the Wii U only acquires it
     };
   }
   function loadN3(done) {
@@ -816,7 +830,20 @@
     if (acquire(id)) report('acquire3ds:' + id);
     route();
     sound('ok');
-    dialog(T('acq3_done', '<b>' + esc(it.name) + '</b>'), [{ label: T('ok'), primary: true }]);
+    if (it.n3file) dialog(T('acq_done', '<b>' + esc(it.name) + '</b>'), [
+      { label: T('dl_later') }, { label: T('dl_now'), primary: true, fn: function () { n3Download(id); } }]);
+    else dialog(T('acq3_done', '<b>' + esc(it.name) + '</b>'), [{ label: T('ok'), primary: true }]);
+  }
+  function n3Download(id) {            // PC only: the author's file, straight from where Universal-DB lists it
+    var it = byId[id], f = it && it.n3file;
+    if (!f || !PC_WEB) return;
+    if (!ACQ[id]) acquire(id);
+    report('download3ds:' + id);
+    var a = document.createElement('a');
+    a.href = f.url; a.setAttribute('download', f.name); a.setAttribute('rel', 'noopener'); a.style.display = 'none';
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { window.location.href = f.url; }
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
   }
 
   // ------------------------------------------------------------------ art
@@ -906,7 +933,7 @@
   }
   function platform(it) {
     var k = kindOf(it);
-    return T(k === '3ds' ? 'plat_3ds' : k === 'plugin' ? 'plat_plugin' : (k === 'legacy' ? 'plat_legacy' : 'plat_app'));
+    return T(k === '3ds' ? (it.n3file ? 'plat_3ds_pc' : 'plat_3ds') : k === 'plugin' ? 'plat_plugin' : (k === 'legacy' ? 'plat_legacy' : 'plat_app'));
   }
 
   // One row like the eShop's lists: the title on the left, purchase + wish list on the right.
@@ -1287,7 +1314,8 @@
       shots += '</div>';
     }
     var main;
-    if (it.n3ds) main = owned ? link('btn-blue off', 'none', null, esc(T('purchased'))) : link('btn-blue', 'acq3', it.id, esc(T('acq3_btn')));
+    if (it.n3ds) main = !owned ? link('btn-blue', 'acq3', it.id, esc(T('acq3_btn'))) :
+      it.n3file ? link('btn-blue', 'n3dl', it.id, esc(T('download'))) : link('btn-blue off', 'none', null, esc(T('purchased')));
     else if (!it.download) main = link('btn-blue off', 'none', null, esc(T('soon')));
     else if (inst) main = link('btn-blue', 'download', it.id, esc(T(upd ? 'update_btn' : 'redownload_s')));
     else if (owned) main = link('btn-blue', 'dlnow', it.id, esc(T('download')));
@@ -1310,7 +1338,7 @@
         '<div class="tp2-plat' + (it.n3ds ? ' n3' : '') + '">' + esc(platform(it)) + '</div>' +
         (inst ? '<div class="tp-inst">' + esc(T(instHow(inst))) + (inst.ver ? ' &middot; v' + esc(inst.ver) : '') +
           (upd ? ' &middot; ' + esc(T('update_av')) : '') + '</div>' : '') +
-        (it.n3ds ? '<div class="tp-inst">' + esc(T('acq3_note')) + '</div>' : '') +
+        (it.n3ds ? '<div class="tp-inst">' + esc(T(it.n3file ? 'acq3_note_pc' : 'acq3_note')) + (it.n3file ? ' (' + esc(it.n3file.name) + ')' : '') + '</div>' : '') +
         '<table class="tp-table">' + t + '</table>' +
         shots +
         (desc ? '<div class="tsec">' + esc(T('desc_sec')) + '</div>' +
@@ -1879,7 +1907,7 @@
           '<div class="srow-sub">' + esc(T('acq_on', fmtDay(ACQ[it.id]))) + ' &middot; ' +
             (it.n3ds ? esc(T('cat_3ds')) : ins ? '<span class="ok">' + esc(T(upd ? 'update_av' : 'on_console')) + '</span>' : esc(T('not_on_console_s'))) + '</div>' +
           '<div class="srow-btns">' + link('btn-white', 'title', it.id, esc(T('more'))) +
-            (it.n3ds ? '' : link('btn-white', 'dlnow', it.id, esc(T(ins ? (upd ? 'update_btn' : 'redownload_s') : 'download')))) + '</div>' +
+            (it.n3ds ? (it.n3file ? link('btn-white', 'n3dl', it.id, esc(T('download'))) : '') : link('btn-white', 'dlnow', it.id, esc(T(ins ? (upd ? 'update_btn' : 'redownload_s') : 'download')))) + '</div>' +
         '</div>';
       }
       return h;
@@ -3877,6 +3905,7 @@
         } else startDownload(arg);
         break;
       case 'acq3': acquire3(arg); break;
+      case 'n3dl': sound('decide'); n3Download(arg); break;
       case 'dlnow': if (PC_WEB) pcDownload(arg); else startDownload(arg); break;
       case 'shot': sound('banner'); go('shot', arg); break;
       case 'shotgo': sound('cursor'); replaceCurrent('shot', arg); break;
