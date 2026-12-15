@@ -882,8 +882,12 @@
   function startDownload() {
     visit('download', cur);
     var short = prefs.anim === 'short';
-    dl.G = short ? 1 : Math.max(2, Math.min(4, Math.round(dl.n / 60)));
-    dl.N = dl.G * 4; dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
+    // the bigger the download, the more pieces go into the box: one more piece each time the size grows by about
+    // a quarter (3 for a tiny file, ~10 for 5 MB, ~16 for 25 MB, ~29 for 500 MB); rows of 4, the last one with 1-4
+    var P = Math.round(2 + 3 * Math.log(1 + dl.n / 8) / Math.LN2);
+    P = Math.max(short ? 1 : 3, Math.min(48, short ? Math.ceil(P / 3) : P));
+    dl.G = Math.ceil(P / 4); dl.N = P;
+    dl.cnt = []; for (var r0 = 0; r0 < dl.G; r0++) dl.cnt.push(Math.min(4, P - r0 * 4)); dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
     dl.gd = ENTER + PAUSE + 3 * SP / VEL + (EDGE + 40) / VEL;
     dl.tF = dl.intro + (dl.G - 1) * (dl.gd + GAP) + ENTER + PAUSE + 3 * SP / VEL + .9;
     dl.cols = []; dl.shp = [];
@@ -942,7 +946,7 @@
     } else bag.style.display = 'none';
     // which row of gummies is on the rail now
     var got = 0, g = -1, u = 0, tg = t - it;
-    for (var k = 0; k < dl.G; k++) { var uu = tg - k * (dl.gd + GAP); if (uu >= 0 && uu <= dl.gd) { g = k; u = uu; } if (uu > dl.gd) got += 4; }
+    for (var k = 0; k < dl.G; k++) { var uu = tg - k * (dl.gd + GAP); if (uu >= 0 && uu <= dl.gd) { g = k; u = uu; } if (uu > dl.gd) got += dl.cnt[k]; }
     for (j = 0; j < 4; j++) { el.hk[j].style.display = 'none'; el.gm[j].style.display = 'none'; }
     if (g >= 0) {
       if (dl.cg !== g) { dl.cg = g; for (j = 0; j < 4; j++) { el.gm[j].style.setProperty('--c', GUM[dl.cols[g][j]]); el.gm[j].dataset.row = SHAPES.indexOf(dl.shp[g][j]) * GUM.length + dl.cols[g][j]; el.gm[j].className = 'gq ' + dl.shp[g][j]; el.gm[j].innerHTML = gumHtml(dl.shp[g][j]); } }
@@ -961,7 +965,7 @@
           dl.th[j] = Math.max(-1.1, Math.min(1.1, dl.th[j] + dl.om[j] * hdt));
         }
       }
-      for (j = 0; j < 4; j++) {
+      for (j = 0; j < dl.cnt[g]; j++) {
         var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j], k = dl.shp[g][j], spin = (t * 110 + j * 37) % 360, rot;
         if (ATLAS) {
           var rel = k === 'cube' ? spin + yaw : k === 'ball' ? 0 : Math.sin(t * 3 + j) * 35;
