@@ -638,8 +638,6 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   background: radial-gradient(circle at 35% 30%, #fff 0 2px, #fde7ee 5px, #f4a3b8 100%); box-shadow: 0 0 0 1.5px #F2506E; transform: translateZ(4px); }
 .cube.gift .d3-bow .bw .bl { animation: none; }
 
-/* only the far background drifts; the floor stays put. The box sits lower, centred in the screen */
+/* only the far background drifts; the floor stays put. The camera is low, level with the box */
 .d3-floor { animation: none; }
-.d3-w { top: 162px; }
-.d3 { perspective-origin: 200px 116px; }
-.d3 ~ .dl3-name { top: 202px; }
+.d3 { perspective-origin: 200px 106px; }
