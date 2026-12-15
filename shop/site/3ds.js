@@ -641,14 +641,12 @@
   // the eShop-U bag (the logo: gradient bag, handle and white U) as a little mascot; the U is its smile
   var EUG = '<linearGradient id="eug" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248"><stop offset="0" stop-color="#FFA41B"/><stop offset=".55" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>';
   var BAGP = 'M70 70H186Q200 70 202 84L212 180Q213 196 197 196H59Q43 196 44 180L54 84Q56 70 70 70Z';
-  var MASCOT = '<svg viewBox="0 0 256 250" aria-hidden="true"><defs>' + EUG + '<clipPath id="euc"><path d="' + BAGP + '"/></clipPath></defs>' +
-    '<ellipse cx="80" cy="206" rx="24" ry="12" fill="#7C3AED"/><ellipse cx="176" cy="206" rx="24" ry="12" fill="#7C3AED"/>' +
+  // the logo's bag with feet; the U's two white strokes (without its bottom) are its eyes, and they blink
+  var MASCOT = '<svg viewBox="0 0 256 236" aria-hidden="true"><defs>' + EUG + '</defs>' +
+    '<ellipse cx="86" cy="204" rx="24" ry="12" fill="#7C3AED"/><ellipse cx="170" cy="204" rx="24" ry="12" fill="#7C3AED"/>' +
     '<path d="M92 86V62A36 36 0 0 1 164 62V86" fill="none" stroke="url(#eug)" stroke-width="16"/>' +
     '<path d="' + BAGP + '" fill="url(#eug)"/>' +
-    '<path d="M94 112V200A34 34 0 0 0 162 200V112" fill="none" stroke="url(#eug)" stroke-width="24"/>' +
-    '<path d="M94 112V200A34 34 0 0 0 162 200V112" fill="none" stroke="#fff" stroke-width="24" clip-path="url(#euc)"/>' +
-    '<ellipse cx="98" cy="94" rx="11" ry="13" fill="#fff"/><ellipse cx="158" cy="94" rx="11" ry="13" fill="#fff"/>' +
-    '<ellipse cx="100" cy="97" rx="6" ry="8" fill="#23262D"/><ellipse cx="160" cy="97" rx="6" ry="8" fill="#23262D"/></svg>';
+    '<g class="eu-eyes"><path d="M100 112V156M156 112V156" stroke="#fff" stroke-width="22" stroke-linecap="round"/></g></svg>';
   var BOW = '<svg viewBox="0 0 64 36" aria-hidden="true"><g fill="#fff" stroke="#F2506E" stroke-width="3" stroke-linejoin="round">' +
     '<path d="M27 24l-9 11M37 24l9 11" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M28 24l-9 11M36 24l9 11" fill="none" stroke="#fff" stroke-width="2"/>' +
     '<path d="M32 21C22 4 5 2 6 15c1 10 16 11 26 6z"/><path d="M32 21C42 4 59 2 58 15c-1 10-16 11-26 6z"/><circle cx="32" cy="21" r="6.5"/></g></svg>';
@@ -709,8 +707,8 @@
     dl.last = now;
     // the camera sways a little so the depth shows
     var yaw = 0;
-    if (!dl.still) { var e0 = Math.min(1, t / 1.6); yaw = 26 * Math.pow(1 - e0, 3) + 9 * (1 - Math.cos(Math.max(0, t - 1.6) * 0.7)) / 2 * e0; }
-    el.w.style.transform = 'rotateX(-9deg) rotateY(' + yaw.toFixed(2) + 'deg)';
+    if (!dl.still) { var e0 = Math.min(1, t / 1.6); yaw = 9 * Math.pow(1 - e0, 3) + 3 * (1 - Math.cos(Math.max(0, t - 1.6) * 0.6)) / 2 * e0; }
+    el.w.style.transform = 'rotateX(-6deg) rotateY(' + yaw.toFixed(2) + 'deg)';
     var face = 'rotateY(' + (-yaw).toFixed(2) + 'deg)';          // things drawn flat turn back to the camera
     // the bag waits next to the box, hops, then jumps in
     var bag = el.bag, it = dl.intro;

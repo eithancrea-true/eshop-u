@@ -610,3 +610,8 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .gq .gl svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gq .gl path { fill: currentColor; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; }
 .d3 .gq .gl.fr::after { content: ""; position: absolute; left: 6px; top: 6px; width: 5px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.85); transform: rotate(-30deg); }
+
+/* mascot eyes blink */
+.eu-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: eu-blink 3.6s infinite; }
+@keyframes eu-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
+@media (prefers-reduced-motion: reduce) { .eu-eyes { animation: none; } }
