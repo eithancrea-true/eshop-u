@@ -56,7 +56,7 @@
       doneHead: 'Software Download Complete', doneBub: 'Your software download has finished.\nDo you want to keep browsing the shop?',
       doneTxt: 'Save the file to the SD card of your 3DS.', cont: 'Continue', secSet: 'Settings', secOther: 'Other',
       dling: 'Downloading Software', dest: 'Destination: SD Card', downloading: 'Downloading…', done: 'Download complete!',
-      warn: 'Keep this page open.', save: 'Save file', saving: 'Downloading… ', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
+      warn: 'Keep this page open.', save: 'Save file', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], date: function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); },
       m: { search: ['Search for Software', 'Find a title by name, author or kind.'], cats: ['Categories', 'Browse titles by category.'],
         wish: ['Wish List', 'Titles you starred on their page. Saved in this browser.'], hist: ['Download History', 'Titles you downloaded here, latest first.'],
@@ -101,7 +101,7 @@
       doneHead: 'Descarga de programa completada', doneBub: 'Ha terminado la descarga del programa.\n¿Quieres seguir viendo la tienda?',
       doneTxt: 'Guarda el archivo en la tarjeta SD de tu 3DS.', cont: 'Continuar', secSet: 'Configuración', secOther: 'Otros',
       dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
-      warn: 'No cierres esta página.', save: 'Guardar archivo', saving: 'Descargando… ', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
+      warn: 'No cierres esta página.', save: 'Guardar archivo', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
       days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], date: function (d) { return d.getDate() + '/' + (d.getMonth() + 1); },
       m: { search: ['Buscar programas', 'Busca un programa por nombre, autor o tipo.'], cats: ['Categorías', 'Explora los programas por categoría.'],
         wish: ['Lista de deseos', 'Los programas que marcaste con la estrella en su página. Se guarda en este navegador.'], hist: ['Historial de descargas', 'Lo que descargaste aquí, lo más reciente primero.'],
@@ -755,16 +755,10 @@
       if (b.want) location.href = d.f.url;
     });
   }
-  function bgPct(b) { return b.total ? Math.min(99, Math.floor(b.got / b.total * 100)) : 0; }
-  function bgShow(d) {           // keep the bottom screen's numbers and the Save File button up to date
+  function bgShow(d) {           // point Save File at the downloaded file (it shows no progress: it just works)
     if (d !== dl || !d.bg) return;
-    var b = d.bg, p = document.getElementById('dlpct'), s = document.getElementById('save'), T = L();
-    if (p) p.textContent = b.state === 'loading' ? bgPct(b) + '%' : '';
-    if (s) {
-      if (b.state === 'ready') { s.href = b.url; s.textContent = T.save; s.classList.remove('wait'); }
-      else if (b.state === 'loading') { s.textContent = T.saving + bgPct(b) + '%'; s.classList.add('wait'); }
-      else { s.href = d.f.url; s.textContent = T.save; s.classList.remove('wait'); }
-    }
+    var b = d.bg, s = document.getElementById('save');
+    if (s) s.href = b.state === 'ready' ? b.url : d.f.url;
   }
   function saveNow(d) {
     var a = document.createElement('a'); a.href = d.bg.url; a.download = d.f.name; a.style.display = 'none';
@@ -974,7 +968,7 @@
           t: '<i class="rib"></i><i class="rib h"></i>' }) +
           '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + '<i class="kn"></i></i></b></b>' +
       '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
-    bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + ' <b id="dlpct"></b>\n' + esc(T.warn) + '</div>' +
+    bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + '\n' + esc(T.warn) + '</div>' +
       '<button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button></div></div>';
     var box = document.getElementById('dlbox');
     dl.el = { hk: top.querySelectorAll('.hk3'), gm: top.querySelectorAll('.gq'), bag: document.getElementById('dlbag'), box: box,
