@@ -738,11 +738,21 @@
     };
     try { x.open('GET', HBAS + '/repo.json', true); x.send(null); } catch (e) { done(); }
   }
-  function byDownloads(list) {
-    var l = list.slice(0);
-    l.sort(function (a, b) { return (b.downloads || 0) - (a.downloads || 0) || (b.stars || 0) - (a.stars || 0); });
-    return l;
+  // Popularity that mixes both consoles: Wii U software is ranked by downloads and 3DS software by GitHub
+  // stars (Universal-DB has no download counts), then they alternate (the top Wii U title, the top 3DS
+  // title, the second of each...) instead of every 3DS title coming after the last Wii U one.
+  function popSort(list) {
+    var wu = [], n3 = [], out = [], i;
+    for (i = 0; i < list.length; i++) (list[i].n3ds ? n3 : wu).push(list[i]);
+    wu.sort(function (a, b) { return (b.downloads || 0) - (a.downloads || 0); });
+    n3.sort(function (a, b) { return (b.stars || 0) - (a.stars || 0); });
+    for (i = 0; i < wu.length || i < n3.length; i++) {
+      if (i < wu.length) out.push(wu[i]);
+      if (i < n3.length) out.push(n3[i]);
+    }
+    return out;
   }
+  function byDownloads(list) { return popSort(list); }
   function hbCat(c) {
     var l = [], i;
     for (i = 0; i < HB.length; i++) if (HB[i].category === c) l.push(HB[i]);
@@ -909,7 +919,7 @@
     l = l.slice(0);
     if (how === 'name') l.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
     else if (how === 'new') l.sort(function (a, b) { return dateNum(b.release) - dateNum(a.release); });
-    else l.sort(function (a, b) { return (b.downloads || 0) - (a.downloads || 0); });
+    else l = popSort(l);
     return l;
   }
   function listTitle(key) {
@@ -925,7 +935,8 @@
   }
   function listItems(key) {
     var l = [], i;
-    if (key === 'top' || key === 'new') l = HB.slice(0);
+    if (key === 'top') l = HB.slice(0);
+    else if (key === 'new') l = HB.concat(N3);       // recently updated: both consoles
     else if (key === 'own') { for (i = 0; i < data.items.length; i++) if (!data.items[i].hb) l.push(data.items[i]); }
     else if (key === 'wish') { for (i = 0; i < data.items.length; i++) if (wish[data.items[i].id]) l.push(data.items[i]); }
     else if (key.indexOf('cat:') === 0) l = hbCat(key.substr(4));
@@ -1015,7 +1026,7 @@
       '<div class="chead-col"><div class="lhead-lbl">' + esc(T('filter_by')) + '</div>' +
         selBox('charts', (function () { var o = []; for (var f = 0; f < filters.length; f++) o.push([type + '|' + filters[f] + '|1', filters[f] === 'all' ? T('all') : T('cat_' + filters[f])]); return o; })(), type + '|' + filter + '|1') + '</div></div>';
     if (!hbTried) return h + '<div class="empty">' + esc(T('loading')) + '</div>';
-    var l = sortList(filter === 'all' ? HB : hbCat(filter), type === 'new' ? 'new' : 'dl').slice(0, 50);
+    var l = sortList(filter === 'all' ? (type === 'new' ? HB.concat(N3) : HB) : hbCat(filter), type === 'new' ? 'new' : 'dl').slice(0, 50);
     var pages = Math.max(1, Math.ceil(l.length / PER_PAGE));
     if (pages > 1) {
       h += '<div class="pager">';
@@ -1097,7 +1108,7 @@
       h += '</div>';
     }
     if (!HB_OK && !N3.length) return h + (hbTried ? '' : '<div class="empty">' + esc(T('loading')) + '</div>') + archivedShelf();
-    var top = byDownloads(HB), news = sortList(HB, 'new');
+    var top = byDownloads(HB), news = sortList(HB.concat(N3), 'new');
     h += '<div class="ribbon"><span>' + esc(T('popular')) + '</span></div>' + row4(top, 4);
     if (top.length > 4) h += seeAll('top', top.length);
     h += '<div class="ribbon"><span>' + esc(T('chart_new')) + '</span></div>' + row4(news, 4);
