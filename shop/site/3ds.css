@@ -766,3 +766,7 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 /* the orange book needs a white edge to read on the orange Menu button */
 .geisha-book .h-menu i, .geisha-book .card-tab i { -webkit-filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 1px rgba(120,50,0,.45));
   filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 1px rgba(120,50,0,.45)); }
+/* the same Wii U magnifier, large, on the top screen when Search is selected */
+.geisha-back .t-banner.fnb2 svg:has(+ .gs-ico) { display: none; }
+.geisha-back .t-banner.fnb2 .gs-big { display: block; width: 140px; height: 140px; background-image: url(https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/menu-s86d7c3ff7b.png);
+  background-repeat: no-repeat; background-size: 457.7px 2907.7px; background-position: 0 -2767.4px; }
