@@ -114,6 +114,7 @@
   var ACCENT = load('accent', 'orange');
   if (!ACCENT_COLORS[ACCENT]) ACCENT = 'orange';
   var DARK_MODE = !!load('dark_mode', false);
+  var SHOW3DS = load('show3ds', true) !== false;   // Settings > Appearance: Nintendo 3DS software in the lists
   // PC portal, dark mode: the side-menu and top-bar sheets are made dark in the browser from the original
   // sheets, with the same method the plugin uses on the console (src/flim.cpp dark_icon_sheet): neutral
   // grey/white pixels get their lightness inverted, and accent pixels blended into white details lose
@@ -756,7 +757,8 @@
   function hbCat(c) {
     var l = [], i;
     for (i = 0; i < HB.length; i++) if (HB[i].category === c) l.push(HB[i]);
-    for (i = 0; i < N3.length; i++) if (N3[i].cats.indexOf(c) >= 0) l.push(N3[i]);
+    var n = n3();
+    for (i = 0; i < n.length; i++) if (n[i].cats.indexOf(c) >= 0) l.push(n[i]);
     return byDownloads(l);
   }
 
@@ -766,6 +768,7 @@
   // acquire here is the same title there. The console reads a trimmed copy from the global site
   // (scripts/build_3ds_catalog.py, through the plugin); PCs read Universal-DB live.
   var N3 = [], n3Tried = false;
+  function n3() { return SHOW3DS ? N3 : []; }      // the 3DS titles the lists show (none when hidden)
   var N3_CAT = { game: 'game', emulator: 'emu', utility: 'tool', 'save-tool': 'tool' };
   var N3_FILE = /\.(cia|3dsx|3gx|zip|7z|ips|firm|nds|gz|tar|rar|bin)$/i, N3_OTHER = /(windows|win32|win64|linux|macos|osx|vita|switch|psp|android|wii)/i;
   function n3Size(x) {             // Universal-DB entry: biggest 3DS file, or 0 if it has none
@@ -936,7 +939,7 @@
   function listItems(key) {
     var l = [], i;
     if (key === 'top') l = HB.slice(0);
-    else if (key === 'new') l = HB.concat(N3);       // recently updated: both consoles
+    else if (key === 'new') l = HB.concat(n3());     // recently updated: both consoles
     else if (key === 'own') { for (i = 0; i < data.items.length; i++) if (!data.items[i].hb) l.push(data.items[i]); }
     else if (key === 'wish') { for (i = 0; i < data.items.length; i++) if (wish[data.items[i].id]) l.push(data.items[i]); }
     else if (key.indexOf('cat:') === 0) l = hbCat(key.substr(4));
@@ -946,6 +949,7 @@
       var q = key.substr(2).toLowerCase();
       for (i = 0; i < data.items.length; i++) {
         var it = data.items[i];
+        if (it.n3ds && !SHOW3DS) continue;
         if ((it.name + ' ' + (it.publisher || '') + ' ' + (it.genre || '') + ' ' + (it.description || '').substr(0, 300)).toLowerCase().indexOf(q) >= 0) l.push(it);
       }
     }
@@ -1020,13 +1024,14 @@
   views.charts = function (arg) {
     var p = String(arg || '').split('|'), type = p[0] || 'dl', filter = p[1] || 'all', page = parseInt(p[2], 10) || 1;
     var filters = ['all'].concat(HB_CATS);
+    if (!SHOW3DS) filters.splice(filters.indexOf('3ds'), 1);
     var h = '<div class="chead"><div class="chead-title">' + esc(T('charts')) + '</div>' +
       '<div class="chead-col"><div class="lhead-lbl">' + esc(T('chart_type')) + '</div>' +
         selBox('charts', [['dl|' + filter + '|1', T('chart_dl')], ['new|' + filter + '|1', T('chart_new')]], type + '|' + filter + '|1') + '</div>' +
       '<div class="chead-col"><div class="lhead-lbl">' + esc(T('filter_by')) + '</div>' +
         selBox('charts', (function () { var o = []; for (var f = 0; f < filters.length; f++) o.push([type + '|' + filters[f] + '|1', filters[f] === 'all' ? T('all') : T('cat_' + filters[f])]); return o; })(), type + '|' + filter + '|1') + '</div></div>';
     if (!hbTried) return h + '<div class="empty">' + esc(T('loading')) + '</div>';
-    var l = sortList(filter === 'all' ? (type === 'new' ? HB.concat(N3) : HB) : hbCat(filter), type === 'new' ? 'new' : 'dl').slice(0, 50);
+    var l = sortList(filter === 'all' ? (type === 'new' ? HB.concat(n3()) : HB) : hbCat(filter), type === 'new' ? 'new' : 'dl').slice(0, 50);
     var pages = Math.max(1, Math.ceil(l.length / PER_PAGE));
     if (pages > 1) {
       h += '<div class="pager">';
@@ -1107,8 +1112,8 @@
       for (i = 0; i < oc.length; i++) h += portrait('own:' + oc[i], ownCatName(oc[i]), listItems('own:' + oc[i]));
       h += '</div>';
     }
-    if (!HB_OK && !N3.length) return h + (hbTried ? '' : '<div class="empty">' + esc(T('loading')) + '</div>') + archivedShelf();
-    var top = byDownloads(HB), news = sortList(HB.concat(N3), 'new');
+    if (!HB_OK && !n3().length) return h + (hbTried ? '' : '<div class="empty">' + esc(T('loading')) + '</div>') + archivedShelf();
+    var top = byDownloads(HB), news = sortList(HB.concat(n3()), 'new');
     h += '<div class="ribbon"><span>' + esc(T('popular')) + '</span></div>' + row4(top, 4);
     if (top.length > 4) h += seeAll('top', top.length);
     h += '<div class="ribbon"><span>' + esc(T('chart_new')) + '</span></div>' + row4(news, 4);
@@ -1120,7 +1125,7 @@
       var l = hbCat(HB_CATS[c]);
       if (l.length) h += portrait('cat:' + HB_CATS[c], T('cat_' + HB_CATS[c]), l);
     }
-    h += '</div><div class="credit">' + esc(T('hbas_credit')) + (N3.length ? '<br>' + esc(T('n3ds_credit')) : '') + '</div>' + archivedShelf();
+    h += '</div><div class="credit">' + esc(T('hbas_credit')) + (n3().length ? '<br>' + esc(T('n3ds_credit')) : '') + '</div>' + archivedShelf();
     return h;
   };
   var hbTried = false;
@@ -2601,6 +2606,10 @@
     h += link('accent-btn dark-toggle' + (DARK_MODE ? ' sel' : ''), 'darkmode', null,
       '<span class="accent-swatch" style="background:' + (DARK_MODE ? '#252b38' : '#eef0f4') + '"></span>' +
       '<span class="accent-label">' + esc(T('dark_mode')) + '</span><span class="dark-state">' + esc(T(DARK_MODE ? 'on' : 'off')) + '</span>');
+    h += link('accent-btn dark-toggle show3ds' + (SHOW3DS ? ' sel' : ''), 'show3ds', null,
+      '<span class="accent-swatch" style="background:' + (SHOW3DS ? '#d0312d' : '#eef0f4') + '"></span>' +
+      '<span class="accent-label">' + esc(T('show3ds')) + '</span><span class="dark-state">' + esc(T(SHOW3DS ? 'on' : 'off')) + '</span>');
+    h += '<div class="note">' + esc(T('show3ds_note')) + '</div>';
     h += '<div class="group-title">' + esc(T('accent_title')) + '</div><div class="accent-grid">';
     for (i = 0; i < ACCENTS.length; i++) {
       var ac = ACCENTS[i], selected = ac.id === ACCENT;
@@ -2823,7 +2832,8 @@
   if (!PC_WEB) setInterval(checkInbox, 8000);
 
   // Search with filters, like the eShop: what to look for, software type, genre, publisher and price.
-  var SF_TYPES = ['app', 'plugin', 'legacy', 'own'];
+  var SF_ALL_TYPES = ['app', 'plugin', 'legacy', '3ds', 'own'];
+  function sfTypes() { var l = [], i; for (i = 0; i < SF_ALL_TYPES.length; i++) if (SF_ALL_TYPES[i] !== '3ds' || SHOW3DS) l.push(SF_ALL_TYPES[i]); return l; }
   var SF_MIN = [0, 100, 500, 1000, 2000], SF_MAX = [-1, 0, 100, 500, 1000, 2000];
   function sfNew() { return { q: '', what: 'sw', types: {}, genres: {}, pubs: {}, pmin: 0, pmax: -1 }; }
   var SF = sfNew(), SF_OPEN = { g: false, p: false };
@@ -2880,7 +2890,8 @@
       rdo('sfwhat', 'sw', SF.what === 'sw', T('sf_sw')) + rdo('sfwhat', 'vid', SF.what === 'vid', T('sf_vid')) + rdo('sfwhat', 'both', SF.what === 'both', T('sf_both')) + '</div></div>';
     if (SF.what !== 'vid') {
       h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_type')) + '</div>' + cbx('sftype', '*', allT, T('sf_all_types')) + '<div class="sf-dash"></div><div class="sf-grid">';
-      for (i = 0; i < SF_TYPES.length; i++) h += cbx('sftype', SF_TYPES[i], !!SF.types[SF_TYPES[i]], T(SF_TYPES[i] === 'own' ? 'mine' : 'kind_' + SF_TYPES[i]));
+      var sft = sfTypes();
+      for (i = 0; i < sft.length; i++) h += cbx('sftype', sft[i], !!SF.types[sft[i]], T(sft[i] === 'own' ? 'mine' : 'kind_' + sft[i]));
       h += '</div></div>';
       h += '<div class="sf-box"><div class="sf-h">' + esc(T('sf_genre')) + '</div>' + link('pill-btn raised sf-sel', 'sfpage', 'g', moreChev(SF_OPEN.g) + esc(T('sf_sel_genre'))) + (SF_OPEN.g ? sfList('g') : '') +
         '<div class="sf-dash"></div><div class="sf-picked-l">' + esc(T('sf_genres_sel')) + '</div><div class="sf-picked">' + esc(sfPicked(SF.genres, sfGenreName, 'sf_all_genres')) + '</div></div>';
@@ -2897,6 +2908,7 @@
 
 
   function sfMatch(it) {
+    if (it.n3ds && !SHOW3DS) return false;
     var q = String(SF.q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
     if (q && (it.name + ' ' + (it.publisher || '') + ' ' + (it.genre || '') + ' ' + (it.description || '').substr(0, 300)).toLowerCase().indexOf(q) < 0) return false;
     if (sfCount(SF.types) && !SF.types[sfType(it)]) return false;
@@ -3950,6 +3962,8 @@
       case 'accent':
         if (ACCENT_COLORS[arg]) { sound('radio'); ACCENT = arg; save('accent', ACCENT); applyAccent(); route(); }
         break;
+      case 'show3ds':
+        sound('radio'); SHOW3DS = !SHOW3DS; save('show3ds', SHOW3DS); SF.types = {}; route(); break;
       case 'darkmode':
         sound('radio'); DARK_MODE = !DARK_MODE; save('dark_mode', DARK_MODE); applyDarkMode(); route();
         break;
@@ -3984,7 +3998,7 @@
       case 'sfwhat': sfRead(); sound('radio'); SF.what = arg; keepScroll(); break;
       case 'sftype':
         sfRead(); sound('radio');
-        if (arg === '*') SF.types = {}; else { SF.types[arg] = !SF.types[arg]; if (sfCount(SF.types) === SF_TYPES.length) SF.types = {}; }
+        if (arg === '*') SF.types = {}; else { SF.types[arg] = !SF.types[arg]; if (sfCount(SF.types) === sfTypes().length) SF.types = {}; }
         keepScroll(); break;
       case 'sfpage': sfRead(); sound('decide'); SF_OPEN[arg] = !SF_OPEN[arg]; keepScroll(); break;
       case 'sfpick':
