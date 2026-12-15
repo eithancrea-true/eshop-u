@@ -721,3 +721,7 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 
 /* square faces so the cube's edges meet cleanly (no cut corners) */
 .cube .cf, .d3 .cube.gift .cf { border-radius: 0; }
+
+/* Save File on the complete screen: a link styled as a button, text centred in it */
+.t3-screen .dn a.cf-b { display: block; box-sizing: border-box; width: 170px; height: 28px; margin: 14px auto 0; padding: 0;
+  line-height: 26px; text-align: center; text-decoration: none; color: #fff; font-weight: 700; }

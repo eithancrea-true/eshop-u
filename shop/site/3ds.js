@@ -627,6 +627,10 @@
   function renderThanks() {
     var T = L();
     top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="ty"><div class="ty-bub">' + esc(T.thanks) + '</div><div class="eu-m">' + MASCOT + '</div></div></div>';
+    thanksBottom();
+  }
+  function thanksBottom() {           // only the lower screen changes, so the bubble and the mascot keep animating
+    var T = L();
     bottom.innerHTML = '<div class="bt"><div class="ty-txt">' + esc(dl.about ? T.aboutLaterTxt : T.nowLater) + '</div>' +
       '<div class="ty-act"><button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button><button class="cf-b" data-dlnow="1">' + esc(T.dlNow) + '</button></div>' +
       '<button class="cf-b ty-about" data-dlabout="1">' + esc(T.aboutLater) + '</button></div>';
@@ -902,7 +906,7 @@
     if (d.pick != null) { fsel = +d.pick; render(); return; }
     if (d.proceed) { proceed(); return; }
     if (d.dlfree) { dl.about = false; view = 'dlthanks'; render(); return; }
-    if (d.dlabout) { dl.about = !dl.about; render(); return; }
+    if (d.dlabout) { dl.about = !dl.about; thanksBottom(); return; }
     if (d.dlnow) { startDownload(); return; }
     if (d.dllater) { later(); return; }
     if (d.dldone) { dl = null; view = 'detail'; render(); return; }
