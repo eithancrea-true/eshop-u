@@ -641,3 +641,30 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 /* only the far background drifts; the floor stays put. The camera is low, level with the box */
 .d3-floor { animation: none; }
 .d3 { perspective-origin: 200px 106px; }
+
+/* glossy jelly pieces, like the console's: specular highlight, rim light, darker edges, soft inner glow */
+.d3 .gq .gb { background:
+    radial-gradient(ellipse 34% 26% at 36% 27%, rgba(255,255,255,.98) 0 30%, rgba(255,255,255,.55) 55%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 60% 30% at 55% 92%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+    radial-gradient(circle at 45% 40%, color-mix(in srgb, var(--c, #F2506E) 70%, #fff) 0%, var(--c, #F2506E) 45%, color-mix(in srgb, var(--c, #F2506E) 60%, #000) 100%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--c, #F2506E) 55%, transparent); }
+.gq.cube .gf { background:
+    radial-gradient(ellipse 45% 32% at 32% 26%, rgba(255,255,255,.9) 0 25%, rgba(255,255,255,0) 100%),
+    linear-gradient(160deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.18)),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c, #F2506E) 82%, #fff), color-mix(in srgb, var(--c, #F2506E) 80%, #000) 120%);
+  box-shadow: inset 0 0 3px rgba(255,255,255,.55), inset 0 -2px 3px rgba(0,0,0,.18); }
+.d3 .gq .gl.fr::after { display: none; }
+.d3 .gq .gl.fr::before { content: ""; position: absolute; left: -1.43px; top: -1.43px; right: -1.43px; bottom: -1.43px;
+  -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat;
+  background:
+    radial-gradient(ellipse 30% 22% at 34% 30%, rgba(255,255,255,.98) 0 35%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 50% 25% at 55% 88%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+    radial-gradient(circle at 45% 40%, color-mix(in srgb, var(--c, #F2506E) 72%, #fff) 0%, var(--c, #F2506E) 50%, color-mix(in srgb, var(--c, #F2506E) 62%, #000) 100%); }
+.gq.heart { --m: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-1.3%20-1.3%2022.6%2022.6%22%3E%3Cpath%20d%3D%22M10%2017.2C4.6%2013%202%2010.2%202%206.9%202%204.3%204%202.6%206.2%202.6c1.6%200%202.9.9%203.8%202.2.9-1.3%202.2-2.2%203.8-2.2%202.2%200%204.2%201.7%204.2%204.3%200%203.3-2.6%206.1-8%2010.3z%22%20fill%3D%22%23000%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+.gq.star { --m: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-1.3%20-1.3%2022.6%2022.6%22%3E%3Cpath%20d%3D%22M10%202.6l2.3%204.7%205.1.7-3.7%203.6.9%205.1L10%2014.3l-4.6%202.4.9-5.1L2.6%208l5.1-.7z%22%20fill%3D%22%23000%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* the base box: glossy plastic, with a sheen across every face */
+.cube .cf::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255,255,255,.8) 0, rgba(255,255,255,.28) 30%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 78%, rgba(255,255,255,.3) 100%); }
+.cube .cf.f::before { background: linear-gradient(155deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.15) 28%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 80%, rgba(255,255,255,.25) 100%); }
+.cube .cf { border-color: #ee8d88; box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), inset 0 0 8px rgba(255,255,255,.6); }

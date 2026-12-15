@@ -643,7 +643,7 @@
   var BAGP = 'M70 70H186Q200 70 202 84L212 180Q213 196 197 196H59Q43 196 44 180L54 84Q56 70 70 70Z';
   // the logo's bag with feet; the U's two white strokes (without its bottom) are its eyes, and they blink
   var MASCOT = '<svg viewBox="0 0 256 236" aria-hidden="true"><defs>' + EUG + '</defs>' +
-    '<ellipse cx="86" cy="204" rx="24" ry="12" fill="#7C3AED"/><ellipse cx="170" cy="204" rx="24" ry="12" fill="#7C3AED"/>' +
+    '<ellipse cx="84" cy="216" rx="23" ry="10" fill="#7C3AED"/><ellipse cx="172" cy="216" rx="23" ry="10" fill="#7C3AED"/>' +
     '<path d="M92 86V62A36 36 0 0 1 164 62V86" fill="none" stroke="url(#eug)" stroke-width="16"/>' +
     '<path d="' + BAGP + '" fill="url(#eug)"/>' +
     '<g class="eu-eyes"><path d="M100 112V156M156 112V156" stroke="#fff" stroke-width="22" stroke-linecap="round"/></g></svg>';
@@ -718,7 +718,7 @@
       yaw = 38 * (1 - sm) + 3 * (1 - Math.cos(Math.max(0, t - CAM) * 0.6)) / 2;
       pitch = -5 - 13 * (1 - sm);
     }
-    var ck = camKeys, ease = Math.min(1, dt * 4);
+    var ck = t >= dl.intro && dl.stage < 1 ? camKeys : {}, ease = Math.min(1, dt * 4);
     dl.cx = (dl.cx || 0) + (((ck.a ? 1 : 0) - (ck.d ? 1 : 0)) * 14 - (dl.cx || 0)) * ease;
     dl.cy = (dl.cy || 0) + (((ck.s ? 1 : 0) - (ck.w ? 1 : 0)) * 9 - (dl.cy || 0)) * ease;
     yaw += dl.cx; pitch += dl.cy;
