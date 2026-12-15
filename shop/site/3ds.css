@@ -697,3 +697,24 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
     linear-gradient(color-mix(in srgb, var(--c, #F2506E) 55%, #fff), var(--c, #F2506E) 55%, color-mix(in srgb, var(--c, #F2506E) 85%, #000)); }
 .d3 .cube.gift .cf { background: linear-gradient(135deg, #FFA41B, #F2506E 55%, #7C3AED); }
 .d3 .cube.gift .cf.t { background: linear-gradient(135deg, #FFB84A, #F56A7E 55%, #8F52F0); }
+
+/* the bow sits on the front face over the ribbon, big and centred, like the console's gift */
+.d3 .d3-bow .bw { transform-origin: 0 0; }
+.d3 .d3-bow .bl { left: -30px; top: -17px; width: 60px; height: 34px; }
+.d3 .d3-bow .kn { left: -7px; top: -4px; width: 14px; height: 14px; transform: translateZ(4.5px); }
+.ty .eu-m { height: 47px; top: 82px; }
+
+/* jelly pieces as in the footage: soft squircles, saturated colour, a round white glint at the top left,
+   light glowing through at the bottom, soft edges */
+.gq .gf, .d3 .gq .gb, .d3 .gq .gl.fr::before { --sp: radial-gradient(circle at 29% 29%, #fff 0 9%, rgba(255,255,255,.7) 14%, rgba(255,255,255,0) 24%);
+  --ss: radial-gradient(ellipse 85% 50% at 50% 102%, rgba(255,255,255,.75), rgba(255,255,255,.25) 45%, rgba(255,255,255,0) 72%);
+  --band: linear-gradient(150deg, rgba(255,255,255,.35) 0, rgba(255,255,255,0) 40%);
+  --body: linear-gradient(170deg, color-mix(in srgb, var(--c, #F2506E) 72%, #fff) 0%, var(--c, #F2506E) 42%, color-mix(in srgb, var(--c, #F2506E) 88%, #000) 78%, color-mix(in srgb, var(--c, #F2506E) 60%, #fff) 100%); }
+.gq.cube .gf { border-radius: 8px; opacity: 1; background: var(--sp), var(--ss), var(--band), var(--body);
+  box-shadow: 0 0 1.5px color-mix(in srgb, var(--c, #F2506E) 70%, #fff), inset 0 0 3px rgba(255,255,255,.45); }
+.gq.cube .gf.f { background: var(--sp), var(--ss), var(--band), var(--body); }
+.gq.cube .gf.l, .gq.cube .gf.r, .gq.cube .gf.b { background: var(--ss), var(--body); }
+.d3 .gq .gb { opacity: 1; background: var(--sp), var(--ss), var(--band), radial-gradient(circle at 42% 38%, color-mix(in srgb, var(--c, #F2506E) 75%, #fff), var(--c, #F2506E) 52%, color-mix(in srgb, var(--c, #F2506E) 85%, #000) 82%, color-mix(in srgb, var(--c, #F2506E) 65%, #fff) 100%);
+  box-shadow: 0 0 1.5px color-mix(in srgb, var(--c, #F2506E) 70%, #fff); }
+.d3 .gq .gl.fr::before { background: var(--sp), var(--ss), var(--band), var(--body); }
+.hk3::after { background: #a7a29a; width: 1.2px; }

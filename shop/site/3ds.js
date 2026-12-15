@@ -642,8 +642,8 @@
   var EUG = '<linearGradient id="eug" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248"><stop offset="0" stop-color="#FFA41B"/><stop offset=".55" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>';
   var BAGP = 'M70 70H186Q200 70 202 84L212 180Q213 196 197 196H59Q43 196 44 180L54 84Q56 70 70 70Z';
   // the logo's bag with feet; the U's two white strokes (without its bottom) are its eyes, and they blink
-  var MASCOT = '<svg viewBox="0 0 256 240" aria-hidden="true"><defs>' + EUG + '</defs>' +
-    '<ellipse cx="90" cy="219" rx="17" ry="14" fill="#7C3AED"/><ellipse cx="166" cy="219" rx="17" ry="14" fill="#7C3AED"/>' +
+  var MASCOT = '<svg viewBox="0 0 256 250" aria-hidden="true"><defs>' + EUG + '</defs>' +
+    '<ellipse cx="90" cy="226" rx="16" ry="21" fill="#7C3AED"/><ellipse cx="166" cy="226" rx="16" ry="21" fill="#7C3AED"/>' +
     '<path d="M92 86V62A36 36 0 0 1 164 62V86" fill="none" stroke="url(#eug)" stroke-width="16"/>' +
     '<path d="' + BAGP + '" fill="url(#eug)"/>' +
     '<g class="eu-eyes"><path d="M100 112V156M156 112V156" stroke="#fff" stroke-width="22" stroke-linecap="round"/></g></svg>';
@@ -779,7 +779,7 @@
     el.surf.style.transform = 'translateY(' + (35 - 70 * dl.fill).toFixed(1) + 'px) rotateX(90deg)';
     var e2 = dl.stage < 2 ? Math.exp(-(t - dl.bump) / .12) : 0, sy = 1 - .08 * e2, sx = 1 + .06 * e2;
     box.style.transform = 'translate3d(0,' + (-36 * sy).toFixed(2) + 'px,0) scale3d(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ',' + sx.toFixed(3) + ')';
-    el.bow.style.transform = 'translate3d(0,-42px,0)';
+    el.bow.style.transform = 'translate3d(0,-3px,38px)';
     // full: it shines, flashes white and becomes a gift in the eShop-U colours
     if (t >= dl.tF && dl.stage < 1) { dl.stage = 1; dl.fill = 1; box.classList.add('glow'); }
     if (t >= dl.tF + 1.05 && dl.stage < 2) { dl.stage = 2; box.classList.add('white'); }
