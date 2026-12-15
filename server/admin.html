@@ -230,30 +230,34 @@ const VIEWS = {
 
   async news() {
     const j = await api("news");
+    const NTG = { wiiu: "Wii U", "3ds": "3DS", all: "Global" };
+    const tg = () => ($("#ntg") ? $("#ntg").value : "wiiu");
+    const setTg = n => { if ($("#ntg")) $("#ntg").value = n.target || "wiiu"; };
     $("#main").innerHTML = `<div class="card"><h2>News editor</h2><form id="nf">
       <div class="row"><div><label>Title</label><input id="nt" maxlength="120"></div><div><label>Date (blank = today)</label><input id="nd" placeholder="MM/DD/YYYY"></div></div>
       <label>Text</label><textarea id="nb" maxlength="4000"></textarea><input type="hidden" id="ni" value="-1"><input type="hidden" id="draft-id">
+      ${MODE === "global" ? `<label>Show on</label><select id="ntg"><option value="wiiu">Wii U</option><option value="3ds">3DS</option><option value="all">Global (Wii U and 3DS)</option></select>` : ""}
       <label>Planned date and time for a draft (local time, optional)</label><input type="datetime-local" id="planned">
       <p class="muted">Drafts are private and are never published automatically. Publish them manually; global changes also require publishing the site.</p>
       <p class="flex"><button class="pri" id="news-publish">Publish news</button><button type="button" id="draft-save">Save draft</button><button type="button" id="ncancel" style="display:none">Cancel editing</button></p></form></div>
-      <div class="card"><h3>Drafts (${j.drafts.length})</h3>${j.drafts.length ? `<table>${j.drafts.map((n, i) => `<tr><td><b>${esc(n.title)}</b><br><span class="muted">${n.planned ? "Planned: " + esc(n.planned.replace("T", " ")) : "No planned time"}</span></td>
+      <div class="card"><h3>Drafts (${j.drafts.length})</h3>${j.drafts.length ? `<table>${j.drafts.map((n, i) => `<tr><td><b>${esc(n.title)}</b>${MODE === "global" ? ` <span class="pill">${esc(NTG[n.target || "wiiu"] || "Wii U")}</span>` : ""}<br><span class="muted">${n.planned ? "Planned: " + esc(n.planned.replace("T", " ")) : "No planned time"}</span></td>
         <td class="flex"><button data-draft-edit="${i}">Edit</button><button data-draft-publish="${i}">Publish now</button><button class="bad" data-draft-delete="${i}">Delete</button></td></tr>`).join("")}</table>` : `<p class="muted">No drafts.</p>`}</div>
       <div class="card"><h3>Published news</h3>${j.news.length ? `<table>${j.news.map((n, i) => `<tr><td style="width:110px">${esc(n.date)}</td>
-        <td><b>${esc(n.title)}</b><br><span class="muted">${esc(n.body).slice(0, 240)}</span>${n.i18n ? ` <span class="pill">translated</span>` : ""}</td>
+        <td><b>${esc(n.title)}</b>${MODE === "global" ? ` <span class="pill">${esc(NTG[n.target || "wiiu"] || "Wii U")}</span>` : ""}<br><span class="muted">${esc(n.body).slice(0, 240)}</span>${n.i18n ? ` <span class="pill">translated</span>` : ""}</td>
         <td class="flex"><button data-edit="${i}">Edit</button><button class="bad" data-del="${i}">Delete</button></td></tr>`).join("")}</table>` : `<p class="muted">No news.</p>`}</div>`;
     $("#nf").onsubmit = ev => { ev.preventDefault(); act(async () => {
-      await api("news_save", { index: +$("#ni").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value }); go("news"); }, "News published"); };
+      await api("news_save", { index: +$("#ni").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value, target: tg() }); go("news"); }, "News published"); };
     $("#draft-save").onclick = () => act(async () => {
-      await api("draft_save", { id: $("#draft-id").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value, planned: $("#planned").value }); go("news");
+      await api("draft_save", { id: $("#draft-id").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value, planned: $("#planned").value, target: tg() }); go("news");
     }, "Draft saved");
     $("#ncancel").onclick = () => go("news");
     document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const n = j.news[+b.dataset.edit];
-      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#ni").value = b.dataset.edit; $("#draft-id").value = ""; $("#planned").value = "";
+      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#ni").value = b.dataset.edit; $("#draft-id").value = ""; $("#planned").value = ""; setTg(n);
       $("#news-publish").disabled = false; $("#ncancel").style.display = ""; scrollTo(0, 0); });
     document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => confirm("Delete this news item?") &&
       act(async () => { await api("news_del", { index: +b.dataset.del }); go("news"); }, "News deleted"));
     document.querySelectorAll("[data-draft-edit]").forEach(b => b.onclick = () => { const n = j.drafts[+b.dataset.draftEdit];
-      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#planned").value = n.planned; $("#draft-id").value = n.id;
+      $("#nt").value = n.title; $("#nd").value = n.date; $("#nb").value = n.body; $("#planned").value = n.planned; $("#draft-id").value = n.id; setTg(n);
       $("#ni").value = "-1"; $("#news-publish").disabled = true; $("#ncancel").style.display = ""; scrollTo(0, 0); });
     document.querySelectorAll("[data-draft-publish]").forEach(b => b.onclick = () => confirm("Publish this draft now?") &&
       act(async () => { await api("draft_publish", { id: j.drafts[+b.dataset.draftPublish].id }); go("news"); }, "News published"));

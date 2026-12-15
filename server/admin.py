@@ -470,6 +470,15 @@ def api_featured_move(q):
     write_json(CATALOG, c)
 
 
+NEWS_TARGETS = ("wiiu", "3ds", "all")
+
+
+def news_target(q, old=None):
+    """Which consoles a news item is for: 'wiiu' (the default, as all news used to be), '3ds' or 'all'."""
+    t = str(q.get("target") or (old or {}).get("target") or "wiiu")
+    return t if t in NEWS_TARGETS else "wiiu"
+
+
 def api_news(q):
     return {"ok": 1, "news": catalog()["news"],
             "drafts": read_json(os.path.join(CACHE, NEWS_DRAFTS_NAME), [])}
@@ -494,7 +503,7 @@ def api_draft_save(q):
         raise ValueError("Draft not found.")
     draft = {"id": draft_id or secrets.token_hex(12), "title": title,
              "body": str(q.get("body", "")).strip()[:4000],
-             "date": str(q.get("date", ""))[:20], "planned": planned}
+             "date": str(q.get("date", ""))[:20], "planned": planned, "target": news_target(q, old)}
     if old:
         drafts[drafts.index(old)] = draft
     else:
@@ -531,8 +540,11 @@ def api_news_save(q):
     if not n["title"]:
         raise ValueError("Title is required.")
     i = q.get("index")
-    if isinstance(i, int) and 0 <= i < len(c["news"]):
-        old = c["news"][i]
+    old = c["news"][i] if isinstance(i, int) and 0 <= i < len(c["news"]) else None
+    t = news_target(q, old)
+    if t != "wiiu":
+        n["target"] = t           # Wii U news stay as they always were, with no field
+    if old is not None:
         if old.get("title") == n["title"] and old.get("body") == n["body"] and old.get("i18n"):
             n["i18n"] = old["i18n"]   # unchanged text keeps its translations
         c["news"][i] = n

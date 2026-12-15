@@ -4221,7 +4221,7 @@
       var gf = g.featured || [];
       data.featured = data.featured || [];
       for (i = gf.length - 1; i >= 0; i--) if (byId['g:' + gf[i]]) data.featured.unshift('g:' + gf[i]);
-      var gn = g.news || [];
+      var gn = forWiiU(g.news);
       data.news = data.news || [];
       var seenNews = {};
       for (i = 0; i < data.news.length; i++) if (data.news[i]) seenNews[data.news[i].title + '|' + data.news[i].date] = 1;
@@ -4232,8 +4232,11 @@
     x.send(null);
   }
 
+  // news can be for 'wiiu' (no field: every older item), '3ds' or 'all'; this store shows Wii U and global ones
+  function forWiiU(n) { var o = []; for (var i = 0; n && i < n.length; i++) if (n[i] && n[i].target !== '3ds') o.push(n[i]); return o; }
   function boot(json) {
     data = json || data;
+    data.news = forWiiU(data.news);
     data.items = data.items || [];
     for (var i = 0; i < data.items.length; i++) {
       var it = data.items[i];

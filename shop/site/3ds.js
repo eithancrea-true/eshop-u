@@ -445,10 +445,11 @@
   }
   function cinfoSplit(t) { var i = t.indexOf('\n'); return i < 0 ? ['', t] : [t.slice(0, i), t.slice(i + 1)]; }
 
-  // News: this store's own notices (catalog.json, the same ones the Wii U store shows), in the console's dialog
+  // News: the notices the global panel publishes for the 3DS or for both consoles (catalog.json), in the console's dialog
   var news = [], nsel = 0;
   fetch('../catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; })
-    .then(function (d) { news = (d && d.news) || []; }).catch(function () { news = []; });
+    .then(function (d) { news = ((d && d.news) || []).filter(function (n) { return n && (n.target === '3ds' || n.target === 'all'); }); })
+    .catch(function () { news = []; });
   function newsTx(n) { var t = n.i18n && n.i18n[document.documentElement.lang]; return { title: (t && t.title) || n.title || '', body: (t && t.body) || n.body || '', date: n.date || '' }; }
   function renderNews() {
     var T = L();
