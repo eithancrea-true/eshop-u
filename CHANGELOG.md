@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.5.7
+
+- Nintendo 3DS software in the Wii U store: Universal-DB's 3DS homebrew (the same catalogue as the eShop-U 3DS store) appears in the matching categories and in a new Nintendo 3DS category, in search, charts and the wish list. On the Wii U it can only be acquired and reviewed; it is downloaded on the 3DS. On a PC it can also be downloaded.
+- 3DS titles look apart: big rounded-square icons kept at the 3DS icon's own resolution, and the platform in red.
+- The plugin passes the 3DS titles' icons, banners and screenshots through the eShop-U server, which only lets through pictures Universal-DB lists, so the console shows them.
+- Background homebrew downloads (prototype): queued homebrew files keep downloading to the SD while the Wii U Menu is open, checked by SHA-256 and size. Homebrew only (.wps, .wuhb, .rpx); see docs/BACKGROUND_DOWNLOADS.md.
+- 3DS store page: each screen has its own address (browser Back and Forward work), the file downloads during the download animation so Save File saves it at once, the animation grows with the file size, 3DS-style dialogs and a News button.
+- Global news can target the Wii U, the 3DS or both.
+
 ## 1.5.6
 
 - The plugin downloads the eShop's own loading icon (checked by SHA-256), so the console shows it while changing screens.

@@ -8,7 +8,7 @@
  * Catalog: catalog.json (this store) + the Homebrew App Store list (hb-app.store), read through /__hbas__/.
  */
 (function () {
-  var VERSION = '1.5.6'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
+  var VERSION = '1.5.7'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
 
   // ------------------------------------------------------------------ utils
   function $(id) { return document.getElementById(id); }
@@ -785,8 +785,16 @@
     for (i = 0; i < (x.categories || []).length; i++) { var c = N3_CAT[x.categories[i]]; if (c && cats.indexOf(c) < 0) cats.push(c); }
     cats.push('3ds');
     var size = live ? n3Size(x) : (x.size || 0), shots = [];
-    if (live) for (i = 0; i < (x.screenshots || []).length && shots.length < 6; i++) if (/^https:\/\//.test(x.screenshots[i].url || '')) shots.push(x.screenshots[i].url);
-    var https = function (u) { return live && /^https:\/\/[^\s"'<>()]+$/.test(u || '') ? u : ''; };
+    // PCs load the pictures from where Universal-DB lists them; the console through the plugin and the
+    // reviews server (/__rev__/n3img, plugin 1.5.7 or later), which pass on only Universal-DB's own pictures
+    var https = function (u) {
+      if (!/^https:\/\/[^\s"'<>()]+$/.test(u || '')) return '';
+      return live ? u : 'n3img:' + u;     // pic() turns it into the plugin's address when it's drawn
+    };
+    for (i = 0; i < (x.screenshots || []).length && shots.length < 6; i++) {
+      var sh = https(typeof x.screenshots[i] === 'string' ? x.screenshots[i] : (x.screenshots[i] || {}).url);
+      if (sh) shots.push(sh);
+    }
     return {
       id: '3ds:' + slug, hb: true, n3ds: true, icon_shape: 'square', slug: x.slug, name: x.title || x.slug, publisher: x.author || '',
       category: cats[0], cats: cats, genre: T('cat_' + cats[0]), kind: '3ds', color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#d0312d',
@@ -862,6 +870,7 @@
   function iconShapeClass(it) { return it ? ' ish-' + it.id + (it.icon_shape === 'square' ? ' icon-square' : '') + (it.n3ds ? ' n3' : '') : ''; }
   // Image proportions are stored with each app: Homebrew App Store icons are wide, custom stores can use square icons.
   function pic(src) {
+    if (/^n3img:/.test(src)) src = (LOCAL && LOCAL !== '/__plugin__' ? LOCAL : '') + '/__rev__/n3img?u=' + encodeURIComponent(src.substr(6));
     var mat = DARK_MODE ? '#252c38' : '#ffffff';
     return '<span class="pic" style="background-image:url(\'' + esc(src).replace(/'/g, '%27') + '\');background-color:' + mat + '"></span>';
   }
@@ -2534,7 +2543,7 @@
     if (probed[it.id]) return;
     probed[it.id] = 1;
     report('shots:' + view + ':' + it.id + ':' + n + ':' + (it.screens && n ? it.screens[0] : '-'), true);
-    if (!n) return;
+    if (!n || it.n3ds) return;
     var im = new Image(), t0 = new Date().getTime();
     im.onload = function () { report('shot-ok:' + it.id + ':' + im.width + 'x' + im.height + ':' + (new Date().getTime() - t0) + 'ms', true); };
     im.onerror = function () { report('shot-err:' + it.id + ':' + (new Date().getTime() - t0) + 'ms', true); };

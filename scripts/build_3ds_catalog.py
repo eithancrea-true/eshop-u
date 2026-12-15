@@ -16,7 +16,8 @@ DB = "https://db.universal-team.net/data/full.json"
 SKIP = {"firm", "exploit"}
 FILE = re.compile(r"\.(cia|3dsx|3gx|zip|7z|ips|firm|nds|gz|tar|rar|bin)$", re.I)
 OTHER = re.compile(r"(windows|win32|win64|linux|macos|osx|vita|switch|psp|android|wii)", re.I)
-KEEP = ("slug", "title", "author", "color", "categories", "stars", "updated", "created", "version", "license_name", "source")
+KEEP = ("slug", "title", "author", "color", "categories", "stars", "updated", "created", "version", "license_name", "source",
+        "icon", "avatar", "image")
 
 
 def files_of(x):
@@ -44,6 +45,9 @@ def build(raw):
         if desc:
             it["description"] = desc[:1500]
         it["size"] = max(f[1] for f in files)
+        shots = [s["url"] for s in x.get("screenshots") or [] if isinstance(s, dict) and str(s.get("url", "")).startswith("https://")]
+        if shots:
+            it["screenshots"] = shots[:6]   # pictures go through the reviews server (/n3img), see reviews/worker.js
         items.append(it)
     return {"v": 1, "at": int(time.time()), "source": "Universal-DB (db.universal-team.net)", "items": items}
 
