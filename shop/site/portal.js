@@ -55,7 +55,13 @@
     buy_coffee: 'Invítame un café',
     foot_store: 'Tienda',
     nav_codes: 'Códigos de tarjeta',
-    nav_3ds: '3DS'
+    nav_3ds: '3DS',
+    choose_title: 'Elige tu tienda',
+    choose_lead: '¿De qué consola quieres ver homebrew?',
+    choose_wiiu: 'Apps y plugins de Aroma en la eShop de Wii U',
+    choose_3ds: 'Homebrew en una tienda de dos pantallas',
+    choose_photos: 'Fotos de Wikimedia Commons:',
+    choose_pd: 'dominio público'
   };
   // Extra Spanish text from the page's own script (codes.js).
   if (window.PORTAL_ES) for (var ek in window.PORTAL_ES) ES[ek] = window.PORTAL_ES[ek];
@@ -86,4 +92,21 @@
     setLang(next);
   });
   setLang(store('eshopu.site_lang') || browserLang());
+
+  // ---- "Open the store": choose the Wii U or the 3DS store
+  var chooser = document.getElementById('chooser'), lastFocus = null;
+  function closeChooser() { if (!chooser || chooser.hidden) return; chooser.hidden = true; document.body.classList.remove('no-scroll'); if (lastFocus) lastFocus.focus(); }
+  if (chooser) {
+    document.addEventListener('click', function (e) {
+      var opener = e.target.closest && e.target.closest('[data-choose]');
+      if (opener && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) {
+        e.preventDefault(); lastFocus = opener;
+        chooser.hidden = false; document.body.classList.add('no-scroll');
+        var first = chooser.querySelector('.pick'); if (first) first.focus();
+        return;
+      }
+      if (e.target === chooser || (e.target.closest && e.target.closest('[data-close]'))) closeChooser();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeChooser(); });
+  }
 }());

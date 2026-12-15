@@ -18,7 +18,7 @@
   <title>eShop-U</title>
   <meta name="description" content="eShop-U brings the Wii U eShop back with homebrew apps and Aroma plugins.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
-  <link rel="stylesheet" href="/site/portal.css?v=4">
+  <link rel="stylesheet" href="/site/portal.css?v=5">
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -31,7 +31,6 @@
     <nav class="bar-links">
       <a href="/3ds/" data-t="nav_3ds">3DS</a>
       <a href="/codes/" data-t="nav_codes">Card codes</a>
-    <a href="/3ds/" data-t="nav_3ds">3DS</a>
       <a href="#faq" data-t="nav_faq">FAQ</a>
       <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
       <button class="chip" id="lang" type="button" aria-label="Language">ES</button>
@@ -45,7 +44,7 @@
       <h1 data-t="hero_title">The Wii U eShop, back with homebrew.</h1>
       <p class="lead" data-t="hero_lead">eShop-U is an Aroma plugin that reopens your console's own eShop with homebrew apps, plugins, news and reviews, looking just like the original store.</p>
       <div class="actions">
-        <a class="btn primary" href="/store/"><span data-t="open_store">Open the store</span><i class="arr" aria-hidden="true"></i></a>
+        <a class="btn primary" href="/store/" data-choose="1"><span data-t="open_store">Open the store</span><i class="arr" aria-hidden="true"></i></a>
         <a class="btn discord" href="https://discord.gg/D8XMxQVWC" target="_blank" rel="noopener"><span data-t="join_discord">Join the Discord</span></a>
         <a class="btn ghost" href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener"><span data-t="view_repo">View on GitHub</span></a>
       </div>
@@ -88,15 +87,38 @@
     </section>
   </main>
 
+  <div class="chooser" id="chooser" hidden>
+    <div class="chooser-box" role="dialog" aria-modal="true" aria-labelledby="chooser-h">
+      <button class="chooser-x" type="button" data-close="1" aria-label="Close">&times;</button>
+      <h2 id="chooser-h" data-t="choose_title">Choose your store</h2>
+      <p class="tiny" data-t="choose_lead">Which console do you want to browse homebrew for?</p>
+      <div class="chooser-opts">
+        <a class="pick" href="/store/">
+          <span class="pick-img"><img src="/site/img/console-wiiu.png" alt="Wii U" width="500" height="241" draggable="false"></span>
+          <b>Wii U</b><span data-t="choose_wiiu">Apps and Aroma plugins in the Wii U eShop</span>
+        </a>
+        <a class="pick" href="/3ds/">
+          <span class="pick-img"><img src="/site/img/console-3ds.png" alt="Nintendo 3DS" width="500" height="452" draggable="false"></span>
+          <b>3DS</b><span data-t="choose_3ds">Homebrew in a two-screen store</span>
+        </a>
+      </div>
+      <p class="chooser-credit"><span data-t="choose_photos">Photos from Wikimedia Commons:</span>
+        Wii U: <a href="https://commons.wikimedia.org/wiki/File:Wii_U_Console_and_Gamepad.png" target="_blank" rel="noopener">Takimata</a>
+        (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>) ·
+        3DS: <a href="https://commons.wikimedia.org/wiki/File:Nintendo-3DS-AquaOpen.png" target="_blank" rel="noopener">Evan-Amos</a> (<span data-t="choose_pd">public domain</span>).</p>
+    </div>
+  </div>
+
   <footer class="foot">
     <span>eShop-U</span>
     <a href="/store/" data-t="foot_store">Store</a>
+    <a href="/3ds/" data-t="nav_3ds">3DS</a>
     <a href="/codes/" data-t="nav_codes">Card codes</a>
     <a href="https://discord.gg/D8XMxQVWC" target="_blank" rel="noopener">Discord</a>
     <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a>
     <a href="https://buymeacoffee.com/eithancrea" target="_blank" rel="noopener">Buy Me a Coffee</a>
   </footer>
 
-  <script src="/site/portal.js?v=4"></script>
+  <script src="/site/portal.js?v=5"></script>
 </body>
 </html>

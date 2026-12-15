@@ -144,3 +144,26 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
   .support .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-icon { animation: none; } html { scroll-behavior: auto; } }
+
+/* "Open the store": pick the Wii U or the 3DS store */
+body.no-scroll { overflow: hidden; }
+.chooser { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(20, 16, 24, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: ch-in .18s ease-out; }
+.chooser[hidden] { display: none; }
+@keyframes ch-in { from { opacity: 0; } }
+.chooser-box { position: relative; width: min(720px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: center; padding: 26px 24px 18px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }
+.chooser-box h2 { margin: 0 0 4px; font-size: clamp(22px, 3.4vw, 30px); }
+.chooser-x { position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--chip);
+  color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; }
+.chooser-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0 14px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 14px 18px; border-radius: 20px; text-decoration: none; color: var(--ink);
+  background: var(--bg); border: 2px solid var(--line); transition: transform .15s, border-color .15s, box-shadow .15s; }
+.pick:hover, .pick:focus-visible { transform: translateY(-3px); border-color: #f2506e; box-shadow: 0 12px 28px rgba(242, 80, 110, .22); outline: none; }
+.pick-img { display: flex; align-items: center; justify-content: center; width: 100%; height: 170px; margin-bottom: 8px; }
+.pick-img img { max-width: 100%; max-height: 100%; width: auto; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .25)); -webkit-user-drag: none; }
+.pick b { font-size: 22px; }
+.pick span { font-size: 14px; color: var(--muted); }
+.chooser-credit { margin: 0; font-size: 11px; color: var(--muted); }
+.chooser-credit a { color: inherit; }
+@media (max-width: 560px) { .chooser-opts { grid-template-columns: 1fr; } .pick-img { height: 130px; } }
