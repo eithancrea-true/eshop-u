@@ -306,12 +306,12 @@
   function buildHome() {
     var games = big.filter(function (g) { return g.k === 'game'; })[0];
     var f1 = big[0].items[0], f2 = games ? games.items.filter(function (x) { return x !== f1; })[0] : big[0].items[1];
-    home = [];
+    home = FNS.map(function (id) { return { t: 'fn', id: id, c: FN[id].c }; });
     [f1, f2].forEach(function (x) { if (x) home.push({ t: 'app', x: x }); });
     big.forEach(function (g) { if (CCOL[g.k]) home.push({ t: 'cat', g: g }); });
-    ha = 0;
-    rowb = FNS.map(function (id) { return { t: 'fn', id: id, c: FN[id].c }; }).concat(fresh.map(function (x) { return { t: 'new', x: x }; }));
-    hb = FNS.length;                     // start on the first new title; Menu jumps to the functions
+    ha = FNS.length;                     // start on the first title; Menu jumps to the options
+    rowb = fresh.map(function (x) { return { t: 'new', x: x }; });
+    hb = 0;
   }
   function homeLabel(it) {
     var T = L();
@@ -326,7 +326,7 @@
   function fnBanner(it) { return '<div class="t-banner fnb2 ' + it.c + '">' + FN[it.id].big + '</div>'; }
   function homeTile(it, i) {
     var on = hrow === 0 && i === ha, cls = 'h-tile ' + it.t + (it.t === 'fn' ? ' ' + it.c : '') + (i === ha ? ' sel' : '');
-    var face = it.t === 'fn' ? '<span class="fi">' + it.ico + '</span>' : it.t === 'app' ? icon(it.x) :
+    var face = it.t === 'fn' ? '<span class="fi">' + FN[it.id].ico + '</span>' : it.t === 'app' ? icon(it.x) :
       '<span class="cc" style="' + esc('--cc:' + CCOL[it.g.k]) + '">' + icon(it.g.items[0], 's') + icon(it.g.items[1] || it.g.items[0], 's') + '</span>';
     return '<button class="' + cls + '" data-hi="' + i + '" aria-label="' + esc(homeLabel(it)) + '">' + face + '</button>';
   }
@@ -342,8 +342,7 @@
       '<div class="lbl">' + esc(homeLabel(it)) + '</div></div>' +
       '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
     rowb.forEach(function (y, i) {
-      if (y.t === 'fn') h += '<button class="sm-tile fn ' + y.c + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(homeLabel(y)) + '"><span class="fi">' + FN[y.id].ico + '</span></button>';
-      else h += '<button class="sm-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(y.x.title) + '"><span class="new">' + esc(L().isnew) + '</span>' + icon(y.x) + '</button>';
+      h += '<button class="sm-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(y.x.title) + '"><span class="new">' + esc(L().isnew) + '</span>' + icon(y.x) + '</button>';
     });
     bottom.innerHTML = h + '</div></div></div>';
     place('ra', 'home-a'); place('rb', 'home-b');
@@ -362,16 +361,17 @@
     var it = home[i]; if (!it) return;
     if (it.t === 'app') return openDetail(it.x, 'home');
     if (it.t === 'cat') return openBig(big.indexOf(it.g), 'home');
+    fnAct(it.id);
   }
-  function rowbAct(k) {
-    var it = rowb[k]; if (!it) return;
-    if (it.t === 'new') return openDetail(it.x, 'home');
+  function rowbAct(k) { var it = rowb[k]; if (it) openDetail(it.x, 'home'); }
+  function fnAct(id) {
+    var it = { id: id };
     if (it.id === 'settings') { rowsBack = 'home'; view = 'settings'; return render(); }
     if (it.id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
     if (it.id === 'search') return openSearch();
     choice = it.id; rsel.choice = 0; view = 'choice'; render();
   }
-  function goMenu() { note = ''; view = 'home'; hrow = 1; hb = 0; render(); }
+  function goMenu() { note = ''; view = 'home'; hrow = 0; ha = 0; render(); }
   // Charts / Recent Arrivals: a panel with a few lists to pick from
   var choice = '', rowsBack = 'menu';
   function choiceOpts() { return choice === 'charts' ? ['stars', 'updated'] : ['created', 'updated']; }
@@ -558,8 +558,16 @@
     var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
     var cat = x.cats.map(function (c) { return T.c1[c] || c; }).slice(0, 2).join(' · ');
     var badge = primary ? (primary.inner || primary.kind).toUpperCase() : 'HB';
-    // top screen: title, cover, rating, platform, release date, kind box (like the eShop)
-    top.innerHTML = sbar() + '<div class="t-body dt-top">' +
+    // the page is one tall column across both screens: the card's text that scrolls off the lower screen
+    // carries on at the bottom of the upper one, and the title header slides up with it, like the console
+    function kv(k, v) { return v ? '<div class="dc-k">' + esc(k) + '</div><div class="dc-v">' + esc(v) + '</div>' : ''; }
+    var body = '<div class="dc-desc">' + esc(x.long) + '</div>' +
+      '<div class="dc-sec">' + esc(x.title) + '</div>' +
+      kv(T.publisher, x.author) + kv(T.genre, cat) + kv(T.upd, x.updated ? relYMD(x.updated) : '') + kv(T.ver, x.version) +
+      (x.page || x.source ? '<div class="dc-sec">' + esc(T.links) + '</div>' +
+        (x.page ? '<a class="dc-btn" href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
+        (x.source ? '<a class="dc-btn" href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') : '');
+    top.innerHTML = sbar() + '<div class="t-body dt-top"><div class="dt-hdr" id="dthdr">' +
       '<div class="dt-ttl">' + esc(x.title) + '</div>' +
       '<div class="dt-hd">' +
         '<div class="dt-cover">' + icon(x, 'big') + '</div>' +
@@ -570,35 +578,28 @@
           (x.author ? '<div class="dt-ln dt-by"><span class="dt-dim">' + esc(T.by) + '</span> ' + esc(x.author) + '</div>' : '') +
         '</div>' +
         '<div class="dt-cls"><b>' + esc(badge) + '</b><span>' + esc(T.c1[x.cats[0]] || 'Homebrew') + '</span></div>' +
-      '</div>' + balance() + '</div>';
-    // bottom screen, like the console: a white card that scrolls, then Back / Proceed to Download / Wish List
+      '</div></div><div class="dt-flow" id="dtflow">' + body + '</div>' + balance() + '</div>';
+    // lower screen: the white card, then Back / Proceed to Download / Wish List
     var on = prefs.wish.indexOf(x.slug) >= 0, keep = document.getElementById('dcin'), sc = keep && view === 'detail' && keep.dataset.s === x.slug ? keep.scrollTop : 0;
-    if (fsel >= fs.length) fsel = 0;
-    function kv(k, v) { return v ? '<div class="dc-k">' + esc(k) + '</div><div class="dc-v">' + esc(v) + '</div>' : ''; }
-    var h = '<div class="bt dt2"><div class="dc"><button class="card-tab" data-menu="1" aria-label="' + esc(T.menu) + '"><i></i></button>' +
-      '<div class="dc-in" id="dcin" data-s="' + esc(x.slug) + '">' +
-        '<div class="dc-desc">' + esc(x.long) + '</div>' +
-        '<div class="dc-sec">' + esc(x.title) + '</div>' +
-        kv(T.publisher, x.author) + kv(T.genre, cat) + kv(T.upd, x.updated ? relYMD(x.updated) : '') + kv(T.ver, x.version) +
-        (fs.length ? '<div class="dc-sec">' + esc(T.files) + '</div>' + fs.map(function (f, i) {
-          return '<button class="dt-dl' + (i === fsel ? ' on' : '') + '" data-pick="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.inner || f.kind) + '">' +
-            esc((f.inner || f.kind).toUpperCase()) + (f.inner ? '<i>' + esc(f.kind) + '</i>' : '') + '</span><b>' + esc(f.name) +
-            (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
-        }).join('') : '') +
-        (x.page || x.source ? '<div class="dc-sec">' + esc(T.links) + '</div>' +
-          (x.page ? '<a class="dc-btn" href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
-          (x.source ? '<a class="dc-btn" href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') : '') +
-      '</div></div>' + backBtn() +
+    bottom.innerHTML = '<div class="bt dt2"><div class="dc"><button class="card-tab" data-menu="1" aria-label="' + esc(T.menu) + '"><i></i></button>' +
+      '<div class="dc-in" id="dcin" data-s="' + esc(x.slug) + '">' + body + '</div></div>' + backBtn() +
       (fs.length ? '<button class="dc-go" data-proceed="1">' + esc(T.proceed) + '</button>' : '<button class="dc-go off" disabled>' + esc(T.unavail) + '</button>') +
       '<button class="dc-wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? T.wishDel : T.wishAdd) + '" aria-label="' + esc(on ? T.wishDel : T.wishAdd) + '">' + I_NOTE + '</button></div>';
-    bottom.innerHTML = h;
-    if (sc) document.getElementById('dcin').scrollTop = sc;
+    var dcin = document.getElementById('dcin'), hdr = document.getElementById('dthdr'), flow = document.getElementById('dtflow'), bal = top.querySelector('.t-bal');
+    function sync() {
+      var y = dcin.scrollTop;
+      hdr.style.transform = flow.style.transform = 'translateY(' + (-y) + 'px)';
+      if (bal) bal.style.opacity = y > 2 ? 0 : 1;
+    }
+    dcin.addEventListener('scroll', sync);
+    if (sc) dcin.scrollTop = sc;
+    sync();
   }
 
   // ---------- download, like the console: confirm -> Thank you! -> Downloading Software -> complete ----------
   function bagHtml(cls, id) { return '<div class="bag ' + cls + '"' + (id ? ' id="' + id + '"' : '') + '><i class="h"></i><i class="b"></i><i class="m"></i><i class="f1"></i><i class="f2"></i></div>'; }
   function proceed() {
-    var fs = filesOf(cur), f = fs[fsel] || fs[0]; if (!f) return;
+    var f = filesOf(cur)[0]; if (!f) return;
     dl = { x: cur, f: f, n: f.size ? nblocks(f.size) : 48 }; view = 'dlconf'; render();
   }
   function later() {
@@ -625,7 +626,7 @@
   }
   function renderThanks() {
     var T = L();
-    top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="ty"><div class="ty-bub">' + esc(T.thanks) + '</div>' + bagHtml('big') + '</div></div>';
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="ty"><div class="ty-bub">' + esc(T.thanks) + '</div><div class="eu-m">' + MASCOT + '</div></div></div>';
     bottom.innerHTML = '<div class="bt"><div class="ty-txt">' + esc(dl.about ? T.aboutLaterTxt : T.nowLater) + '</div>' +
       '<div class="ty-act"><button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button><button class="cf-b" data-dlnow="1">' + esc(T.dlNow) + '</button></div>' +
       '<button class="cf-b ty-about" data-dlabout="1">' + esc(T.aboutLater) + '</button></div>';
@@ -637,65 +638,95 @@
       '<a class="cf-b blue" href="' + esc(f.url) + '" download="' + esc(f.name) + '" rel="noopener" id="save">' + esc(T.save) + '</a></div>' +
       '<button class="cf-b dn-go" data-dldone="1">' + esc(T.cont) + '</button></div>';
   }
-  // the animation: rows of 4 gummies hang from pins on a rail; each one drops into the box as it passes over it,
-  // the box fills from the bottom, and when it is full it turns into a gift
-  var BCOL = [['#a8eeff', '#1d9fe4'], ['#ffb8de', '#e2489c'], ['#ecb8ff', '#a442d2'], ['#ffa3a3', '#d81f2c'], ['#c2f796', '#36a51c'], ['#ffd394', '#f07812']];
-  var CX = 200, SP = 40, VEL = 180, ENTER = .75, PAUSE = .3, GRAV = 1100, BALLY = 62, BOXTOP = 89, GAP = .45;
+  // the eShop-U bag (the logo: gradient bag, handle and white U) as a little mascot; the U is its smile
+  var EUG = '<linearGradient id="eug" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248"><stop offset="0" stop-color="#FFA41B"/><stop offset=".55" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>';
+  var BAGP = 'M70 70H186Q200 70 202 84L212 180Q213 196 197 196H59Q43 196 44 180L54 84Q56 70 70 70Z';
+  var MASCOT = '<svg viewBox="0 0 256 250" aria-hidden="true"><defs>' + EUG + '<clipPath id="euc"><path d="' + BAGP + '"/></clipPath></defs>' +
+    '<ellipse cx="80" cy="206" rx="24" ry="12" fill="#7C3AED"/><ellipse cx="176" cy="206" rx="24" ry="12" fill="#7C3AED"/>' +
+    '<path d="M92 86V62A36 36 0 0 1 164 62V86" fill="none" stroke="url(#eug)" stroke-width="16"/>' +
+    '<path d="' + BAGP + '" fill="url(#eug)"/>' +
+    '<path d="M94 112V200A34 34 0 0 0 162 200V112" fill="none" stroke="url(#eug)" stroke-width="24"/>' +
+    '<path d="M94 112V200A34 34 0 0 0 162 200V112" fill="none" stroke="#fff" stroke-width="24" clip-path="url(#euc)"/>' +
+    '<ellipse cx="98" cy="94" rx="11" ry="13" fill="#fff"/><ellipse cx="158" cy="94" rx="11" ry="13" fill="#fff"/>' +
+    '<ellipse cx="100" cy="97" rx="6" ry="8" fill="#23262D"/><ellipse cx="160" cy="97" rx="6" ry="8" fill="#23262D"/></svg>';
+  var BOW = '<svg viewBox="0 0 64 36" aria-hidden="true"><g fill="#fff" stroke="#F2506E" stroke-width="3" stroke-linejoin="round">' +
+    '<path d="M27 24l-9 11M37 24l9 11" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M28 24l-9 11M36 24l9 11" fill="none" stroke="#fff" stroke-width="2"/>' +
+    '<path d="M32 21C22 4 5 2 6 15c1 10 16 11 26 6z"/><path d="M32 21C42 4 59 2 58 15c-1 10-16 11-26 6z"/><circle cx="32" cy="21" r="6.5"/></g></svg>';
+
+  // Downloading Software in real 3D (CSS 3D transforms): a camera over an orange world with a floor, a rail whose pins
+  // carry rows of four gummy cubes, and the title's open box; each gummy drops in as it passes over the box,
+  // the box fills from the bottom with the eShop-U gradient, and when it is full it becomes a gift
+  var GUM = ['#FFA41B', '#F2506E', '#7C3AED', '#FF6F3C', '#E0459A', '#9B5CF6', '#FFC247', '#3FB6F0'];
+  var VEL = 180, SP = 40, ENTER = .75, PAUSE = .3, GRAV = 1100, RAILY = -124, HANGY = -104, BOXTOP = -72, GAP = .45, EDGE = 250;
+  function cubeFaces(cls, inner) {
+    return ['f', 'b', 'l', 'r', 't', 'd'].map(function (k) { return '<i class="' + cls + ' ' + k + '">' + ((inner || {})[k] || '') + '</i>'; }).join('');
+  }
   function startDownload() {
     var short = prefs.anim === 'short';
     dl.G = short ? 1 : Math.max(2, Math.min(4, Math.round(dl.n / 60)));
     dl.N = dl.G * 4; dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
-    dl.gd = ENTER + PAUSE + 3 * SP / VEL + (CX + 40) / VEL;
+    dl.gd = ENTER + PAUSE + 3 * SP / VEL + (EDGE + 40) / VEL;
     dl.tF = dl.intro + (dl.G - 1) * (dl.gd + GAP) + ENTER + PAUSE + 3 * SP / VEL + .9;
     dl.cols = [];
-    for (var g = 0; g < dl.G; g++) { var c = []; for (var j = 0; j < 4; j++) c.push(BCOL[Math.floor(Math.random() * BCOL.length)]); dl.cols.push(c); }
+    for (var g = 0; g < dl.G; g++) { var c = []; for (var j = 0; j < 4; j++) c.push(GUM[Math.floor(Math.random() * GUM.length)]); dl.cols.push(c); }
+    dl.still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     view = 'download'; render();
     dl.t0 = dl.last = performance.now(); requestAnimationFrame(anim);
   }
   function renderDownload() {
     var T = L(), x = dl.x, hk = '', gm = '';
-    for (var j = 0; j < 4; j++) { hk += '<i class="hk"></i>'; gm += '<i class="gm"></i>'; }
-    top.innerHTML = sbar() + '<div class="dl3"><div class="dl3-head">' + esc(T.dling) + '</div><div class="dl3-floor"></div><div class="dl3-rail"></div>' + hk + gm +
-      bagHtml('sm', 'dlbag') +
-      '<div class="dl3-box" id="dlbox"><div class="fill" id="dlfill"></div>' + icon(x) + '<i class="shine"></i><i class="flash"></i><i class="rv"></i><i class="rh"></i><i class="bow"></i></div>' +
-      '<div class="dl3-name">' + esc(x.title) + '</div></div>';
+    for (var j = 0; j < 4; j++) { hk += '<i class="hk3"></i>'; gm += '<b class="gq">' + cubeFaces('gf') + '</b>'; }
+    var side = '<i class="fill"></i><i class="rib"></i><i class="flash"></i>';
+    top.innerHTML = sbar() + '<div class="dl3"><div class="dl3-head">' + esc(T.dling) + '</div>' +
+      '<div class="d3"><div class="d3-w" id="d3w"><i class="d3-floor"></i><i class="d3-rail"></i>' + hk + gm +
+        '<b class="d3-bag" id="dlbag">' + MASCOT + '</b>' +
+        '<b class="cube" id="dlbox">' + cubeFaces('cf', {
+          f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="flash"></i>', l: side, r: side,
+          t: '<i class="rib"></i><i class="rib h"></i>' }) +
+          '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i>' + BOW + '</i></b></b>' +
+      '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
     bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + '\n' + esc(T.warn) + '</div>' +
       '<button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button></div></div>';
-    dl.el = { hk: top.querySelectorAll('.hk'), gm: top.querySelectorAll('.gm'), bag: document.getElementById('dlbag'),
-      box: document.getElementById('dlbox'), fill: document.getElementById('dlfill') };
+    var box = document.getElementById('dlbox');
+    dl.el = { hk: top.querySelectorAll('.hk3'), gm: top.querySelectorAll('.gq'), bag: document.getElementById('dlbag'), box: box,
+      fills: box.querySelectorAll('.fill'), surf: document.getElementById('dlsurf'), bow: document.getElementById('dlbow'), w: document.getElementById('d3w') };
   }
   function anim(now) {
     if (!dl || view !== 'download' || !dl.el) return;
     var t = (now - dl.t0) / 1000, dt = Math.min(.05, (now - dl.last) / 1000), el = dl.el, j;
     dl.last = now;
+    // the camera sways a little so the depth shows
+    var yaw = dl.still ? 0 : Math.sin(t * 0.9) * 16;
+    el.w.style.transform = 'rotateX(-14deg) rotateY(' + yaw.toFixed(2) + 'deg)';
+    var face = 'rotateY(' + (-yaw).toFixed(2) + 'deg)';          // things drawn flat turn back to the camera
     // the bag waits next to the box, hops, then jumps in
     var bag = el.bag, it = dl.intro;
     if (t < it) {
-      var bx = 146, by = 168, s = .5, op = 1;
-      if (t < .25) s = .5 * Math.max(.05, t / .25);
-      else if (t < it - .6) by -= Math.abs(Math.sin((t - .25) * Math.PI * 2.4)) * 4;
-      else { var u0 = (t - (it - .6)) / .6; bx = 146 + (CX - 146) * u0; by = 168 + (BOXTOP + 22 - 168) * u0 - 46 * Math.sin(Math.PI * u0); s = .5 - .12 * u0; }
-      bag.style.display = 'block'; bag.style.opacity = op;
-      bag.style.transform = 'translate(' + (bx - 15 * s).toFixed(1) + 'px,' + (by - 36 * s).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+      var bx = -64, by = 0, s = 1;
+      if (t < .25) s = Math.max(.05, t / .25);
+      else if (t < it - .6) by = -Math.abs(Math.sin((t - .25) * Math.PI * 2.4)) * 8;
+      else { var u0 = (t - (it - .6)) / .6; bx = -64 + 64 * u0; by = -34 * u0 - 100 * Math.sin(Math.PI * u0); }
+      bag.style.display = 'block';
+      bag.style.transform = 'translate3d(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px,6px) ' + face + ' scale(' + s.toFixed(3) + ')';
     } else bag.style.display = 'none';
     // which row of gummies is on the rail now
     var got = 0, g = -1, u = 0, tg = t - it;
     for (var k = 0; k < dl.G; k++) { var uu = tg - k * (dl.gd + GAP); if (uu >= 0 && uu <= dl.gd) { g = k; u = uu; } if (uu > dl.gd) got += 4; }
     for (j = 0; j < 4; j++) { el.hk[j].style.display = 'none'; el.gm[j].style.display = 'none'; }
     if (g >= 0) {
-      if (dl.cg !== g) { dl.cg = g; for (j = 0; j < 4; j++) { el.gm[j].style.setProperty('--a', dl.cols[g][j][0]); el.gm[j].style.setProperty('--b', dl.cols[g][j][1]); } }
+      if (dl.cg !== g) { dl.cg = g; for (j = 0; j < 4; j++) el.gm[j].style.setProperty('--c', dl.cols[g][j]); }
       var d = g % 2 ? -1 : 1, r;
-      if (u < ENTER) { var e = 1 - Math.pow(1 - u / ENTER, 3), st = CX - d * (CX + 40); r = st + (CX - st) * e; }
-      else if (u < ENTER + PAUSE) r = CX;
-      else r = CX + d * VEL * (u - ENTER - PAUSE);
+      if (u < ENTER) { var e = 1 - Math.pow(1 - u / ENTER, 3), st = -d * EDGE; r = st * (1 - e); }
+      else if (u < ENTER + PAUSE) r = 0;
+      else r = d * VEL * (u - ENTER - PAUSE);
       for (j = 0; j < 4; j++) {
-        var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j];
-        if (hx > -10 && hx < 410) { h.style.display = 'block'; h.style.transform = 'translateX(' + hx.toFixed(1) + 'px)'; }
+        var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j], spin = (t * 110 + j * 37) % 360;
+        if (Math.abs(hx) < EDGE + 10) { h.style.display = 'block'; h.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + RAILY + 'px,0) ' + face; }
         if (u < td) {
-          if (hx > -14 && hx < 414) { b.style.display = 'block'; b.style.transform = 'translate(' + hx.toFixed(1) + 'px,' + BALLY + 'px)'; }
+          if (Math.abs(hx) < EDGE + 14) { b.style.display = 'block'; b.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + HANGY + 'px,0) rotateY(' + spin.toFixed(1) + 'deg) rotateX(-12deg)'; }
         } else {
-          var fy = BALLY + .5 * GRAV * (u - td) * (u - td);
-          if (fy < BOXTOP + 12) { b.style.display = 'block'; b.style.transform = 'translate(' + CX + 'px,' + fy.toFixed(1) + 'px)'; }
+          var fy = HANGY + .5 * GRAV * (u - td) * (u - td);
+          if (fy < BOXTOP + 26) { b.style.display = 'block'; b.style.transform = 'translate3d(0,' + fy.toFixed(1) + 'px,0) rotateY(' + spin.toFixed(1) + 'deg) rotateX(' + ((fy - HANGY) * 3).toFixed(1) + 'deg)'; }
           else got++;
         }
       }
@@ -703,16 +734,18 @@
     if (got > dl.got) { dl.got = got; dl.bump = t; }
     var box = el.box;
     dl.fill += (dl.got / dl.N - dl.fill) * Math.min(1, dt * 5);
-    el.fill.style.height = (dl.fill * 100).toFixed(1) + '%';
-    if (dl.stage < 2) {
-      var e2 = Math.exp(-(t - dl.bump) / .12);
-      box.style.transform = 'scale(' + (1 + .05 * e2).toFixed(3) + ',' + (1 - .07 * e2).toFixed(3) + ')';
-    }
-    // full: it shines, flashes white and becomes a gift
-    if (t >= dl.tF && dl.stage < 1) { dl.stage = 1; el.fill.style.height = '100%'; dl.fill = 1; box.classList.add('glow'); }
-    if (t >= dl.tF + 1.05 && dl.stage < 2) { dl.stage = 2; box.style.transform = ''; box.classList.add('white'); }
+    var pct = (dl.fill * 100).toFixed(1) + '%';
+    for (j = 0; j < el.fills.length; j++) el.fills[j].style.height = pct;
+    el.surf.style.opacity = dl.fill > .01 ? 1 : 0;
+    el.surf.style.transform = 'translateY(' + (35 - 70 * dl.fill).toFixed(1) + 'px) rotateX(90deg)';
+    var e2 = dl.stage < 2 ? Math.exp(-(t - dl.bump) / .12) : 0, sy = 1 - .08 * e2, sx = 1 + .06 * e2;
+    box.style.transform = 'translate3d(0,' + (-36 * sy).toFixed(2) + 'px,0) scale3d(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ',' + sx.toFixed(3) + ')';
+    el.bow.style.transform = 'translate3d(0,-50px,0) ' + face;
+    // full: it shines, flashes white and becomes a gift in the eShop-U colours
+    if (t >= dl.tF && dl.stage < 1) { dl.stage = 1; dl.fill = 1; box.classList.add('glow'); }
+    if (t >= dl.tF + 1.05 && dl.stage < 2) { dl.stage = 2; box.classList.add('white'); }
     if (t >= dl.tF + 1.35 && dl.stage < 3) { dl.stage = 3; box.classList.add('gift'); }
-    if (t >= dl.tF + 3.1) {
+    if (t >= dl.tF + 3.3) {
       prefs.hist = [{ s: dl.x.slug, f: dl.f.name, t: Date.now() }].concat(prefs.hist.filter(function (q) { return q.s !== dl.x.slug; })).slice(0, 50);
       savePrefs(); view = 'dldone'; render(); return;
     }

@@ -523,3 +523,73 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .t3-screen .dc-go { font-size: 12px; }
 .t3-screen .dc-go.off { color: #a9a69e; }
 .t3-screen .ty-about { font-size: 10.5px; }
+
+/* home: the options sit in the upper row again, in the console's style */
+.h-tile.fn.w, .h-tile.fn.y { width: 44px; height: 44px; border-radius: 9px; border: 1px solid #cdc5ae; }
+.h-tile.fn.w { background: linear-gradient(#ffffff, #f1ece0); }
+.h-tile.fn.y { background: linear-gradient(#fcef62 0%, #f1da2c 48%, #e3c517 52%, #efd536 100%); border-color: #c3a40e; }
+.h-tile.fn .fi { display: flex; }
+.h-tile.fn .fi svg { width: 31px; height: 31px; }
+
+/* title page: the card's text continues on the upper screen as it scrolls */
+.dt-hdr { position: absolute; inset: 0; z-index: 1; }
+.dt-flow { position: absolute; left: 44px; top: 226px; width: 312px; box-sizing: border-box; padding: 30px 14px 40px; z-index: 3;
+  background: #fff; border: 1px solid #d3cfc0; border-radius: 8px 8px 0 0; }
+.t-bal { transition: opacity .15s; }
+
+/* the eShop-U mascot on Thank you! */
+.ty .eu-m { position: absolute; left: 50%; top: 84px; width: 46px; height: 45px; margin-left: -23px; animation: bag-hop 1.2s ease-in-out infinite; }
+.eu-m svg, .d3-bag svg { display: block; width: 100%; height: 100%; }
+
+/* Downloading Software in real 3D */
+.d3 { position: absolute; left: 0; right: 0; top: 22px; bottom: 0; overflow: hidden; perspective: 460px; perspective-origin: 200px 26px; }
+.d3 i, .d3 b { position: absolute; display: block; font-style: normal; }
+.d3-w { position: absolute; left: 200px; top: 142px; width: 0; height: 0; transform-style: preserve-3d; }
+.d3-floor { left: -460px; top: -260px; width: 920px; height: 520px; transform: translateZ(-110px) rotateX(90deg);
+  background: radial-gradient(circle at 50% 50%, rgba(150,60,0,.28) 0 34px, rgba(150,60,0,0) 64px),
+    conic-gradient(rgba(255,255,255,.4) 25%, transparent 0 50%, rgba(255,255,255,.4) 0 75%, transparent 0) 0 0 / 48px 48px, #fde0a0;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 78%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 78%); }
+.d3-rail { left: -330px; top: -125px; width: 660px; height: 2px; background: rgba(205,110,15,.65); box-shadow: 0 1px 0 rgba(255,236,180,.6); }
+.hk3 { left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; display: none; background: radial-gradient(circle at 35% 30%, #fff7b8, #f6c51a 55%, #c48500); }
+.hk3::after { content: ""; position: absolute; left: 3px; top: 6px; width: 1px; height: 9px; background: rgba(90,55,15,.7); }
+.d3 .gq, .d3 .hk3, .d3 .d3-bag, .d3 .d3-bow { display: none; }
+.gq { left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.gq .gf { left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 5px; background: var(--c, #F2506E); }
+.gq .gf.f { transform: translateZ(9px); background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.9) 0 2.5px, rgba(255,255,255,0) 7px), var(--c, #F2506E); }
+.gq .gf.b { transform: rotateY(180deg) translateZ(9px); }
+.gq .gf.l { transform: rotateY(-90deg) translateZ(9px); filter: brightness(.82); }
+.gq .gf.r { transform: rotateY(90deg) translateZ(9px); filter: brightness(.82); }
+.gq .gf.t { transform: rotateX(90deg) translateZ(9px); filter: brightness(1.18); }
+.gq .gf.d { transform: rotateX(-90deg) translateZ(9px); filter: brightness(.68); }
+.d3-bag { left: -15px; top: -29px; width: 30px; height: 29px; display: none; transform-origin: 50% 100%; }
+.cube { left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translate3d(0,-36px,0); }
+.cube .cf { left: -36px; top: -36px; width: 72px; height: 72px; overflow: hidden; background: #fff6f0; box-shadow: inset 0 0 0 2px rgba(242,80,110,.5); }
+.cube .cf.f { transform: translateZ(36px); }
+.cube .cf.b { transform: rotateY(180deg) translateZ(36px); background: #f6d6d4; }
+.cube .cf.l { transform: rotateY(-90deg) translateZ(36px); background: #fbe3dc; }
+.cube .cf.r { transform: rotateY(90deg) translateZ(36px); background: #fbe3dc; }
+.cube .cf.d { transform: rotateX(-90deg) translateZ(36px); background: #e8c8c6; }
+.cube .cf.t { transform: rotateX(90deg) translateZ(36px); display: none; }
+.cube .cf.s { left: -35px; top: -35px; width: 70px; height: 70px; opacity: 0; box-shadow: none; background: linear-gradient(135deg, #FFB84A, #F2506E 55%, #8B4BEF); }
+.cube .cf.l::after, .cube .cf.r::after { content: ""; position: absolute; inset: 0; background: rgba(70,0,60,.13); }
+.cube .fill { left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(to top, #7C3AED, #F2506E 55%, #FFA41B) bottom / 100% 72px no-repeat; }
+.cube .cf.f .ico { left: 9px; top: 8px; width: 54px; height: 54px; border-radius: 4px; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 2px rgba(80,0,40,.35); }
+.cube .shine, .cube .flash, .cube .rib { display: none; }
+.cube .shine { inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.9), rgba(255,255,255,0) 30% 70%, rgba(255,255,255,.9)); }
+.cube.glow .shine { display: block; animation: dl3-glow .26s ease-in-out 4 alternate both; }
+.cube .flash { inset: 0; background: #fff; }
+.cube.white .flash { display: block; animation: dl3-in .3s ease-out both; }
+.cube.gift .cf { background: linear-gradient(135deg, #FFA41B, #F2506E 55%, #7C3AED); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.cube.gift .cf.t { display: block; background: linear-gradient(135deg, #FFB84A, #F56A7E 55%, #8F52F0); }
+.cube.gift .fill, .cube.gift .ico, .cube.gift .shine, .cube.gift .cf.s { display: none; }
+.cube.gift .flash { animation: dl3-out .35s ease-out both; }
+.cube .rib { left: 30px; top: 0; bottom: 0; width: 12px; background: #fff; }
+.cube .rib.h { left: 0; right: 0; top: 30px; bottom: auto; width: auto; height: 12px; }
+.cube.gift .rib { display: block; animation: dl3-rv .25s .15s ease-out both; }
+.cube.gift .rib.h { animation-name: dl3-rh; }
+.d3-bow { left: -24px; top: -14px; width: 48px; height: 28px; display: none; }
+.d3-bow i { inset: 0; }
+.d3-bow svg { display: block; width: 100%; height: 100%; }
+.d3 .cube.gift .d3-bow { display: block; }
+.cube.gift .d3-bow i { animation: dl3-bow .45s .4s cubic-bezier(.3,1.8,.5,1) both; }
+.d3 ~ .dl3-name { top: 182px; }
