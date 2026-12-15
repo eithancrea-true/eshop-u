@@ -712,8 +712,14 @@
     dl.last = now;
     // the camera sways a little so the depth shows
     var yaw = 0;
-    if (!dl.still) { var e0 = Math.min(1, t / 1.6); yaw = 9 * Math.pow(1 - e0, 3) + 3 * (1 - Math.cos(Math.max(0, t - 1.6) * 0.6)) / 2 * e0; }
-    el.w.style.transform = 'rotateX(-5deg) rotateY(' + yaw.toFixed(2) + 'deg)';
+    // starts on a diagonal from the side and from a little higher, then turns slowly and smoothly to face the box
+    var pitch = -5;
+    if (!dl.still) {
+      var CAM = 5.5, e0 = Math.min(1, t / CAM), sm = e0 * e0 * e0 * (e0 * (e0 * 6 - 15) + 10);
+      yaw = 38 * (1 - sm) + 3 * (1 - Math.cos(Math.max(0, t - CAM) * 0.6)) / 2;
+      pitch = -5 - 13 * (1 - sm);
+    }
+    el.w.style.transform = 'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg)';
     var face = 'rotateY(' + (-yaw).toFixed(2) + 'deg)';          // things drawn flat turn back to the camera
     // the bag waits next to the box, hops, then jumps in
     var bag = el.bag, it = dl.intro;
