@@ -770,3 +770,31 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .geisha-back .t-banner.fnb2 svg:has(+ .gs-ico) { display: none; }
 .geisha-back .t-banner.fnb2 .gs-big { display: block; width: 140px; height: 140px; background-image: url(https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/menu-s86d7c3ff7b.png);
   background-repeat: no-repeat; background-size: 457.7px 2907.7px; background-position: 0 -2767.4px; }
+
+/* ---------- 3DS dialogs (Charts / Recent Arrivals, Sort By, notices), measured from the console's eShop ---------- */
+.dlg3-wrap { position: absolute; inset: 0; z-index: 30; background: rgba(40,34,10,.22); }
+.dlg3-wrap.in { animation: dlg3-in .2s ease-out both; }
+.dlg3-wrap.out { animation: dlg3-out .17s ease-in both; pointer-events: none; }
+@keyframes dlg3-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dlg3-out { from { opacity: 1; } to { opacity: 0; } }
+.dlg3 { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
+  background: linear-gradient(#f6f5da, #eeedc9); border: 1px solid #8f8d78; border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 4px rgba(0,0,0,.45); color: #3c3c3c; text-align: center; }
+.dlg3.dt { left: 2px; right: 2px; top: 15px; bottom: 3px; }
+.dlg3.db { left: 5px; right: 5px; top: 8px; bottom: 3px; }
+.dlg3-h { flex: none; height: 28px; line-height: 29px; font-size: 13px; border-bottom: 2px solid #d6d3b0; box-shadow: 0 1px 0 #fff; }
+.dlg3-t { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 16px 18px; font-size: 12.5px; line-height: 1.5; }
+.dlg3-in { flex: 1; overflow-y: auto; padding: 6px 0 8px; text-align: left; }
+.dlg3-msg { height: 100%; display: flex; align-items: center; justify-content: center; padding: 0 14px; font-size: 12.5px; text-align: center; }
+.dlg3-sec { margin: 0 0 6px; padding: 0 8px; height: 22px; line-height: 23px; font-size: 13px; color: #4a3b10;
+  background: linear-gradient(90deg, #f3d792, #f7e2ad 70%, rgba(247,226,173,0)); }
+.t3-screen .dlg3 .pop-row { display: block; width: auto; height: 24px; margin: 0 10px 6px; border: 1px solid #a7a596; border-radius: 6px;
+  background: linear-gradient(#ffffff 0%, #f7f7f3 48%, #e6e5de 52%, #f0efea 100%); box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.2);
+  font-size: 11.5px; color: #333; font-weight: 400; cursor: pointer; }
+.t3-screen .dlg3 .pop-row.cur { color: #e8730c; font-weight: 700; }
+.t3-screen .dlg3 .pop-row.sel, .t3-screen .dlg3 .pop-row:hover { border-color: #f7931e; box-shadow: inset 0 0 0 1px #f7931e; }
+.t3-screen .dlg3-b { flex: none; height: 30px; width: 100%; padding: 0; border: 0; border-top: 1px solid #a9a796; cursor: pointer;
+  background: linear-gradient(#ffffff 0%, #f6f6f2 48%, #e4e3dc 52%, #efeee8 100%); box-shadow: inset 0 1px 0 #fff;
+  font-size: 13px; color: #333; }
+.t3-screen .dlg3-b:active { background: linear-gradient(#e9e8e1, #f7f6f1); }
+.t3-screen .dlg3 .pop-row { width: calc(100% - 20px); text-align: center; }

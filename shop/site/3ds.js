@@ -257,6 +257,32 @@
     im.src = url;
   }
   geisha(GEISHA_MENU, '.gb-ico,.gs-ico{background-image:url(' + GEISHA_MENU + ')}', 'geisha-back');
+  // the sprite's magnifier is only 52px: rebuild it 8x larger (stepped high-quality scaling plus an unsharp mask)
+  // so the top screen's big copy stays crisp; it stays in memory, nothing is saved
+  (function () {
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var S = 52, Y = 1028, c = document.createElement('canvas'), x, n = S;
+        c.width = c.height = S; x = c.getContext('2d'); x.drawImage(im, 0, Y, S, S, 0, 0, S, S);
+        while (n < S * 8) {
+          var d = document.createElement('canvas'); d.width = d.height = n * 2;
+          var dx = d.getContext('2d'); dx.imageSmoothingEnabled = true; dx.imageSmoothingQuality = 'high';
+          dx.drawImage(c, 0, 0, n * 2, n * 2); c = d; n *= 2;
+        }
+        var b = document.createElement('canvas'); b.width = b.height = n;
+        var bx = b.getContext('2d'); bx.filter = 'blur(5px)'; bx.drawImage(c, 0, 0);
+        var cx = c.getContext('2d'), A = cx.getImageData(0, 0, n, n), B = bx.getImageData(0, 0, n, n), a = A.data, q = B.data;
+        for (var i = 0; i < a.length; i++) { var v = a[i] + 1.1 * (a[i] - q[i]); a[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
+        cx.putImageData(A, 0, 0);
+        var url = c.toDataURL('image/png'), st = document.createElement('style');
+        st.textContent = '.geisha-back .t-banner.fnb2 .gs-big{background-image:url(' + url + ')!important;background-size:140px 140px!important;background-position:0 0!important}' +
+          '.geisha-back .fi svg + .gs-ico{background-image:url(' + url + ')!important;background-size:36px 36px!important;background-position:0 0!important}';
+        document.head.appendChild(st);
+      } catch (e) { /* the archive refused CORS: keep the plain sprite */ }
+    };
+    im.src = GEISHA_MENU;
+  })();
   geisha(GEISHA_BOOK, '.h-menu i,.card-tab i{background-image:url(' + GEISHA_BOOK + ')}', 'geisha-book');
   function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '<i class="gb-ico"></i></button>'; }
   function infoCard(x, pageMsg, wish) {
@@ -311,7 +337,7 @@
       'M' + (r * .55) + ' ' + (r * .7) + 'l' + (r * .35) + ' ' + (r * 1.25) + '-' + (r * .45) + '-' + (r * .22) + '-' + (r * .3) + ' ' + (r * .32) + '-' + (r * .22) + '-' + (r * .95) + '"/><circle r="' + r + '"/><circle r="' + (r * .72) + '"/>' +
       '<text y="' + (r * .32) + '" text-anchor="middle" font-size="' + r + '" font-weight="700" fill="#fffbd2" stroke="none" font-family="sans-serif">' + n + '</text></g>';
   }
-  var B_MEDALS = '<svg viewBox="0 0 230 156"><g fill="rgba(255,255,255,.22)" stroke="#fffbd2" stroke-width="5" stroke-linejoin="round">' + medal(92, 52, 34, 1) + medal(150, 92, 28, 2) + medal(205, 60, 24, 3) + '</g></svg>';
+  var B_MEDALS = '<svg viewBox="0 0 230 156"><g transform="translate(-28.5 -5.5)" fill="rgba(255,255,255,.22)" stroke="#fffbd2" stroke-width="5" stroke-linejoin="round">' + medal(92, 52, 34, 1) + medal(150, 92, 28, 2) + medal(205, 60, 24, 3) + '</g></svg>';
   var B_SPARK = '<svg viewBox="0 0 230 156"><g fill="#fffbe2"><path d="M118 8l12 36 36 12-36 12-12 36-12-36-36-12 36-12z"/><path d="M52 46l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M188 72l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/></g><path d="M34 140c50-26 128-26 176 0" stroke="#fffbe2" stroke-width="10" fill="none" stroke-linecap="round"/></svg>';
   var FN = { settings: { c: 'w', ico: I_SET, big: B_SET }, wish: { c: 'w', ico: I_NOTE, big: B_NOTE }, search: { c: 'w', ico: I_FIND + '<i class="gs-ico"></i>', big: B_FIND + '<i class="gs-ico gs-big"></i>' },
     charts: { c: 'y', ico: I_MEDAL, big: B_MEDALS }, recent: { c: 'y', ico: I_SPARK, big: B_SPARK } };
@@ -383,21 +409,45 @@
     if (it.id === 'settings') { rowsBack = 'home'; view = 'settings'; return render(); }
     if (it.id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
     if (it.id === 'search') return openSearch();
-    choice = it.id; rsel.choice = 0; view = 'choice'; render();
+    choice = it.id; rsel.choice = 0; view = 'choice'; dlgOpen(); render();
   }
   function goMenu() { note = ''; view = 'home'; hrow = 0; ha = 0; render(); }
-  // Charts / Recent Arrivals: a panel with a few lists to pick from
+  // ---------- 3DS dialogs: a cream box over the dimmed screen, the button as a full-width bar along its bottom.
+  // As on the console they fade in and out in about a fifth of a second (no zoom); only opening/closing animates.
+  var dlgFresh = false, dlgClosing = false;
+  function dlgWrap(inner) { var a = dlgFresh ? ' in' : ''; return '<div class="dlg3-wrap' + a + '">' + inner + '</div>'; }
+  function dlgTop(title, text) {
+    return dlgWrap('<div class="dlg3 dt"><div class="dlg3-h">' + esc(title) + '</div><div class="dlg3-t">' + esc(text).replace(/\n/g, '<br>') + '</div></div>');
+  }
+  function dlgBottom(inner, btn) {
+    return dlgWrap('<div class="dlg3 db"><div class="dlg3-in">' + inner + '</div><button class="dlg3-b" data-back="1">' + esc(btn) + '</button></div>');
+  }
+  function dlgOpen() { dlgFresh = true; }
+  function dlgDone() { dlgFresh = false; }
+  function closeDlg(fn) {
+    var w = document.querySelectorAll('.dlg3-wrap');
+    if (!w.length || dlgClosing) { fn(); return; }
+    dlgClosing = true;
+    for (var i = 0; i < w.length; i++) { w[i].classList.remove('in'); w[i].classList.add('out'); }
+    setTimeout(function () { dlgClosing = false; fn(); }, 170);
+  }
+  function cinfoSplit(t) { var i = t.indexOf('\n'); return i < 0 ? ['', t] : [t.slice(0, i), t.slice(i + 1)]; }
+
+  // Charts / Recent Arrivals: a dialog over the menu with the lists to pick from
   var choice = '', rowsBack = 'menu';
   function choiceOpts() { return choice === 'charts' ? ['stars', 'updated'] : ['created', 'updated']; }
   function renderChoice() {
-    var T = L(), opts = choiceOpts(), i = rsel.choice;
-    top.innerHTML = sbar() + '<div class="t-body">' + head(choice === 'charts' ? T.charts : T.arrivals) +
-      '<div class="t-info"><div class="scan">' + esc(T.cinfo[choice]) + '</div></div>' + balance() + '</div>';
-    bottom.innerHTML = '<div class="bt"><div class="choice">' + opts.map(function (k, j) {
+    var T = L(), opts = choiceOpts(), i = rsel.choice, ci = cinfoSplit(T.cinfo[choice]);
+    var it = home[ha];                         // the menu stays underneath, its tile still picked
+    if (!it || it.id !== choice) for (var h = 0; h < home.length; h++) if (home[h].id === choice) { ha = h; hrow = 0; }
+    renderHome();
+    top.insertAdjacentHTML('beforeend', dlgTop(ci[0] || (choice === 'charts' ? T.charts : T.arrivals), ci[1]));
+    bottom.insertAdjacentHTML('beforeend', dlgBottom('<div class="dlg3-sec">' + esc(choice === 'charts' ? T.charts : T.arrivals) + '</div>' + opts.map(function (k, j) {
       return '<button class="pop-row' + (j === i ? ' sel' : '') + '" data-ch="' + j + '">' + esc(T.lists[k]) + '</button>';
-    }).join('') + '</div>' + backBtn() + '</div>';
+    }).join(''), T.back));
+    dlgDone();
   }
-  function choiceAct(j) { var k = choiceOpts()[j]; openList(k, L().lists[k], sorted(all, k), 'choice'); }
+  function choiceAct(j) { var k = choiceOpts()[j]; closeDlg(function () { openList(k, L().lists[k], sorted(all, k), 'choice'); }); }
 
   function pages() { return Math.max(1, Math.ceil(list.length / PAGE)); }
   function tiles() {           // the tiles of the current page: [Info] [prev?] titles [next?]
@@ -411,13 +461,14 @@
   function openList(key, title, items, backTo) {
     lkey = key; ltitle = title; list = items; lsrc = items.slice(); page = 0; sel = 0; sortOpen = false; listBack = backTo || 'home';
     sortBy = key === 'stars' || key === 'updated' || key === 'created' ? key : key === 'wish' || key === 'hist' || key === 'search' ? '' : 'stars';
-    lastX = {}; view = 'list'; render();
+    lastX = {}; view = 'list'; if (!items.length) dlgOpen(); render();
   }
   function renderList() {
     var t = tiles(), cs = t[sel] || {}, n = pages();
     if (!t.length) {
       top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + '<div class="t-banner empty"></div>' + balance() + '</div>';
-      bottom.innerHTML = '<div class="bt">' + infoCard(null, lkey === 'wish' ? L().emptyWish : L().emptyHist) + backBtn() + '</div>';
+      bottom.innerHTML = '<div class="bt"></div>' + dlgBottom('<div class="dlg3-msg">' + esc(lkey === 'wish' ? L().emptyWish : L().emptyHist) + '</div>', 'OK');
+      dlgDone();
       return;
     }
     var topInner = turning ? '<div class="t-wait">' + ring() + '</div>' :
@@ -434,12 +485,14 @@
     });
     h += '</div></div>' + backBtn() + '<span class="b-page">' + esc(L().pageOf(page + 1, n)) + '</span>' +
       '<button class="b-sort" data-sort="1">' + esc(L().sort) + '</button>';
+    h += '</div>';
     if (sortOpen) {
-      h += '<div class="pop"><div class="pop-box panel"><div class="pop-h">' + esc(L().sortT) + '</div>' + ['stars', 'updated', 'name'].map(function (k, i) {
+      h += dlgBottom('<div class="dlg3-sec">' + esc(L().sortT) + '</div>' + ['stars', 'updated', 'name'].map(function (k, i) {
         return '<button class="pop-row' + (i === ssel ? ' sel' : '') + (k === sortBy ? ' cur' : '') + '" data-sortby="' + k + '">' + esc(L().sorts[k]) + '</button>';
-      }).join('') + '</div></div>';
+      }).join(''), L().back);
+      dlgDone();
     }
-    bottom.innerHTML = h + '</div>';
+    bottom.innerHTML = h;
     place('trk', 'list' + page);
   }
   function moveList(step) {
@@ -457,8 +510,7 @@
     if (it.nav) turnPage(it.nav); else openDetail(it.x, 'list');
   }
   function setSort(k) {
-    sortBy = k; sortOpen = false;
-    list = sorted(lsrc, k); page = 0; sel = 0; render();
+    closeDlg(function () { sortBy = k; sortOpen = false; list = sorted(lsrc, k); page = 0; sel = 0; render(); });
   }
 
   var GEAR = '<svg viewBox="0 0 16 16" width="18" height="18"><path fill="#f08a16" d="M7 1h2l.4 1.8 1.3.6 1.6-1 1.4 1.4-1 1.6.6 1.3L15 7v2l-1.8.4-.6 1.3 1 1.6-1.4 1.4-1.6-1-1.3.6L9 15H7l-.4-1.8-1.3-.6-1.6 1-1.4-1.4 1-1.6-.6-1.3L1 9V7l1.8-.4.6-1.3-1-1.6 1.4-1.4 1.6 1 1.3-.6z"/><circle cx="8" cy="8" r="2.4" fill="#fff"/></svg>';
@@ -914,7 +966,7 @@
     if (d.wish) { var w = prefs.wish.indexOf(cur.slug); if (w >= 0) prefs.wish.splice(w, 1); else prefs.wish.unshift(cur.slug); savePrefs(); render(); return; }
     if (d.qi != null) { if (+d.qi === qsel) openDetail(results[qsel], 'search'); else { qsel = +d.qi; render(); } return; }
     if (d.ci != null) { pickTile(+d.ci); return; }
-    if (d.sort) { sortOpen = !sortOpen; ssel = ['stars', 'updated', 'name'].indexOf(sortBy); render(); return; }
+    if (d.sort) { if (sortOpen) { back(); return; } sortOpen = true; dlgOpen(); ssel = ['stars', 'updated', 'name'].indexOf(sortBy); render(); return; }
     if (d.sortby) { setSort(d.sortby); return; }
     if (d.back) { back(); return; }
     if (d.pick != null) { fsel = +d.pick; render(); return; }
@@ -927,10 +979,14 @@
   }
   function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
+    if (!dlgClosing && document.querySelector('.dlg3-wrap') && (sortOpen || view === 'choice' || (view === 'list' && !list.length))) { closeDlg(back2); return; }
+    back2();
+  }
+  function back2() {
     if (view === 'download' || view === 'dlconf' || view === 'dlthanks' || view === 'dldone') { dl = null; view = 'detail'; }
     else if (sortOpen) sortOpen = false;
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
-    else if (view === 'list') view = listBack;
+    else if (view === 'list') { view = listBack; if (view === 'choice') dlgOpen(); }
     else if (view === 'cats' || view === 'settings') view = rowsBack;
     else if (view === 'choice') view = 'home';
     else if (view === 'about') view = 'settings';
