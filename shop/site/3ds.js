@@ -151,6 +151,25 @@
   var query = '', qsel = 0, results = [], msel = 0, cur = null, from = 'list', dl = null, turning = 0;
   var top, bottom, net = { on: true, bars: 4 }, bat = { level: 1, charging: false };
 
+  // ---------- visits: anonymous counts for the owner's panel (3DS traffic) ----------
+  // A random id kept by this browser, the action and the title; no account, no search text, no IP (the
+  // server keeps the country only). Skipped with Do Not Track and when the page runs on this PC (testing).
+  var VISITS = 'https://eshop-u-reviews.mirnuvikiara.workers.dev/visit';
+  function visitId() {
+    try {
+      var v = localStorage.getItem('eshopu3ds_vid');
+      if (!v || !/^[a-z0-9]{16}$/.test(v)) { v = ''; for (var i = 0; i < 16; i++) v += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); localStorage.setItem('eshopu3ds_vid', v); }
+      return v;
+    } catch (e) { return ''; }
+  }
+  function visit(what, x) {
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]visits=1/.test(location.search)) return;
+    var id = visitId(); if (!id) return;
+    var item = x && x.slug ? '3ds:' + String(x.slug).replace(/[^A-Za-z0-9_.+-]/g, '-').slice(0, 76) : '';
+    new Image().src = VISITS + '?id=' + id + '&what=' + what + (item ? '&item=' + encodeURIComponent(item) : '');
+  }
+
   // ---------- data ----------
   function load() {
     fetch(DB, { cache: 'default' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
@@ -187,7 +206,7 @@
         if (items.length) big.push({ k: c, items: items });
       });
       buildHome();
-      view = 'home'; render();
+      view = 'home'; render(); visit('open');
     }).catch(function () { failed = true; render(); });
   }
   function sorted(src, by) {
@@ -650,9 +669,9 @@
     var go = document.getElementById('sgo'); go.textContent = T.search + ' (' + hits.length + ')'; go.disabled = !hits.length;
     if (!focused && !had._f) { had._f = 1; had.focus(); }
   }
-  function runSearch() { var hits = searchHits(); if (hits.length) openList('search', L().results(hits.length), hits, 'search'); }
+  function runSearch() { visit('search'); var hits = searchHits(); if (hits.length) openList('search', L().results(hits.length), hits, 'search'); }
 
-  function openDetail(x, origin) { if (!x) return; cur = x; from = origin; fsel = 0; view = 'detail'; render(); }
+  function openDetail(x, origin) { if (!x) return; if (x !== cur) visit('title', x); cur = x; from = origin; fsel = 0; view = 'detail'; render(); }
   function renderDetail() {
     var x = cur, T = L(), fs = filesOf(x), primary = fs[0], others = fs.slice(1);
     var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
@@ -861,6 +880,7 @@
     return ['f', 'b', 'l', 'r', 't', 'd'].map(function (k) { return '<i class="' + cls + ' ' + k + '">' + ((inner || {})[k] || '') + '</i>'; }).join('');
   }
   function startDownload() {
+    visit('download', cur);
     var short = prefs.anim === 'short';
     dl.G = short ? 1 : Math.max(2, Math.min(4, Math.round(dl.n / 60)));
     dl.N = dl.G * 4; dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
