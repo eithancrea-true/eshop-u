@@ -56,7 +56,7 @@
       doneHead: 'Software Download Complete', doneBub: 'Your software download has finished.\nDo you want to keep browsing the shop?',
       doneTxt: 'Save the file to the SD card of your 3DS.', cont: 'Continue', secSet: 'Settings', secOther: 'Other',
       dling: 'Downloading Software', dest: 'Destination: SD Card', downloading: 'Downloading…', done: 'Download complete!',
-      warn: 'Keep this page open.', save: 'Save file', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
+      warn: 'Keep this page open.', save: 'Save file', saving: 'Downloading… ', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], date: function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); },
       m: { search: ['Search for Software', 'Find a title by name, author or kind.'], cats: ['Categories', 'Browse titles by category.'],
         wish: ['Wish List', 'Titles you starred on their page. Saved in this browser.'], hist: ['Download History', 'Titles you downloaded here, latest first.'],
@@ -101,7 +101,7 @@
       doneHead: 'Descarga de programa completada', doneBub: 'Ha terminado la descarga del programa.\n¿Quieres seguir viendo la tienda?',
       doneTxt: 'Guarda el archivo en la tarjeta SD de tu 3DS.', cont: 'Continuar', secSet: 'Configuración', secOther: 'Otros',
       dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
-      warn: 'No cierres esta página.', save: 'Guardar archivo', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
+      warn: 'No cierres esta página.', save: 'Guardar archivo', saving: 'Descargando… ', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
       days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], date: function (d) { return d.getDate() + '/' + (d.getMonth() + 1); },
       m: { search: ['Buscar programas', 'Busca un programa por nombre, autor o tipo.'], cats: ['Categorías', 'Explora los programas por categoría.'],
         wish: ['Lista de deseos', 'Los programas que marcaste con la estrella en su página. Se guarda en este navegador.'], hist: ['Historial de descargas', 'Lo que descargaste aquí, lo más reciente primero.'],
@@ -721,7 +721,62 @@
     var f = filesOf(cur)[0]; if (!f) return;
     dl = { x: cur, f: f, n: f.size ? nblocks(f.size) : 48 }; view = 'dlconf'; render();
   }
+  // ---------- the real download, in the background while the animation plays ----------
+  // The file hosts send no CORS headers, so it comes through the eShop-U worker, which passes on only
+  // Universal-DB's own download links. When it's done, Save File hands over the file at once; if anything
+  // fails (or the file is huge, or the browser is too old), Save File is the plain link to the author's file.
+  var DLPROXY = 'https://eshop-u-reviews.mirnuvikiara.workers.dev/dl?u=', BGMAX = 256 * 1048576;
+  function bgFetch(d) {
+    if (!window.fetch || !window.Blob || !window.URL || !URL.createObjectURL || (d.f.size && d.f.size > BGMAX)) return;
+    var ac = window.AbortController ? new AbortController() : null, b = { state: 'loading', got: 0, total: d.f.size || 0, ac: ac };
+    d.bg = b;
+    fetch(DLPROXY + encodeURIComponent(d.f.url), ac ? { signal: ac.signal } : {}).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      b.total = +r.headers.get('Content-Length') || b.total;
+      // the catalogue had no size: use the real one, if the first row hasn't started yet
+      if (!d.f.size && b.total && d === dl && view === 'download' && d.stage === 0 && d.t0 && performance.now() - d.t0 < d.intro * 800) {
+        d.n = nblocks(b.total); pieces(d);
+      }
+      if (!r.body || !r.body.getReader) return r.blob();
+      var rd = r.body.getReader(), parts = [];
+      function pump() {
+        return rd.read().then(function (x) {
+          if (x.done) return new Blob(parts, { type: 'application/octet-stream' });
+          parts.push(x.value); b.got += x.value.length; bgShow(d); return pump();
+        });
+      }
+      return pump();
+    }).then(function (blob) {
+      b.url = URL.createObjectURL(blob); b.state = 'ready'; bgShow(d);
+      if (b.want) saveNow(d);
+    }).catch(function () {
+      if (b.state === 'gone') return;
+      b.state = 'failed'; bgShow(d);
+      if (b.want) location.href = d.f.url;
+    });
+  }
+  function bgPct(b) { return b.total ? Math.min(99, Math.floor(b.got / b.total * 100)) : 0; }
+  function bgShow(d) {           // keep the bottom screen's numbers and the Save File button up to date
+    if (d !== dl || !d.bg) return;
+    var b = d.bg, p = document.getElementById('dlpct'), s = document.getElementById('save'), T = L();
+    if (p) p.textContent = b.state === 'loading' ? bgPct(b) + '%' : '';
+    if (s) {
+      if (b.state === 'ready') { s.href = b.url; s.textContent = T.save; s.classList.remove('wait'); }
+      else if (b.state === 'loading') { s.textContent = T.saving + bgPct(b) + '%'; s.classList.add('wait'); }
+      else { s.href = d.f.url; s.textContent = T.save; s.classList.remove('wait'); }
+    }
+  }
+  function saveNow(d) {
+    var a = document.createElement('a'); a.href = d.bg.url; a.download = d.f.name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
+  }
+  function dropDl() {            // leaving the download: stop the transfer and free the file
+    var b = dl && dl.bg; if (!b) return;
+    if (b.state === 'loading' && b.ac) { b.state = 'gone'; b.ac.abort(); }
+    if (b.url) setTimeout(function () { URL.revokeObjectURL(b.url); }, 60000);
+  }
   function later() {
+    dropDl();
     var x = dl ? dl.x : cur;
     if (prefs.wish.indexOf(x.slug) < 0) { prefs.wish.unshift(x.slug); savePrefs(); }
     dl = null; cur = x; view = 'detail'; render(); toast(L().laterMsg);
@@ -760,6 +815,11 @@
     bottom.innerHTML = '<div class="bt"><div class="dn"><div>' + esc(T.doneTxt) + '</div><div class="dn-f">' + esc(f.name + ' · ' + n) + '</div>' +
       '<a class="cf-b blue" href="' + esc(f.url) + '" download="' + esc(f.name) + '" rel="noopener" id="save">' + esc(T.save) + '</a></div>' +
       '<button class="cf-b dn-go" data-dldone="1">' + esc(T.cont) + '</button></div>';
+    bgShow(dl);
+    document.getElementById('save').addEventListener('click', function (e) {     // still arriving: save it the moment it's done
+      var b = dl && dl.bg; if (!b || b.state !== 'loading') return;
+      e.preventDefault(); b.want = true;
+    });
   }
   // the eShop-U bag (the logo: gradient bag, handle and white U) as a little mascot; the U is its smile
   var EUG = '<linearGradient id="eug" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248"><stop offset="0" stop-color="#FFA41B"/><stop offset=".55" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>';
@@ -879,24 +939,29 @@
   function cubeFaces(cls, inner) {
     return ['f', 'b', 'l', 'r', 't', 'd'].map(function (k) { return '<i class="' + cls + ' ' + k + '">' + ((inner || {})[k] || '') + '</i>'; }).join('');
   }
+  // how many pieces drop into the box: one more each time the size grows by about a quarter (3 for a tiny
+  // file, ~10 for 5 MB, ~16 for 25 MB, ~29 for 500 MB); rows of 4, the last one with 1-4
+  function pieces(d) {
+    var short = prefs.anim === 'short', P = Math.round(2 + 3 * Math.log(1 + d.n / 8) / Math.LN2);
+    P = Math.max(short ? 1 : 3, Math.min(48, short ? Math.ceil(P / 3) : P));
+    d.G = Math.ceil(P / 4); d.N = P;
+    d.cnt = []; for (var r0 = 0; r0 < d.G; r0++) d.cnt.push(Math.min(4, P - r0 * 4));
+    d.gd = ENTER + PAUSE + 3 * SP / VEL + (EDGE + 40) / VEL;
+    d.tF = d.intro + (d.G - 1) * (d.gd + GAP) + ENTER + PAUSE + 3 * SP / VEL + .9;
+    d.cols = []; d.shp = [];
+    for (var g = 0; g < d.G; g++) { var c = [], q = []; for (var j = 0; j < 4; j++) { c.push(Math.floor(Math.random() * GUM.length)); q.push(SHAPES[Math.floor(Math.random() * SHAPES.length)]); } d.cols.push(c); d.shp.push(q); }
+  }
   function startDownload() {
     visit('download', cur);
-    var short = prefs.anim === 'short';
-    // the bigger the download, the more pieces go into the box: one more piece each time the size grows by about
-    // a quarter (3 for a tiny file, ~10 for 5 MB, ~16 for 25 MB, ~29 for 500 MB); rows of 4, the last one with 1-4
-    var P = Math.round(2 + 3 * Math.log(1 + dl.n / 8) / Math.LN2);
-    P = Math.max(short ? 1 : 3, Math.min(48, short ? Math.ceil(P / 3) : P));
-    dl.G = Math.ceil(P / 4); dl.N = P;
-    dl.cnt = []; for (var r0 = 0; r0 < dl.G; r0++) dl.cnt.push(Math.min(4, P - r0 * 4)); dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
-    dl.gd = ENTER + PAUSE + 3 * SP / VEL + (EDGE + 40) / VEL;
-    dl.tF = dl.intro + (dl.G - 1) * (dl.gd + GAP) + ENTER + PAUSE + 3 * SP / VEL + .9;
-    dl.cols = []; dl.shp = [];
-    for (var g = 0; g < dl.G; g++) { var c = [], q = []; for (var j = 0; j < 4; j++) { c.push(Math.floor(Math.random() * GUM.length)); q.push(SHAPES[Math.floor(Math.random() * SHAPES.length)]); } dl.cols.push(c); dl.shp.push(q); }
+    dl.intro = prefs.anim === 'short' ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
+    pieces(dl);
+    bgFetch(dl);
     dl.still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     gumAtlas();
     view = 'download'; render();
     dl.t0 = dl.last = performance.now(); requestAnimationFrame(anim);
   }
+
   function renderDownload() {
     var T = L(), x = dl.x, hk = '', gm = '';
     for (var j = 0; j < 4; j++) { hk += '<i class="hk3"></i>'; gm += '<b class="gq"></b>'; }
@@ -909,7 +974,7 @@
           t: '<i class="rib"></i><i class="rib h"></i>' }) +
           '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + '<i class="kn"></i></i></b></b>' +
       '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
-    bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + '\n' + esc(T.warn) + '</div>' +
+    bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + ' <b id="dlpct"></b>\n' + esc(T.warn) + '</div>' +
       '<button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button></div></div>';
     var box = document.getElementById('dlbox');
     dl.el = { hk: top.querySelectorAll('.hk3'), gm: top.querySelectorAll('.gq'), bag: document.getElementById('dlbag'), box: box,
@@ -918,6 +983,8 @@
   function anim(now) {
     if (!dl || view !== 'download' || !dl.el) return;
     var t = (now - dl.t0) / 1000, dt = Math.min(.05, (now - dl.last) / 1000), el = dl.el, j;
+    // the box is full but the file is still coming: hold here, the pieces in, until it has arrived
+    if (t >= dl.tF && dl.stage < 1 && dl.bg && dl.bg.state === 'loading') { dl.t0 += now - dl.last; t = (now - dl.t0) / 1000; }
     dl.last = now;
     // the camera sways a little so the depth shows
     var yaw = 0;
@@ -1034,7 +1101,7 @@
     if (d.dlabout) { dl.about = !dl.about; thanksBottom(); return; }
     if (d.dlnow) { startDownload(); return; }
     if (d.dllater) { later(); return; }
-    if (d.dldone) { dl = null; view = 'detail'; render(); return; }
+    if (d.dldone) { dropDl(); dl = null; view = 'detail'; render(); return; }
   }
   function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
@@ -1042,7 +1109,7 @@
     back2();
   }
   function back2() {
-    if (view === 'download' || view === 'dlconf' || view === 'dlthanks' || view === 'dldone') { dl = null; view = 'detail'; }
+    if (view === 'download' || view === 'dlconf' || view === 'dlthanks' || view === 'dldone') { dropDl(); dl = null; view = 'detail'; }
     else if (sortOpen) sortOpen = false;
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
     else if (view === 'list') { view = listBack; if (view === 'choice') dlgOpen(); }

@@ -810,3 +810,4 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   -webkit-filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,80,90,.35)); filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,80,90,.35)); }
 .geisha-news .t-banner.fnb2 .gn-big { display: block; width: 150px; height: 150px; background-repeat: no-repeat; background-size: 160.7px 703.6px; background-position: 0 -132.1px;
   -webkit-filter: brightness(0) invert(1); filter: brightness(0) invert(1); opacity: .6; }
+.t3-screen .dn a.cf-b.wait { opacity: .75; cursor: progress; }
