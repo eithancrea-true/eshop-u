@@ -748,3 +748,22 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   -webkit-filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,0,0,.35)); filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
 .geisha-back .b-back:active .gb-ico { background-position: 0 -264.0px; -webkit-filter: none; filter: none; }
 .b-page { left: 64px; }
+
+/* the Menu buttons show the original eShop menu book (archived Geisha image, loaded at runtime) */
+.geisha-book .h-menu i, .geisha-book .card-tab i { border: 0; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: center; background-size: contain;
+  -webkit-filter: drop-shadow(0 0 .7px #fff) drop-shadow(0 1px 1px rgba(120,50,0,.4)); filter: drop-shadow(0 0 .7px #fff) drop-shadow(0 1px 1px rgba(120,50,0,.4)); }
+.geisha-book .h-menu i { width: 14px; height: 15.3px; }
+.geisha-book .card-tab i { left: 5px; top: 4px; width: 15px; height: 16.4px; }
+.geisha-book .h-menu i::after, .geisha-book .card-tab i::after { display: none; }
+
+/* the Wii U eShop magnifier in the search buttons (menu sheet 170x1080: 0 -924, pressed orange 0 -1028, 52x52) */
+.gs-ico { display: none; }
+.geisha-back .h-go .spr { display: none; }
+.geisha-back .h-go .gs-ico { display: block; width: 15px; height: 15px; background-repeat: no-repeat; background-size: 49.04px 311.5px; background-position: 0 -266.6px; }
+.geisha-back .h-go:active .gs-ico { background-position: 0 -296.6px; }
+
+/* the function tiles (Settings / Other and the rest): a plain orange frame when selected, no glow */
+.row-a.focus .h-tile.fn.sel::before { box-shadow: inset 0 0 0 1px #ffd9a3, inset 0 2px 1px rgba(255,255,255,.55), inset 0 -2px 1px rgba(170,70,0,.35); }
+/* the orange book needs a white edge to read on the orange Menu button */
+.geisha-book .h-menu i, .geisha-book .card-tab i { -webkit-filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 1px rgba(120,50,0,.45));
+  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 1px rgba(120,50,0,.45)); }

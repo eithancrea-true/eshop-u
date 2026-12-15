@@ -247,16 +247,17 @@
   // the original eShop back arrow, from the archived Geisha sprite sheet (loaded from the public archive at runtime,
   // never copied into this repo); our own arrow stays as the fallback if the archive can't be reached
   var GEISHA_MENU = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/menu-s86d7c3ff7b.png';
-  (function () {
+  var GEISHA_BOOK = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/always01_01/btn_menu_05.png';
+  function geisha(url, css, flag) {
     var im = new Image();
     im.onload = function () {
-      var st = document.createElement('style');
-      st.textContent = '.gb-ico{background-image:url(' + GEISHA_MENU + ')}';
-      document.head.appendChild(st);
-      document.documentElement.classList.add('geisha-back');
+      var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+      document.documentElement.classList.add(flag);
     };
-    im.src = GEISHA_MENU;
-  })();
+    im.src = url;
+  }
+  geisha(GEISHA_MENU, '.gb-ico,.gs-ico{background-image:url(' + GEISHA_MENU + ')}', 'geisha-back');
+  geisha(GEISHA_BOOK, '.h-menu i,.card-tab i{background-image:url(' + GEISHA_BOOK + ')}', 'geisha-book');
   function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '<i class="gb-ico"></i></button>'; }
   function infoCard(x, pageMsg, wish) {
     if (pageMsg) return '<div class="card"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><div class="card-page">' + esc(pageMsg) + '</div></div>';
@@ -296,13 +297,13 @@
   var home = [], lastX = {};
   // the console's function buttons: white with orange line art, or gold; each has a big drawing for the top screen
   var OL = 'fill="#fff" stroke="#f0901f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
-  var I_SET = '<svg viewBox="0 0 24 24"><g ' + OL + '><path d="M9.5 8.5h10.5l-1.1 11.5h-8.3z"/><path d="M12.6 8.5V7a2.4 2.4 0 0 1 4.8 0v1.5" fill="none"/><g transform="translate(7.4 15.6) rotate(-45)"><rect x="-1.6" y="0" width="3.2" height="8.5" rx="1.6"/><path d="M-4.2-1.4a4.2 4.2 0 0 1 8.4 0V.6H1.7V-2.6h-3.4V.6h-2.5z"/></g></g></svg>';
+  var I_SET = '<svg viewBox="0 0 24 24"><g ' + OL + '><path d="M9.5 8.5h10.5l-1.1 11.5h-8.3z"/><path d="M12.6 8.5V7a2.4 2.4 0 0 1 4.8 0v1.5" fill="none"/><path transform="translate(9.6 14.6) rotate(-45) scale(.78)" vector-effect="non-scaling-stroke" d="M-1.3 -0.3A3 3 0 0 1 -1.5 -5.6L-0.8 -4.1H0.8L1.5 -5.6A3 3 0 0 1 1.3 -0.3V7.6A1.3 1.3 0 0 1 -1.3 7.6Z"/></g></svg>';
   var I_NOTE = '<svg viewBox="0 0 24 24"><g ' + OL + '><rect x="3.5" y="4.5" width="13" height="16" rx="1.6"/><path d="M6.5 4.5V2.8M9.5 4.5V2.8M12.5 4.5V2.8M6.5 9.5h7M6.5 12.5h7M6.5 15.5h5" fill="none"/><path d="M19.6 7.6l1.6 1.6-6.4 6.4-2.4.8.8-2.4z"/></g></svg>';
   var I_FIND = '<svg viewBox="0 0 24 24"><g ' + OL + ' stroke-width="2.3"><circle cx="10.3" cy="10.3" r="6.2"/><path d="M15 15l5.6 5.6" stroke-width="3.2"/></g></svg>';
   var I_MEDAL = '<svg viewBox="0 0 24 24"><g fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><path d="M8.4 13.4L6 21l2.9-1.4 1.9 2 1.4-6.2M15.6 13.4L18 21l-2.9-1.4-1.9 2-1.4-6.2"/><circle cx="12" cy="9.2" r="6.4"/><circle cx="12" cy="9.2" r="3.7"/></g></svg>';
   var I_SPARK = '<svg viewBox="0 0 24 24"><g fill="#fff"><path d="M10 2.5l1.7 4.8 4.8 1.7-4.8 1.7L10 15.5l-1.7-4.8L3.5 9l4.8-1.7z"/><path d="M18 11l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/></g><path d="M3 20.5c5-2.6 13-2.6 18 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
   var BL = 'fill="#fff" stroke="#f5a234" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
-  var B_SET = '<svg viewBox="0 0 230 156"><g ' + BL + '><path d="M98 54h100l-9 92h-82z"/><path d="M126 54V40a22 22 0 0 1 44 0v14" fill="none"/><g transform="translate(68 104) rotate(-45)"><rect x="-9" y="0" width="18" height="58" rx="9"/><path d="M-26-8a26 26 0 0 1 52 0v12h-15v-18h-22v18h-15z"/></g></g></svg>';
+  var B_SET = '<svg viewBox="0 0 230 156"><g ' + BL + '><path d="M98 54h100l-9 92h-82z"/><path d="M126 54V40a22 22 0 0 1 44 0v14" fill="none"/><path transform="translate(88 100) rotate(-45) scale(6.2)" vector-effect="non-scaling-stroke" d="M-1.3 -0.3A3 3 0 0 1 -1.5 -5.6L-0.8 -4.1H0.8L1.5 -5.6A3 3 0 0 1 1.3 -0.3V7.6A1.3 1.3 0 0 1 -1.3 7.6Z"/></g></svg>';
   var B_NOTE = '<svg viewBox="0 0 230 156"><g ' + BL + '><rect x="58" y="24" width="104" height="124" rx="9"/><path d="M80 24V8M104 24V8M128 24V8M152 24V8M80 60h60M80 84h60M80 108h60M80 130h38" fill="none"/><path d="M188 34l18 18-62 62-26 8 8-26z"/></g></svg>';
   var B_FIND = '<svg viewBox="0 0 230 156"><g ' + BL + ' stroke-width="9"><circle cx="102" cy="68" r="48"/><path d="M137 104l44 42" stroke-width="18"/></g></svg>';
   function medal(x, y, r, n) {
@@ -350,7 +351,7 @@
       '<div class="ticker"><span style="animation-delay:-' + (((Date.now() - T0) / 1000) % TICK).toFixed(2) + 's;animation-duration:' + TICK + 's">' + esc(L().ticker) + '</span></div>' + balance() + '</div>';
     var h = '<div class="bt home">' +
       '<div class="h-bar"><button class="h-menu" data-menu="1"><i></i>' + esc(L().menu) + '</button>' +
-      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 16) + '</button></div>' +
+      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 16) + '<i class="gs-ico"></i></button></div>' +
       '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">' + home.map(homeTile).join('') + '</div>' +
       '<div class="lbl">' + esc(homeLabel(it)) + '</div></div>' +
       '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
@@ -555,7 +556,7 @@
     }).join('') + '</div>';
     if (!had) {
       bottom.innerHTML = '<div class="bt"><div class="h-bar"><input id="q" type="search" autocomplete="off" placeholder="' + esc(T.find) + '">' +
-        '<span class="h-go">' + spr('find', 16) + '</span></div><div class="s-filters" id="sf"></div>' + backBtn() +
+        '<span class="h-go">' + spr('find', 16) + '<i class="gs-ico"></i></span></div><div class="s-filters" id="sf"></div>' + backBtn() +
         '<button class="pill go s-go" data-go="1" id="sgo"></button></div>';
       had = document.getElementById('q'); had.value = query;
     }
