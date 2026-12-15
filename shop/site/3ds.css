@@ -185,45 +185,36 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .dt-links a:hover { border-color: #f7931e; color: #e8730c; }
 
 /* ---- download: front view, a belt carries strips of 5 pearls into the app's cube ---- */
-.dl-top { position: absolute; inset: 18px 0 0 0; overflow: hidden; background: linear-gradient(#fdf7e6 0%, #fbe9c2 55%, #f3d08f 100%); }
-.dl-floor { position: absolute; left: -50%; right: -50%; top: 150px; height: 160px; transform: perspective(260px) rotateX(64deg); transform-origin: 50% 0;
-  background: radial-gradient(circle, rgba(255,255,255,.55) 0 2px, transparent 2.5px) 0 0 / 22px 22px, linear-gradient(#ffd99c, #f1b25a); }
-.dl-shadow { position: absolute; left: 132px; top: 160px; width: 80px; height: 12px; border-radius: 50%; background: radial-gradient(rgba(120,70,0,.35), transparent 70%); }
-.dl-cube { position: absolute; left: 140px; top: 100px; width: 64px; height: 64px; transform-origin: 50% 100%; }
-.dl-lid { position: absolute; left: 0; right: 0; top: -12px; height: 13px; clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
-  background: linear-gradient(#f6e7c6, #d2b47a); }
-.dl-lid::before { content: ""; position: absolute; inset: 0; clip-path: inherit; background: linear-gradient(90deg, rgba(255,255,255,.5), transparent 40%, rgba(0,0,0,.08)); }
-.dl-lid i { position: absolute; left: 20%; right: 20%; top: 3px; height: 8px; border-radius: 50%; background: radial-gradient(#5a4220, #8a6a3a); box-shadow: inset 0 2px 2px rgba(0,0,0,.4); }
-.dl-face { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; background: #f7f0de; border: 2px solid #fff; box-shadow: 0 0 0 1px #d7c49b, 0 3px 6px rgba(120,80,20,.3); }
-.dl-face i { position: absolute; inset: 0; background: var(--c, #ddd) center / cover no-repeat; image-rendering: pixelated; }
-.dl-face .dim { filter: grayscale(1) brightness(1.15); opacity: .35; }
-.dl-face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.45), transparent 45%); }
-.dl-belt { position: absolute; left: 200px; right: -12px; top: 74px; height: 8px; border-radius: 4px; background-color: #8d8f97;
-  background-image: repeating-linear-gradient(90deg, #6f7179 0 3px, #9ea0a8 3px 14px); box-shadow: 0 2px 2px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.4); }
-.dl-belt::after { content: ""; position: absolute; left: 118px; top: 8px; width: 8px; height: 70px; background: linear-gradient(90deg, #9a9ca4, #6d6f77); }
-.dl-belt .roll { position: absolute; top: -2px; width: 12px; height: 12px; border-radius: 50%; background: conic-gradient(#55575e 0 25%, #a7a9b1 0 50%, #55575e 0 75%, #a7a9b1 0); border: 1px solid #4a4b50; }
-.dl-belt .roll.a { left: -6px; }
-.dl-belt .roll.b { left: 186px; }
-.dl-strip { position: absolute; left: 0; top: 61px; height: 13px; border-radius: 4px 4px 0 0; background: rgba(255,255,255,.75); border: 1px solid #c9b994; border-bottom: 0; }
-.dl-pearl { position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; z-index: 2;
-  background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--o) 45%, rgba(0,0,0,.25) 100%), var(--o); box-shadow: 0 0 4px var(--o); }
-.dl-name { position: absolute; left: 0; right: 0; top: 178px; text-align: center; font-size: 13px; font-weight: 800; color: #6b5328; }
-.dl-top.done .dl-cube { animation: dl-pop .7s cubic-bezier(.3,1.6,.5,1) both; }
+.dl-top { position: absolute; inset: 18px 0 0 0; overflow: hidden; background: linear-gradient(#ffe9b0 0%, #ffc874 42%, #ff9e3c 100%); }
+.dl-floor { position: absolute; left: -50%; right: -50%; top: 150px; height: 180px; transform: perspective(240px) rotateX(66deg); transform-origin: 50% 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(170,85,8,.22) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(170,85,8,.22) 0 1px, transparent 1px 26px),
+    linear-gradient(#ffb258, #ef7f0c); }
+.dl-floor::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 46px; background: linear-gradient(#ffd591, transparent); }
+.dl-bubs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.dl-bub { position: absolute; bottom: 70px; border-radius: 50%; box-shadow: inset 0 1px 1px rgba(255,255,255,.75), 0 0 4px rgba(255,255,255,.35);
+  opacity: 0; animation-name: dl-rise; animation-timing-function: ease-in; animation-iteration-count: infinite; }
+@keyframes dl-rise { 0% { transform: translateY(44px) scale(.55); opacity: 0; } 18% { opacity: .95; } 82% { opacity: .85; } 100% { transform: translateY(-128px) scale(1); opacity: 0; } }
+.dl-shadow { position: absolute; left: 50%; margin-left: -34px; top: 150px; width: 68px; height: 11px; border-radius: 50%;
+  background: radial-gradient(rgba(120,60,0,.42), transparent 70%); animation: dl-shw 1.8s ease-in-out infinite; }
+.dl-tile { position: absolute; left: 50%; margin-left: -33px; top: 74px; width: 66px; height: 66px; border-radius: 10px; padding: 4px;
+  background: linear-gradient(#ffb35c, #f1830f); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 7px rgba(120,60,0,.4); animation: dl-bob 1.8s ease-in-out infinite; }
+.dl-tile .ico { width: 58px; height: 58px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
+@keyframes dl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes dl-shw { 0%, 100% { transform: scale(1); opacity: .42; } 50% { transform: scale(.76); opacity: .24; } }
+.dl-name { position: absolute; left: 8px; right: 8px; top: 170px; text-align: center; font-size: 13px; font-weight: 800; color: #6b3d06; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+.dl-top.done .dl-shadow, .dl-top.done .dl-bubs { display: none; }
+.dl-top.done .dl-tile { animation: dl-pop .7s cubic-bezier(.3,1.6,.5,1) both; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 16px 4px rgba(255,220,120,.9); }
 @keyframes dl-pop { 0% { transform: scale(1); } 40% { transform: translateY(-12px) scale(1.12); } 100% { transform: none; } }
-.dl-top.done .dl-face { box-shadow: 0 0 0 1px #d7c49b, 0 0 14px 4px rgba(255,200,80,.8); }
-.dl-bottom { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; text-align: center; }
-.dl-dest { font-size: 11px; color: #7d765a; }
-.dl-msg { font-size: 14px; font-weight: 800; color: #444; }
-.dl-bar { width: 100%; height: 14px; border-radius: 7px; background: #ebe8da; border: 1px solid #c9c4ac; overflow: hidden; }
-.dl-bar i { display: block; height: 100%; width: 0; border-radius: 7px; background: linear-gradient(#ffb04a, #f07a0c); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.dl-bottom { position: absolute; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 0 16px; text-align: center; }
+.dl-dest { font-size: 13px; font-weight: 700; color: #6d6650; }
+.dl-sep { width: 80%; height: 1px; background: #d8d2bb; }
+.dl-msg { font-size: 14px; font-weight: 800; color: #555; }
 .dl-blocks { font-size: 12px; font-weight: 800; color: #b06a1a; }
-.dl-warn { font-size: 10px; color: #7d765a; }
+.dl-warn { font-size: 10.5px; color: #8a8368; line-height: 1.3; }
 .dl-act { display: flex; gap: 8px; margin-top: 4px; }
-.pill { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 16px; border-radius: 13px; cursor: pointer; text-decoration: none;
-  border: 1px solid #b9b7ac; background: linear-gradient(#ffffff, #e1e0da); color: #444; font: 700 12px "Nunito", "Segoe UI", sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-.pill.go { color: #fff; border-color: #d86d06; background: linear-gradient(#ffa23a, #f07a0c); }
-
-@media (prefers-reduced-motion: reduce) { .colon, .ticker span, .ring, .dl-top.done .dl-cube { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .colon, .ticker span, .ring, .dl-tile, .dl-bub, .dl-shadow, .dl-top.done .dl-tile { animation: none !important; } }
 
 /* ===== closer to the console: glossy buttons, bevelled selection frame, home tiles, Info panels ===== */
 .t3-screen { --gl: linear-gradient(#ffffff 0%, #fafaf7 46%, #e7e6df 54%, #f1f0ea 100%);

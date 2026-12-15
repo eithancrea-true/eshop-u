@@ -543,84 +543,43 @@
     bottom.innerHTML = h;
   }
 
-  // ---------- download: a belt brings strips of 5 pearls and drops them into the app's cube ----------
-  var COLS = ['#ff5a4e', '#ffc93c', '#52cf6a', '#3aa8ff', '#b46cff'];
-  var GEO = { endX: 206, beltY: 74, sp: 13, gap: 34, startX: 420, mouthX: 172, mouthY: 104 };
+  // ---------- download: the 3DS eShop "Downloading Software" screen ----------
+  var BUB = ['#ffcf3e', '#ff9a3e', '#ff5d8f', '#51c6ff', '#67d66a', '#b46cff'];
   function startDownload(x, f) {
-    var n = f.size ? nblocks(f.size) : 48, groups = Math.max(2, Math.min(10, Math.ceil(n / 24)));
-    if (prefs.anim === 'short') groups = 2;
-    var P = groups * 5, dur = prefs.anim === 'short' ? 1700 : Math.min(9000, Math.max(3200, 1600 + groups * 650));
-    var dist = GEO.startX - GEO.endX + (groups - 1) * (5 * GEO.sp + GEO.gap) + 4 * GEO.sp;
-    dl = { x: x, f: f, n: n, groups: groups, P: P, v: dist / dur, t0: performance.now(), done: false, got: 0, last: -1e9 };
+    var n = f.size ? nblocks(f.size) : 48;
+    var dur = prefs.anim === 'short' ? 1500 : Math.min(7000, Math.max(2800, 1400 + n * 60));
+    dl = { x: x, f: f, n: n, done: false };
     view = 'download'; render();
-    requestAnimationFrame(tick);
+    dl.timer = setTimeout(finishDownload, dur);
   }
-  function pearlX(i, t) { var g = Math.floor(i / 5), j = i % 5; return GEO.startX + g * (5 * GEO.sp + GEO.gap) + j * GEO.sp - dl.v * t; }
-  function tick(now) {
+  function finishDownload() {
     if (!dl || view !== 'download' || dl.done) return;
-    var t = now - dl.t0, got = 0, i, el, x, y, u, pe = dl.pe, tr = dl.tr;
-    for (i = 0; i < dl.P; i++) {
-      x = pearlX(i, t); el = pe[i];
-      if (x > GEO.endX) {                                   // riding the belt
-        el.style.display = x > 412 ? 'none' : '';
-        el.style.transform = 'translate(' + (x - 5).toFixed(1) + 'px,' + (GEO.beltY - 10) + 'px)'; el.style.opacity = 1;
-      } else {                                              // dropping into the cube
-        got++;
-        u = (GEO.endX - x) / (dl.v * 320);
-        if (u >= 1) { el.style.display = 'none'; continue; }
-        var px = GEO.endX + (GEO.mouthX - GEO.endX) * u, py = GEO.beltY - 5 - 22 * u * (1 - u) * 2 + (GEO.mouthY - GEO.beltY + 5) * u * u;
-        el.style.display = ''; el.style.transform = 'translate(' + (px - 5).toFixed(1) + 'px,' + (py - 5).toFixed(1) + 'px) scale(' + (1 - 0.45 * u).toFixed(2) + ')';
-        el.style.opacity = (1 - u * 0.6).toFixed(2);
-      }
-    }
-    for (i = 0; i < dl.groups; i++) {                       // the strips holding each group of 5
-      x = pearlX(i * 5, t) - 4; var w = 5 * GEO.sp + 6, left = Math.max(x, GEO.endX - 2), vis = x + w - left;
-      el = tr[i];
-      if (vis <= 0 || x > 412) { el.style.display = 'none'; continue; }
-      el.style.display = ''; el.style.transform = 'translateX(' + left.toFixed(1) + 'px)'; el.style.width = vis.toFixed(1) + 'px';
-    }
-    if (got > dl.got) dl.last = t;
-    dl.got = got;
-    var p = got / dl.P, e = Math.exp(-(t - dl.last) / 110);
-    dl.cube.style.transform = 'scale(' + (1 + 0.07 * e).toFixed(3) + ',' + (1 - 0.06 * e).toFixed(3) + ')';
-    dl.lit.style.clipPath = 'inset(' + ((1 - p) * 100).toFixed(1) + '% 0 0 0)';
-    dl.belt.style.backgroundPosition = (-(dl.v * t) % 14).toFixed(1) + 'px 0';
-    dl.rolls.forEach(function (r) { r.style.transform = 'rotate(' + (-(dl.v * t) * 9 % 360).toFixed(0) + 'deg)'; });
-    var bar = document.getElementById('dlbar'), txt = document.getElementById('dlblk');
-    if (bar) bar.style.width = (p * 100).toFixed(1) + '%';
-    if (txt) txt.textContent = Math.round(p * dl.n) + ' / ' + dl.n + ' ' + (dl.n === 1 ? L().blocks1 : L().blocksN);
-    if (got >= dl.P && t - dl.last > 380) {
-      dl.done = true;
-      prefs.hist = [{ s: dl.x.slug, f: dl.f.name, t: Date.now() }].concat(prefs.hist.filter(function (h) { return h.s !== dl.x.slug; })).slice(0, 50);
-      savePrefs(); renderDownload(); return;
-    }
-    requestAnimationFrame(tick);
+    dl.done = true;
+    prefs.hist = [{ s: dl.x.slug, f: dl.f.name, t: Date.now() }].concat(prefs.hist.filter(function (h) { return h.s !== dl.x.slug; })).slice(0, 50);
+    savePrefs(); renderDownload();
   }
   function renderDownload() {
-    var x = dl.x, f = dl.f, s = '';
+    var x = dl.x, f = dl.f, bub = '';
     if (!dl.done) {
-      for (var i = 0; i < dl.groups; i++) s += '<i class="dl-strip" style="display:none"></i>';
-      for (var j = 0; j < dl.P; j++) s += '<i class="dl-pearl" style="' + esc('display:none;--o:' + COLS[j % 5]) + '"></i>';
+      for (var i = 0; i < 9; i++) {
+        var c = BUB[i % BUB.length], lf = 8 + (i * 83 % 80), sz = 7 + (i * 37 % 7),
+            de = ((i * 47) % 320) / 100, du = 2.4 + ((i * 29) % 16) / 10;
+        bub += '<i class="dl-bub" style="' + esc('left:' + lf + '%;width:' + sz + 'px;height:' + sz + 'px;background:' + c +
+          ';animation-delay:' + de.toFixed(2) + 's;animation-duration:' + du.toFixed(2) + 's') + '"></i>';
+      }
     }
-    var face = 'background-image:' + cssUrl(x.icon) + ';--c:' + x.color;
-    top.innerHTML = sbar() + '<div class="dl-top' + (dl.done ? ' done' : '') + '">' + head(L().dling) + '<div class="dl-floor"></div>' +
-      '<div class="dl-shadow"></div><div class="dl-cube" id="dlcube"><div class="dl-lid"><i></i></div><div class="dl-face">' +
-      '<i class="dim" style="' + esc(face) + '"></i><i class="lit" id="dllit" style="' + esc(face + (dl.done ? '' : ';clip-path:inset(100% 0 0 0)')) + '"></i></div></div>' +
-      (dl.done ? '' : '<div class="dl-belt" id="dlbelt"><i class="roll a"></i><i class="roll b"></i></div>' + s) +
+    top.innerHTML = sbar() + '<div class="dl-top' + (dl.done ? ' done' : '') + '">' + head(L().dling) +
+      '<div class="dl-floor"></div><div class="dl-bubs">' + bub + '</div><div class="dl-shadow"></div>' +
+      '<div class="dl-tile">' + icon(x, 'big') + '</div>' +
       '<div class="dl-name">' + esc(x.title) + '</div></div>';
     var n = dl.n + ' ' + (dl.n === 1 ? L().blocks1 : L().blocksN);
-    bottom.innerHTML = '<div class="bt"><div class="dl-bottom panel"><div class="dl-dest">' + esc(L().dest) + '</div>' +
+    bottom.innerHTML = '<div class="bt"><div class="dl-bottom panel"><div class="dl-dest">' + esc(L().dest) + '</div><div class="dl-sep"></div>' +
       (dl.done ?
         '<div class="dl-msg">' + esc(L().done) + '</div><div class="dl-blocks">' + esc(f.name + ' · ' + n) + '</div>' +
         '<div class="dl-act"><a class="pill go" href="' + esc(f.url) + '" download="' + esc(f.name) + '" rel="noopener" id="save">' + esc(L().save) + '</a>' +
         '<button class="pill" data-dlok="1">' + esc(L().ok) + '</button></div>' :
-        '<div class="dl-msg">' + esc(L().downloading) + '</div><div class="dl-bar"><i id="dlbar"></i></div><div class="dl-blocks" id="dlblk">0 / ' + esc(n) + '</div>' +
-        '<div class="dl-warn">' + esc(L().warn) + '</div><div class="dl-act"><button class="pill" data-dlok="1">' + esc(L().cancel) + '</button></div>') + '</div></div>';
-    if (!dl.done) {
-      dl.pe = top.querySelectorAll('.dl-pearl'); dl.tr = top.querySelectorAll('.dl-strip');
-      dl.cube = document.getElementById('dlcube'); dl.lit = document.getElementById('dllit');
-      dl.belt = document.getElementById('dlbelt'); dl.rolls = [].slice.call(top.querySelectorAll('.roll'));
-    }
+        '<div class="dl-msg">' + esc(L().downloading) + '</div><div class="dl-warn">' + esc(L().warn) + '</div>' +
+        '<div class="dl-act"><button class="pill" data-dlok="1">' + esc(L().cancel) + '</button></div>') + '</div></div>';
   }
 
   // ---------- input ----------
