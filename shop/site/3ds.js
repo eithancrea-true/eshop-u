@@ -47,6 +47,14 @@
       blocks1: 'block', blocksN: 'blocks', dl: 'Download', nofile: 'This one has no direct download yet.',
       author: 'Author page', source: 'Source code', qr: 'QR to open it in the eShop on your 3DS: coming with the eShop-U plugin.',
       plat: 'Nintendo 3DS · Downloadable', rel: 'Release', others: 'Other versions',
+      proceed: 'Proceed to Download', publisher: 'Publisher', genre: 'Genre', upd: 'Last Updated', files: 'Files', links: 'Links', ver: 'Version', unavail: 'Not available',
+      dlHead: 'Download', readLower: 'Read the information on the lower screen.', software: 'Software', blocksReq: 'Blocks Required\n(SD Card)',
+      funds: 'Funds', curBal: 'Current Balance', price: 'Price', tax: 'Tax', total: 'Total', balAfter: 'Balance After Purchase', freeDl: 'Free Download',
+      thanks: 'Thank you!', nowLater: 'Please select whether you want to download this title now or later.\n\nTap Download Now to start the download immediately.',
+      dlLater: 'Download Later', dlNow: 'Download Now', aboutLater: 'About Downloading Later',
+      aboutLaterTxt: 'Download Later adds this title to your Wish List, so you can download it whenever you like.', laterMsg: 'Added to your Wish List.',
+      doneHead: 'Software Download Complete', doneBub: 'Your software download has finished.\nDo you want to keep browsing the shop?',
+      doneTxt: 'Save the file to the SD card of your 3DS.', cont: 'Continue', secSet: 'Settings', secOther: 'Other',
       dling: 'Downloading Software', dest: 'Destination: SD Card', downloading: 'Downloading…', done: 'Download complete!',
       warn: 'Keep this page open.', save: 'Save file', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], date: function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); },
@@ -55,7 +63,7 @@
         settings: ['Settings / Other', 'Language, preferred file, download animation and more.'] },
       st: { lang: ['Language', 'Language of the store.'], fmt: ['Preferred File', 'Which file to list first when a title has more than one.'],
         zoom: ['Screen Size', 'Fit fills the window. Real pixels keeps the 3DS resolution and only scales it by whole steps (1×, 2×…).'],
-        anim: ['Download Animation', 'Full shows the whole belt; Short finishes quicker.'], clrh: ['Clear Download History', 'Removes the list of titles you downloaded here.'],
+        anim: ['Download Animation', 'Full shows the whole animation; Short finishes quicker.'], clrh: ['Clear Download History', 'Removes the list of titles you downloaded here.'],
         clrw: ['Clear Wish List', 'Removes every title from your Wish List.'], about: ['About eShop-U for 3DS', 'What this store is and where its titles come from.'],
         web: ['eShop-U Website', 'Back to the eShop-U home page.'] },
       zfit: 'Fit', zpx: 'Real pixels', full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty.\nStar a title on its page to add it.', emptyHist: 'You have not downloaded anything here yet.',
@@ -84,6 +92,14 @@
       blocks1: 'bloque', blocksN: 'bloques', dl: 'Descargar', nofile: 'Este todavía no tiene descarga directa.',
       author: 'Página del autor', source: 'Código fuente', qr: 'QR para abrirlo en la eShop de tu 3DS: llegará con el plugin eShop-U.',
       plat: 'Nintendo 3DS · Descargable', rel: 'Lanzamiento', others: 'Otras versiones',
+      proceed: 'Continuar con la descarga', publisher: 'Autor', genre: 'Género', upd: 'Última actualización', files: 'Archivos', links: 'Enlaces', ver: 'Versión', unavail: 'No disponible',
+      dlHead: 'Descargar', readLower: 'Lee la información de la pantalla inferior.', software: 'Programa', blocksReq: 'Bloques necesarios\n(tarjeta SD)',
+      funds: 'Fondos', curBal: 'Saldo actual', price: 'Precio', tax: 'Impuestos', total: 'Total', balAfter: 'Saldo tras la compra', freeDl: 'Descarga gratuita',
+      thanks: '¡Gracias!', nowLater: 'Selecciona si quieres descargar este programa ahora o más tarde.\n\nToca «Descargar ahora» para empezar la descarga inmediatamente.',
+      dlLater: 'Descargar más tarde', dlNow: 'Descargar ahora', aboutLater: 'Acerca de descargar más tarde',
+      aboutLaterTxt: '«Descargar más tarde» agrega este programa a tu lista de deseos para que lo descargues cuando quieras.', laterMsg: 'Se agregó a tu lista de deseos.',
+      doneHead: 'Descarga de programa completada', doneBub: 'Ha terminado la descarga del programa.\n¿Quieres seguir viendo la tienda?',
+      doneTxt: 'Guarda el archivo en la tarjeta SD de tu 3DS.', cont: 'Continuar', secSet: 'Configuración', secOther: 'Otros',
       dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
       warn: 'No cierres esta página.', save: 'Guardar archivo', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
       days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], date: function (d) { return d.getDate() + '/' + (d.getMonth() + 1); },
@@ -92,7 +108,7 @@
         settings: ['Configuración / Otros', 'Idioma, archivo preferido, animación de descarga y más.'] },
       st: { lang: ['Idioma', 'Idioma de la tienda.'], fmt: ['Archivo preferido', 'Qué archivo mostrar primero cuando un programa tiene varios.'],
         zoom: ['Tamaño de pantalla', 'Ajustar llena la ventana. Píxeles reales mantiene la resolución de la 3DS y solo la agranda en pasos enteros (1×, 2×…).'],
-        anim: ['Animación de descarga', 'Completa muestra toda la cinta; Corta termina más rápido.'], clrh: ['Borrar historial de descargas', 'Quita la lista de lo que descargaste aquí.'],
+        anim: ['Animación de descarga', 'Completa muestra toda la animación; Corta termina más rápido.'], clrh: ['Borrar historial de descargas', 'Quita la lista de lo que descargaste aquí.'],
         clrw: ['Borrar lista de deseos', 'Quita todos los programas de tu lista de deseos.'], about: ['Acerca de eShop-U para 3DS', 'Qué es esta tienda y de dónde vienen sus programas.'],
         web: ['Web de eShop-U', 'Volver a la página principal de eShop-U.'] },
       zfit: 'Ajustar', zpx: 'Píxeles reales', full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nMarca un programa con la estrella en su página para agregarlo.', emptyHist: 'Todavía no descargaste nada aquí.',
@@ -118,7 +134,7 @@
 
   var T0 = Date.now(), TICK = 14;           // the ticker keeps one clock, so changing apps never restarts it
   var all = [], fresh = [], big = [], failed = false;
-  var view = 'loading', hrow = 0, ha = 0, hb = 0;                 // home: focused row, selection in each row
+  var view = 'loading', hrow = 0, ha = 0, hb = 0, fsel = 0;                 // home: focused row, selection in each row
   var list = [], ltitle = '', lkey = '', sortBy = 'stars', page = 0, sel = 0, sortOpen = false, ssel = 0;
   var PREF = 'eshopu.3ds', prefs = readPrefs(), rsel = { menu: 0, cats: 0, settings: 0, choice: 0 }, listBack = 'home', note = '', lsrc = [];
   function readPrefs() {
@@ -245,6 +261,9 @@
   function render() {
     if (!top) return;
     if (view === 'download') return renderDownload();
+    if (view === 'dlconf') return renderConf();
+    if (view === 'dlthanks') return renderThanks();
+    if (view === 'dldone') return renderDone();
     if (view === 'loading') {
       top.innerHTML = sbar() + '<div class="t-body">' + (failed ? '<div class="t-msg">' + esc(L().fail) + '</div>' : ring()) + '</div>';
       bottom.innerHTML = '<div class="bt">' + (failed ? '' : ring()) + '</div>'; return;
@@ -262,20 +281,41 @@
   var CCOL = { game: '#e2553f', utility: '#2f8fd6', app: '#8a5bd0', emulator: '#21a36a', media: '#ef8a17', 'save-tool': '#c49a06', plugin: '#d94c7a' };
   var SPARK = '<svg viewBox="0 0 24 24" width="26" height="26"><path fill="#fff" d="M9 2l1.6 4.4L15 8l-4.4 1.6L9 14l-1.6-4.4L3 8l4.4-1.6zM17.5 11l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/><path fill="#fff" d="M4 18.5h16l-2 2.5H6z" opacity=".85"/></svg>';
   var home = [], lastX = {};
+  // the console's function buttons: white with orange line art, or gold; each has a big drawing for the top screen
+  var OL = 'fill="#fff" stroke="#f0901f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+  var I_SET = '<svg viewBox="0 0 24 24"><g ' + OL + '><path d="M9.5 8.5h10.5l-1.1 11.5h-8.3z"/><path d="M12.6 8.5V7a2.4 2.4 0 0 1 4.8 0v1.5" fill="none"/><g transform="translate(7.4 15.6) rotate(-45)"><rect x="-1.6" y="0" width="3.2" height="8.5" rx="1.6"/><path d="M-4.2-1.4a4.2 4.2 0 0 1 8.4 0V.6H1.7V-2.6h-3.4V.6h-2.5z"/></g></g></svg>';
+  var I_NOTE = '<svg viewBox="0 0 24 24"><g ' + OL + '><rect x="3.5" y="4.5" width="13" height="16" rx="1.6"/><path d="M6.5 4.5V2.8M9.5 4.5V2.8M12.5 4.5V2.8M6.5 9.5h7M6.5 12.5h7M6.5 15.5h5" fill="none"/><path d="M19.6 7.6l1.6 1.6-6.4 6.4-2.4.8.8-2.4z"/></g></svg>';
+  var I_FIND = '<svg viewBox="0 0 24 24"><g ' + OL + ' stroke-width="2.3"><circle cx="10.3" cy="10.3" r="6.2"/><path d="M15 15l5.6 5.6" stroke-width="3.2"/></g></svg>';
+  var I_MEDAL = '<svg viewBox="0 0 24 24"><g fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><path d="M8.4 13.4L6 21l2.9-1.4 1.9 2 1.4-6.2M15.6 13.4L18 21l-2.9-1.4-1.9 2-1.4-6.2"/><circle cx="12" cy="9.2" r="6.4"/><circle cx="12" cy="9.2" r="3.7"/></g></svg>';
+  var I_SPARK = '<svg viewBox="0 0 24 24"><g fill="#fff"><path d="M10 2.5l1.7 4.8 4.8 1.7-4.8 1.7L10 15.5l-1.7-4.8L3.5 9l4.8-1.7z"/><path d="M18 11l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/></g><path d="M3 20.5c5-2.6 13-2.6 18 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  var BL = 'fill="#fff" stroke="#f5a234" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
+  var B_SET = '<svg viewBox="0 0 230 156"><g ' + BL + '><path d="M98 54h100l-9 92h-82z"/><path d="M126 54V40a22 22 0 0 1 44 0v14" fill="none"/><g transform="translate(68 104) rotate(-45)"><rect x="-9" y="0" width="18" height="58" rx="9"/><path d="M-26-8a26 26 0 0 1 52 0v12h-15v-18h-22v18h-15z"/></g></g></svg>';
+  var B_NOTE = '<svg viewBox="0 0 230 156"><g ' + BL + '><rect x="58" y="24" width="104" height="124" rx="9"/><path d="M80 24V8M104 24V8M128 24V8M152 24V8M80 60h60M80 84h60M80 108h60M80 130h38" fill="none"/><path d="M188 34l18 18-62 62-26 8 8-26z"/></g></svg>';
+  var B_FIND = '<svg viewBox="0 0 230 156"><g ' + BL + ' stroke-width="9"><circle cx="102" cy="68" r="48"/><path d="M137 104l44 42" stroke-width="18"/></g></svg>';
+  function medal(x, y, r, n) {
+    return '<g transform="translate(' + x + ' ' + y + ')"><path d="M' + (-r * .55) + ' ' + (r * .7) + 'l' + (-r * .35) + ' ' + (r * 1.25) + ' ' + (r * .45) + '-' + (r * .22) + ' ' + (r * .3) + ' ' + (r * .32) + ' ' + (r * .22) + '-' + (r * .95) +
+      'M' + (r * .55) + ' ' + (r * .7) + 'l' + (r * .35) + ' ' + (r * 1.25) + '-' + (r * .45) + '-' + (r * .22) + '-' + (r * .3) + ' ' + (r * .32) + '-' + (r * .22) + '-' + (r * .95) + '"/><circle r="' + r + '"/><circle r="' + (r * .72) + '"/>' +
+      '<text y="' + (r * .32) + '" text-anchor="middle" font-size="' + r + '" font-weight="700" fill="#fffbd2" stroke="none" font-family="sans-serif">' + n + '</text></g>';
+  }
+  var B_MEDALS = '<svg viewBox="0 0 230 156"><g fill="rgba(255,255,255,.22)" stroke="#fffbd2" stroke-width="5" stroke-linejoin="round">' + medal(92, 52, 34, 1) + medal(150, 92, 28, 2) + medal(205, 60, 24, 3) + '</g></svg>';
+  var B_SPARK = '<svg viewBox="0 0 230 156"><g fill="#fffbe2"><path d="M118 8l12 36 36 12-36 12-12 36-12-36-36-12 36-12z"/><path d="M52 46l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M188 72l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/></g><path d="M34 140c50-26 128-26 176 0" stroke="#fffbe2" stroke-width="10" fill="none" stroke-linecap="round"/></svg>';
+  var FN = { settings: { c: 'w', ico: I_SET, big: B_SET }, wish: { c: 'w', ico: I_NOTE, big: B_NOTE }, search: { c: 'w', ico: I_FIND, big: B_FIND },
+    charts: { c: 'y', ico: I_MEDAL, big: B_MEDALS }, recent: { c: 'y', ico: I_SPARK, big: B_SPARK } };
+  var FNS = ['settings', 'wish', 'search', 'charts', 'recent'];
+  var rowb = [];
   function buildHome() {
-    var T = L(), games = big.filter(function (g) { return g.k === 'game'; })[0];
+    var games = big.filter(function (g) { return g.k === 'game'; })[0];
     var f1 = big[0].items[0], f2 = games ? games.items.filter(function (x) { return x !== f1; })[0] : big[0].items[1];
-    home = [{ t: 'fn', id: 'charts', c: 'gold', ico: LAUREL }, { t: 'fn', id: 'recent', c: 'teal', ico: SPARK },
-      { t: 'fn', id: 'search', c: 'blue', ico: SEARCHW }, { t: 'fn', id: 'wish', c: 'rose', ico: HEARTW },
-      { t: 'fn', id: 'settings', c: 'slate', ico: GEARW }];
-    var first = home.length;
+    home = [];
     [f1, f2].forEach(function (x) { if (x) home.push({ t: 'app', x: x }); });
     big.forEach(function (g) { if (CCOL[g.k]) home.push({ t: 'cat', g: g }); });
-    ha = first;
+    ha = 0;
+    rowb = FNS.map(function (id) { return { t: 'fn', id: id, c: FN[id].c }; }).concat(fresh.map(function (x) { return { t: 'new', x: x }; }));
+    hb = FNS.length;                     // start on the first new title; Menu jumps to the functions
   }
   function homeLabel(it) {
     var T = L();
-    if (it.t === 'app') return it.x.title;
+    if (it.t === 'app' || it.t === 'new') return it.x.title;
     if (it.t === 'cat') return bigLabel(it.g);
     return { settings: T.m.settings[0], wish: T.m.wish[0], search: T.search, charts: T.charts, recent: T.arrivals }[it.id];
   }
@@ -283,10 +323,7 @@
     var ic = g.items.slice(0, 3).map(function (x, i) { return '<span class="cb' + i + '">' + icon(x, 'big') + '</span>'; }).join('');
     return '<div class="t-banner cat" style="' + esc('--cc:' + CCOL[g.k]) + '">' + ic + '<b class="cb-name">' + esc(bigLabel(g)) + '</b>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
   }
-  function fnBanner(it) {
-    return '<div class="t-banner fnb ' + it.c + '"><span class="fb a">' + it.ico + '</span><span class="fb b">' + it.ico + '</span><span class="fb c">' + it.ico + '</span>' +
-      '<span class="tag">' + esc(homeLabel(it)) + '</span></div>';
-  }
+  function fnBanner(it) { return '<div class="t-banner fnb2 ' + it.c + '">' + FN[it.id].big + '</div>'; }
   function homeTile(it, i) {
     var on = hrow === 0 && i === ha, cls = 'h-tile ' + it.t + (it.t === 'fn' ? ' ' + it.c : '') + (i === ha ? ' sel' : '');
     var face = it.t === 'fn' ? '<span class="fi">' + it.ico + '</span>' : it.t === 'app' ? icon(it.x) :
@@ -294,8 +331,8 @@
     return '<button class="' + cls + '" data-hi="' + i + '" aria-label="' + esc(homeLabel(it)) + '">' + face + '</button>';
   }
   function renderHome() {
-    var it = home[ha], x = hrow === 1 ? fresh[hb] : null;
-    var ban = hrow === 1 ? banner(x, L().isnew) : it.t === 'app' ? banner(it.x, null) : it.t === 'cat' ? catBanner(it.g) : fnBanner(it);
+    var it = hrow === 1 ? rowb[hb] : home[ha];
+    var ban = it.t === 'new' ? banner(it.x, L().isnew) : it.t === 'app' ? banner(it.x, null) : it.t === 'cat' ? catBanner(it.g) : fnBanner(it);
     top.innerHTML = sbar() + '<div class="t-body home">' + ban +
       '<div class="ticker"><span style="animation-delay:-' + (((Date.now() - T0) / 1000) % TICK).toFixed(2) + 's;animation-duration:' + TICK + 's">' + esc(L().ticker) + '</span></div>' + balance() + '</div>';
     var h = '<div class="bt home">' +
@@ -304,8 +341,9 @@
       '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">' + home.map(homeTile).join('') + '</div>' +
       '<div class="lbl">' + esc(homeLabel(it)) + '</div></div>' +
       '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
-    fresh.forEach(function (y, i) {
-      h += '<button class="sm-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(y.title) + '"><span class="new">' + esc(L().isnew) + '</span>' + icon(y) + '</button>';
+    rowb.forEach(function (y, i) {
+      if (y.t === 'fn') h += '<button class="sm-tile fn ' + y.c + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(homeLabel(y)) + '"><span class="fi">' + FN[y.id].ico + '</span></button>';
+      else h += '<button class="sm-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(y.x.title) + '"><span class="new">' + esc(L().isnew) + '</span>' + icon(y.x) + '</button>';
     });
     bottom.innerHTML = h + '</div></div></div>';
     place('ra', 'home-a'); place('rb', 'home-b');
@@ -324,11 +362,16 @@
     var it = home[i]; if (!it) return;
     if (it.t === 'app') return openDetail(it.x, 'home');
     if (it.t === 'cat') return openBig(big.indexOf(it.g), 'home');
+  }
+  function rowbAct(k) {
+    var it = rowb[k]; if (!it) return;
+    if (it.t === 'new') return openDetail(it.x, 'home');
     if (it.id === 'settings') { rowsBack = 'home'; view = 'settings'; return render(); }
     if (it.id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
     if (it.id === 'search') return openSearch();
     choice = it.id; rsel.choice = 0; view = 'choice'; render();
   }
+  function goMenu() { note = ''; view = 'home'; hrow = 1; hb = 0; render(); }
   // Charts / Recent Arrivals: a panel with a few lists to pick from
   var choice = '', rowsBack = 'menu';
   function choiceOpts() { return choice === 'charts' ? ['stars', 'updated'] : ['created', 'updated']; }
@@ -422,15 +465,27 @@
       return { id: 'big:' + i, t: [bigLabel(g), bigLabel(g) + ' · ' + g.items.length], v: g.items.length, ico: g.spr ? spr(g.spr, 18) : icon(g.items[0], 's') };
     });
     return [
-      { id: 'lang', t: T.st.lang, v: document.documentElement.lang === 'es' ? 'Español' : 'English' },
+      { id: 'lang', sec: T.secSet, t: T.st.lang, v: document.documentElement.lang === 'es' ? 'Español' : 'English' },
       { id: 'fmt', t: T.st.fmt, v: prefs.fmt.toUpperCase() },
       { id: 'anim', t: T.st.anim, v: prefs.anim === 'short' ? T.short : T.full },
       { id: 'zoom', t: T.st.zoom, v: prefs.zoom === 'px' ? T.zpx : T.zfit },
+      { id: 'hist', sec: T.secOther, t: T.m.hist, v: prefs.hist.length },
       { id: 'clrh', t: T.st.clrh, v: prefs.hist.length }, { id: 'clrw', t: T.st.clrw, v: prefs.wish.length },
       { id: 'about', t: T.st.about }];
   }
   function renderRows() {
     var rows = rowsFor(view), i = Math.min(rsel[view], rows.length - 1), r = rows[i];
+    if (view === 'settings') {
+      top.innerHTML = sbar() + '<div class="t-body">' + head(L().m.settings[0]) + '<div class="t-mark">' + B_SET + '</div>' +
+        '<div class="t-hint">' + esc(note || r.t[1]) + '</div>' + balance() + '</div>';
+      bottom.innerHTML = '<div class="bt"><div class="list st" id="stl">' + rows.map(function (row, k) {
+        return (row.sec ? '<div class="sec">' + esc(row.sec) + '</div>' : '') + '<button class="row2' + (k === i ? ' sel' : '') + '" data-row="' + k + '"><b>' + esc(row.t[0]) + '</b>' +
+          (row.v !== undefined && row.v !== '' ? '<small>' + esc(row.v) + '</small>' : '') + '</button>';
+      }).join('') + '</div>' + backBtn() + '</div>';
+      var stl = document.getElementById('stl'), se = stl.querySelector('.sel');
+      if (se) stl.scrollTop = Math.max(0, se.offsetTop - stl.clientHeight / 2 + se.offsetHeight / 2);
+      return;
+    }
     var title = view === 'menu' ? L().menu : view === 'cats' ? L().m.cats[0] : L().m.settings[0];
     var g = view === 'cats' ? big[i] : null;
     top.innerHTML = sbar() + '<div class="t-body">' + head(title) + (g ? banner(g.items[0], bigLabel(g)) :
@@ -449,8 +504,8 @@
     note = '';
     if (id === 'search') return openSearch();
     else if (id === 'cats' || id === 'settings') { rowsBack = 'menu'; view = id; }
-    else if (id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'menu');
-    else if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), 'menu');
+    else if (id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
+    else if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), 'settings');
     else if (id.indexOf('big:') === 0) return openBig(+id.slice(4), 'cats');
     else if (id === 'lang') {
       var l = document.documentElement.lang === 'es' ? 'en' : 'es';
@@ -497,7 +552,7 @@
   }
   function runSearch() { var hits = searchHits(); if (hits.length) openList('search', L().results(hits.length), hits, 'search'); }
 
-  function openDetail(x, origin) { if (!x) return; cur = x; from = origin; view = 'detail'; render(); }
+  function openDetail(x, origin) { if (!x) return; cur = x; from = origin; fsel = 0; view = 'detail'; render(); }
   function renderDetail() {
     var x = cur, T = L(), fs = filesOf(x), primary = fs[0], others = fs.slice(1);
     var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
@@ -516,70 +571,152 @@
         '</div>' +
         '<div class="dt-cls"><b>' + esc(badge) + '</b><span>' + esc(T.c1[x.cats[0]] || 'Homebrew') + '</span></div>' +
       '</div>' + balance() + '</div>';
-    // bottom screen: menu tab, type header, download button + picked file, description, other versions
-    var on = prefs.wish.indexOf(x.slug) >= 0;
-    function dlRow(f, i) {
-      return '<button class="dt-dl" data-dl="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.inner || f.kind) + '">' +
-        esc((f.inner || f.kind).toUpperCase()) + (f.inner ? '<i>' + esc(f.kind) + '</i>' : '') + '</span><b>' + esc(f.name) +
-        (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
-    }
-    var h = '<div class="bt dt-bot">' +
-      '<button class="card-tab" data-menu="1" aria-label="' + esc(T.menu) + '"><i></i></button>' +
-      '<div class="dt-type">' + esc([cat, kinds].filter(Boolean).join(' · ') || 'Homebrew') + '</div>' +
-      '<button class="wish dt-wish' + (on ? ' on' : '') + '" data-wish="1" aria-label="' + esc(on ? T.wishDel : T.wishAdd) + '">' + (on ? '★' : '☆') + '</button>' +
-      (primary ?
-        '<button class="dt-get" data-dl="0"><span class="g-ic">' + DLICON + '</span><span class="g-tx">' + esc(T.dl) + '</span><span class="g-pr">' + esc(T.free) + '</span></button>' +
-        '<div class="dt-pick"><span class="kind k-' + esc(primary.inner || primary.kind) + '">' + esc((primary.inner || primary.kind).toUpperCase()) +
-          (primary.inner ? '<i>' + esc(primary.kind) + '</i>' : '') + '</span><b>' + esc(primary.name) + '</b><small>' + esc(blocks(primary.size)) + '</small></div>'
-        : '<div class="dt-none">' + esc(T.nofile) + '</div>') +
-      '<div class="dt-scroll">' +
-        '<div class="dt-desc">' + esc(x.long) + '</div>' +
-        (others.length ? '<div class="dt-oth-h">' + esc(T.others) + '</div>' + others.map(function (f, i) { return dlRow(f, i + 1); }).join('') : '') +
-        '<div class="dt-qr"><span class="qr"></span><span>' + esc(T.qr) + '</span></div>' +
-      '</div>' +
-      backBtn() +
-      '<div class="dt-links">' + (x.page ? '<a href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
-      (x.source ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') + '</div></div>';
+    // bottom screen, like the console: a white card that scrolls, then Back / Proceed to Download / Wish List
+    var on = prefs.wish.indexOf(x.slug) >= 0, keep = document.getElementById('dcin'), sc = keep && view === 'detail' && keep.dataset.s === x.slug ? keep.scrollTop : 0;
+    if (fsel >= fs.length) fsel = 0;
+    function kv(k, v) { return v ? '<div class="dc-k">' + esc(k) + '</div><div class="dc-v">' + esc(v) + '</div>' : ''; }
+    var h = '<div class="bt dt2"><div class="dc"><button class="card-tab" data-menu="1" aria-label="' + esc(T.menu) + '"><i></i></button>' +
+      '<div class="dc-in" id="dcin" data-s="' + esc(x.slug) + '">' +
+        '<div class="dc-desc">' + esc(x.long) + '</div>' +
+        '<div class="dc-sec">' + esc(x.title) + '</div>' +
+        kv(T.publisher, x.author) + kv(T.genre, cat) + kv(T.upd, x.updated ? relYMD(x.updated) : '') + kv(T.ver, x.version) +
+        (fs.length ? '<div class="dc-sec">' + esc(T.files) + '</div>' + fs.map(function (f, i) {
+          return '<button class="dt-dl' + (i === fsel ? ' on' : '') + '" data-pick="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.inner || f.kind) + '">' +
+            esc((f.inner || f.kind).toUpperCase()) + (f.inner ? '<i>' + esc(f.kind) + '</i>' : '') + '</span><b>' + esc(f.name) +
+            (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
+        }).join('') : '') +
+        (x.page || x.source ? '<div class="dc-sec">' + esc(T.links) + '</div>' +
+          (x.page ? '<a class="dc-btn" href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
+          (x.source ? '<a class="dc-btn" href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') : '') +
+      '</div></div>' + backBtn() +
+      (fs.length ? '<button class="dc-go" data-proceed="1">' + esc(T.proceed) + '</button>' : '<button class="dc-go off" disabled>' + esc(T.unavail) + '</button>') +
+      '<button class="dc-wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? T.wishDel : T.wishAdd) + '" aria-label="' + esc(on ? T.wishDel : T.wishAdd) + '">' + I_NOTE + '</button></div>';
     bottom.innerHTML = h;
+    if (sc) document.getElementById('dcin').scrollTop = sc;
   }
 
-  // ---------- download: the 3DS eShop "Downloading Software" screen ----------
-  var BUB = ['#ffcf3e', '#ff9a3e', '#ff5d8f', '#51c6ff', '#67d66a', '#b46cff'];
-  function startDownload(x, f) {
-    var n = f.size ? nblocks(f.size) : 48;
-    var dur = prefs.anim === 'short' ? 1500 : Math.min(7000, Math.max(2800, 1400 + n * 60));
-    dl = { x: x, f: f, n: n, done: false };
-    view = 'download'; render();
-    dl.timer = setTimeout(finishDownload, dur);
+  // ---------- download, like the console: confirm -> Thank you! -> Downloading Software -> complete ----------
+  function bagHtml(cls, id) { return '<div class="bag ' + cls + '"' + (id ? ' id="' + id + '"' : '') + '><i class="h"></i><i class="b"></i><i class="m"></i><i class="f1"></i><i class="f2"></i></div>'; }
+  function proceed() {
+    var fs = filesOf(cur), f = fs[fsel] || fs[0]; if (!f) return;
+    dl = { x: cur, f: f, n: f.size ? nblocks(f.size) : 48 }; view = 'dlconf'; render();
   }
-  function finishDownload() {
-    if (!dl || view !== 'download' || dl.done) return;
-    dl.done = true;
-    prefs.hist = [{ s: dl.x.slug, f: dl.f.name, t: Date.now() }].concat(prefs.hist.filter(function (h) { return h.s !== dl.x.slug; })).slice(0, 50);
-    savePrefs(); renderDownload();
+  function later() {
+    var x = dl ? dl.x : cur;
+    if (prefs.wish.indexOf(x.slug) < 0) { prefs.wish.unshift(x.slug); savePrefs(); }
+    dl = null; cur = x; view = 'detail'; render(); toast(L().laterMsg);
+  }
+  function toast(msg) {
+    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; bottom.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2200);
+  }
+  function renderConf() {
+    var T = L(), x = dl.x, f = dl.f, $ = '$0.00';
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="t-hint">' + esc(T.readLower) + '</div></div>';
+    bottom.innerHTML = '<div class="bt"><div class="cf panel"><div class="cf-in">' +
+      '<div class="cf-sw"><small>' + esc(T.software) + '</small>' + icon(x, 's') + '<b>' + esc(x.title) + '</b><span>' + esc(f.name) + '</span></div>' +
+      '<div class="cf-kv o"><span>' + esc(T.blocksReq) + '</span><b>' + esc(dl.n) + '</b></div>' +
+      '<div class="cf-band">' + esc(T.funds) + '</div>' +
+      '<div class="cf-l">' + esc(T.curBal) + '</div><div class="cf-r">' + $ + '</div>' +
+      '<div class="cf-kv o"><span>' + esc(T.price) + '</span><b>' + $ + '</b></div><div class="cf-kv o"><span>' + esc(T.tax) + '</span><b>' + $ + '</b></div>' +
+      '<div class="cf-kv o"><span>' + esc(T.total) + '</span><b>' + $ + '</b></div>' +
+      '<div class="cf-l">' + esc(T.balAfter) + '</div><div class="cf-r">' + $ + '</div>' +
+      '</div></div><div class="cf-act"><button class="cf-b" data-back="1">' + esc(T.cancel) + '</button><button class="cf-b blue" data-dlfree="1">' + esc(T.freeDl) + '</button></div></div>';
+  }
+  function renderThanks() {
+    var T = L();
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="ty"><div class="ty-bub">' + esc(T.thanks) + '</div>' + bagHtml('big') + '</div></div>';
+    bottom.innerHTML = '<div class="bt"><div class="ty-txt">' + esc(dl.about ? T.aboutLaterTxt : T.nowLater) + '</div>' +
+      '<div class="ty-act"><button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button><button class="cf-b" data-dlnow="1">' + esc(T.dlNow) + '</button></div>' +
+      '<button class="cf-b ty-about" data-dlabout="1">' + esc(T.aboutLater) + '</button></div>';
+  }
+  function renderDone() {
+    var T = L(), f = dl.f, n = dl.n + ' ' + (dl.n === 1 ? T.blocks1 : T.blocksN);
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.doneHead) + '<div class="done-bub">' + esc(T.doneBub) + '</div></div>';
+    bottom.innerHTML = '<div class="bt"><div class="dn"><div>' + esc(T.doneTxt) + '</div><div class="dn-f">' + esc(f.name + ' · ' + n) + '</div>' +
+      '<a class="cf-b blue" href="' + esc(f.url) + '" download="' + esc(f.name) + '" rel="noopener" id="save">' + esc(T.save) + '</a></div>' +
+      '<button class="cf-b dn-go" data-dldone="1">' + esc(T.cont) + '</button></div>';
+  }
+  // the animation: rows of 4 gummies hang from pins on a rail; each one drops into the box as it passes over it,
+  // the box fills from the bottom, and when it is full it turns into a gift
+  var BCOL = [['#a8eeff', '#1d9fe4'], ['#ffb8de', '#e2489c'], ['#ecb8ff', '#a442d2'], ['#ffa3a3', '#d81f2c'], ['#c2f796', '#36a51c'], ['#ffd394', '#f07812']];
+  var CX = 200, SP = 40, VEL = 180, ENTER = .75, PAUSE = .3, GRAV = 1100, BALLY = 62, BOXTOP = 89, GAP = .45;
+  function startDownload() {
+    var short = prefs.anim === 'short';
+    dl.G = short ? 1 : Math.max(2, Math.min(4, Math.round(dl.n / 60)));
+    dl.N = dl.G * 4; dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
+    dl.gd = ENTER + PAUSE + 3 * SP / VEL + (CX + 40) / VEL;
+    dl.tF = dl.intro + (dl.G - 1) * (dl.gd + GAP) + ENTER + PAUSE + 3 * SP / VEL + .9;
+    dl.cols = [];
+    for (var g = 0; g < dl.G; g++) { var c = []; for (var j = 0; j < 4; j++) c.push(BCOL[Math.floor(Math.random() * BCOL.length)]); dl.cols.push(c); }
+    view = 'download'; render();
+    dl.t0 = dl.last = performance.now(); requestAnimationFrame(anim);
   }
   function renderDownload() {
-    var x = dl.x, f = dl.f, bub = '';
-    if (!dl.done) {
-      for (var i = 0; i < 9; i++) {
-        var c = BUB[i % BUB.length], lf = 8 + (i * 83 % 80), sz = 7 + (i * 37 % 7),
-            de = ((i * 47) % 320) / 100, du = 2.4 + ((i * 29) % 16) / 10;
-        bub += '<i class="dl-bub" style="' + esc('left:' + lf + '%;width:' + sz + 'px;height:' + sz + 'px;background:' + c +
-          ';animation-delay:' + de.toFixed(2) + 's;animation-duration:' + du.toFixed(2) + 's') + '"></i>';
+    var T = L(), x = dl.x, hk = '', gm = '';
+    for (var j = 0; j < 4; j++) { hk += '<i class="hk"></i>'; gm += '<i class="gm"></i>'; }
+    top.innerHTML = sbar() + '<div class="dl3"><div class="dl3-head">' + esc(T.dling) + '</div><div class="dl3-floor"></div><div class="dl3-rail"></div>' + hk + gm +
+      bagHtml('sm', 'dlbag') +
+      '<div class="dl3-box" id="dlbox"><div class="fill" id="dlfill"></div>' + icon(x) + '<i class="shine"></i><i class="flash"></i><i class="rv"></i><i class="rh"></i><i class="bow"></i></div>' +
+      '<div class="dl3-name">' + esc(x.title) + '</div></div>';
+    bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + '\n' + esc(T.warn) + '</div>' +
+      '<button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button></div></div>';
+    dl.el = { hk: top.querySelectorAll('.hk'), gm: top.querySelectorAll('.gm'), bag: document.getElementById('dlbag'),
+      box: document.getElementById('dlbox'), fill: document.getElementById('dlfill') };
+  }
+  function anim(now) {
+    if (!dl || view !== 'download' || !dl.el) return;
+    var t = (now - dl.t0) / 1000, dt = Math.min(.05, (now - dl.last) / 1000), el = dl.el, j;
+    dl.last = now;
+    // the bag waits next to the box, hops, then jumps in
+    var bag = el.bag, it = dl.intro;
+    if (t < it) {
+      var bx = 146, by = 168, s = .5, op = 1;
+      if (t < .25) s = .5 * Math.max(.05, t / .25);
+      else if (t < it - .6) by -= Math.abs(Math.sin((t - .25) * Math.PI * 2.4)) * 4;
+      else { var u0 = (t - (it - .6)) / .6; bx = 146 + (CX - 146) * u0; by = 168 + (BOXTOP + 22 - 168) * u0 - 46 * Math.sin(Math.PI * u0); s = .5 - .12 * u0; }
+      bag.style.display = 'block'; bag.style.opacity = op;
+      bag.style.transform = 'translate(' + (bx - 15 * s).toFixed(1) + 'px,' + (by - 36 * s).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+    } else bag.style.display = 'none';
+    // which row of gummies is on the rail now
+    var got = 0, g = -1, u = 0, tg = t - it;
+    for (var k = 0; k < dl.G; k++) { var uu = tg - k * (dl.gd + GAP); if (uu >= 0 && uu <= dl.gd) { g = k; u = uu; } if (uu > dl.gd) got += 4; }
+    for (j = 0; j < 4; j++) { el.hk[j].style.display = 'none'; el.gm[j].style.display = 'none'; }
+    if (g >= 0) {
+      if (dl.cg !== g) { dl.cg = g; for (j = 0; j < 4; j++) { el.gm[j].style.setProperty('--a', dl.cols[g][j][0]); el.gm[j].style.setProperty('--b', dl.cols[g][j][1]); } }
+      var d = g % 2 ? -1 : 1, r;
+      if (u < ENTER) { var e = 1 - Math.pow(1 - u / ENTER, 3), st = CX - d * (CX + 40); r = st + (CX - st) * e; }
+      else if (u < ENTER + PAUSE) r = CX;
+      else r = CX + d * VEL * (u - ENTER - PAUSE);
+      for (j = 0; j < 4; j++) {
+        var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j];
+        if (hx > -10 && hx < 410) { h.style.display = 'block'; h.style.transform = 'translateX(' + hx.toFixed(1) + 'px)'; }
+        if (u < td) {
+          if (hx > -14 && hx < 414) { b.style.display = 'block'; b.style.transform = 'translate(' + hx.toFixed(1) + 'px,' + BALLY + 'px)'; }
+        } else {
+          var fy = BALLY + .5 * GRAV * (u - td) * (u - td);
+          if (fy < BOXTOP + 12) { b.style.display = 'block'; b.style.transform = 'translate(' + CX + 'px,' + fy.toFixed(1) + 'px)'; }
+          else got++;
+        }
       }
     }
-    top.innerHTML = sbar() + '<div class="dl-top' + (dl.done ? ' done' : '') + '">' + head(L().dling) +
-      '<div class="dl-floor"></div><div class="dl-bubs">' + bub + '</div><div class="dl-shadow"></div>' +
-      '<div class="dl-tile">' + icon(x, 'big') + '</div>' +
-      '<div class="dl-name">' + esc(x.title) + '</div></div>';
-    var n = dl.n + ' ' + (dl.n === 1 ? L().blocks1 : L().blocksN);
-    bottom.innerHTML = '<div class="bt"><div class="dl-bottom panel"><div class="dl-dest">' + esc(L().dest) + '</div><div class="dl-sep"></div>' +
-      (dl.done ?
-        '<div class="dl-msg">' + esc(L().done) + '</div><div class="dl-blocks">' + esc(f.name + ' · ' + n) + '</div>' +
-        '<div class="dl-act"><a class="pill go" href="' + esc(f.url) + '" download="' + esc(f.name) + '" rel="noopener" id="save">' + esc(L().save) + '</a>' +
-        '<button class="pill" data-dlok="1">' + esc(L().ok) + '</button></div>' :
-        '<div class="dl-msg">' + esc(L().downloading) + '</div><div class="dl-warn">' + esc(L().warn) + '</div>' +
-        '<div class="dl-act"><button class="pill" data-dlok="1">' + esc(L().cancel) + '</button></div>') + '</div></div>';
+    if (got > dl.got) { dl.got = got; dl.bump = t; }
+    var box = el.box;
+    dl.fill += (dl.got / dl.N - dl.fill) * Math.min(1, dt * 5);
+    el.fill.style.height = (dl.fill * 100).toFixed(1) + '%';
+    if (dl.stage < 2) {
+      var e2 = Math.exp(-(t - dl.bump) / .12);
+      box.style.transform = 'scale(' + (1 + .05 * e2).toFixed(3) + ',' + (1 - .07 * e2).toFixed(3) + ')';
+    }
+    // full: it shines, flashes white and becomes a gift
+    if (t >= dl.tF && dl.stage < 1) { dl.stage = 1; el.fill.style.height = '100%'; dl.fill = 1; box.classList.add('glow'); }
+    if (t >= dl.tF + 1.05 && dl.stage < 2) { dl.stage = 2; box.style.transform = ''; box.classList.add('white'); }
+    if (t >= dl.tF + 1.35 && dl.stage < 3) { dl.stage = 3; box.classList.add('gift'); }
+    if (t >= dl.tF + 3.1) {
+      prefs.hist = [{ s: dl.x.slug, f: dl.f.name, t: Date.now() }].concat(prefs.hist.filter(function (q) { return q.s !== dl.x.slug; })).slice(0, 50);
+      savePrefs(); view = 'dldone'; render(); return;
+    }
+    requestAnimationFrame(anim);
   }
 
   // ---------- input ----------
@@ -593,8 +730,8 @@
     if (d.sc != null) { sCat = d.sc; render(); return; }
     if (d.sk != null) { sKind = d.sk; render(); return; }
     if (d.go) { runSearch(); return; }
-    if (d.hb != null) { var k = +d.hb; if (hrow === 1 && k === hb) openDetail(fresh[k], 'home'); else { hrow = 1; hb = k; render(); } return; }
-    if (d.menu) { note = ''; view = 'menu'; render(); return; }
+    if (d.hb != null) { var k = +d.hb; if (hrow === 1 && k === hb) rowbAct(k); else { hrow = 1; hb = k; render(); } return; }
+    if (d.menu) { goMenu(); return; }
     if (d.find) { openSearch(); return; }
     if (d.row != null) { var r = +d.row; if (r === rsel[view]) act(rowsFor(view)[r].id); else { rsel[view] = r; note = ''; render(); } return; }
     if (d.wish) { var w = prefs.wish.indexOf(cur.slug); if (w >= 0) prefs.wish.splice(w, 1); else prefs.wish.unshift(cur.slug); savePrefs(); render(); return; }
@@ -603,12 +740,17 @@
     if (d.sort) { sortOpen = !sortOpen; ssel = ['stars', 'updated', 'name'].indexOf(sortBy); render(); return; }
     if (d.sortby) { setSort(d.sortby); return; }
     if (d.back) { back(); return; }
-    if (d.dl != null) { startDownload(cur, filesOf(cur)[+d.dl]); return; }
-    if (d.dlok) { dl = null; view = 'detail'; render(); return; }
+    if (d.pick != null) { fsel = +d.pick; render(); return; }
+    if (d.proceed) { proceed(); return; }
+    if (d.dlfree) { dl.about = false; view = 'dlthanks'; render(); return; }
+    if (d.dlabout) { dl.about = !dl.about; render(); return; }
+    if (d.dlnow) { startDownload(); return; }
+    if (d.dllater) { later(); return; }
+    if (d.dldone) { dl = null; view = 'detail'; render(); return; }
   }
   function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
-    if (view === 'download') { dl = null; view = 'detail'; }
+    if (view === 'download' || view === 'dlconf' || view === 'dlthanks' || view === 'dldone') { dl = null; view = 'detail'; }
     else if (sortOpen) sortOpen = false;
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
     else if (view === 'list') view = listBack;
@@ -630,8 +772,8 @@
     if (view === 'home') {
       if (ud) hrow = ud > 0 ? 1 : 0;
       else if (lr && hrow === 0) ha = Math.max(0, Math.min(home.length - 1, ha + lr));
-      else if (lr) hb = Math.max(0, Math.min(fresh.length - 1, hb + lr));
-      else if (k === 'Enter') { if (hrow === 0) homeAct(ha); else openDetail(fresh[hb], 'home'); return; }
+      else if (lr) hb = Math.max(0, Math.min(rowb.length - 1, hb + lr));
+      else if (k === 'Enter') { if (hrow === 0) homeAct(ha); else rowbAct(hb); return; }
       render();
     } else if (view === 'list') {
       if (sortOpen) { if (ud) { ssel = Math.max(0, Math.min(2, ssel + ud)); render(); } else if (k === 'Enter') setSort(['stars', 'updated', 'name'][ssel]); return; }
@@ -646,7 +788,7 @@
   function swipe(dx) {
     var n = (dx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dx) / 55));
     if (view === 'list') moveList(n);
-    else if (view === 'home') { if (hrow === 0) ha = Math.max(0, Math.min(home.length - 1, ha + n)); else hb = Math.max(0, Math.min(fresh.length - 1, hb + n)); render(); }
+    else if (view === 'home') { if (hrow === 0) ha = Math.max(0, Math.min(home.length - 1, ha + n)); else hb = Math.max(0, Math.min(rowb.length - 1, hb + n)); render(); }
   }
 
   // ---------- sizing: the console fits the window ----------

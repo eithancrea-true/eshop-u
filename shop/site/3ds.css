@@ -356,3 +356,170 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .dt-scroll { position: absolute; left: 8px; right: 8px; top: 86px; bottom: 30px; overflow: auto; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #d7a35c transparent; }
 .dt-desc { font-size: 11px; color: #555; white-space: pre-line; line-height: 1.35; }
 .dt-oth-h { font-size: 10px; font-weight: 800; color: #8b8462; margin-top: 4px; }
+
+/* ================= redesign from the console footage ================= */
+/* home: function buttons in the lower row (white with orange line art, or gold) and their big drawings */
+.sm-tile.fn { width: 40px; height: 40px; border-radius: 8px; border: 1px solid #cdc5ae; }
+.sm-tile.fn.w { background: linear-gradient(#ffffff, #f1ece0); }
+.sm-tile.fn.y { background: linear-gradient(#fcef62 0%, #f1da2c 48%, #e3c517 52%, #efd536 100%); border-color: #c3a40e; }
+.sm-tile.fn .fi { display: flex; }
+.sm-tile.fn .fi svg { width: 29px; height: 29px; }
+.t-banner.fnb2 { display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.4) 0 1px, transparent 1px 3px), linear-gradient(#fffef7, #efe7cd); }
+.t-banner.fnb2::before { display: none; }
+.t-banner.fnb2.y { background: radial-gradient(circle at 62% 42%, rgba(255,255,255,.35), transparent 62%), linear-gradient(#f3ec6c, #d9cf2a); }
+.t-banner.fnb2 svg { width: 236px; height: 160px; }
+
+/* Settings / Other: white buttons with section bands */
+.t-hint { position: absolute; left: 30px; right: 30px; top: 30px; bottom: 26px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 13px; line-height: 1.45; color: #555; white-space: pre-line; z-index: 1; }
+.t-mark { position: absolute; right: 6px; bottom: 22px; opacity: .2; }
+.t-mark svg { width: 180px; height: 122px; }
+.list.st { left: 0; right: 0; top: 0; bottom: 34px; padding: 0 12px 6px; }
+.st .sec { margin: 0 -12px 6px; padding: 4px 12px; font-size: 12px; color: #5f5238; background: linear-gradient(#fdedce, #f7dba8); }
+.st .row2 + .sec { margin-top: 10px; }
+.row2 { display: block; width: 100%; min-height: 30px; margin: 0 0 6px; padding: 4px 8px; border: 1px solid #bfbba9; border-radius: 6px; cursor: pointer;
+  background: linear-gradient(#ffffff 0%, #f6f5f0 50%, #e9e7df 100%); box-shadow: 0 1px 2px rgba(80,70,30,.28); text-align: center; color: #444; font: inherit; }
+.row2 b { display: block; font-size: 12px; font-weight: 400; }
+.row2 small { display: block; font-size: 9.5px; color: #b07b2c; }
+.row2.sel, .row2:hover { border-color: #f7931e; box-shadow: 0 0 0 1px #f7931e inset, 0 0 6px rgba(255,150,30,.55); }
+
+/* title page, lower screen: scrolling white card + Back / Proceed to Download / Wish List */
+.dc { position: absolute; left: 4px; right: 4px; top: 4px; bottom: 36px; background: #fff; border: 1px solid #d3cfc0; border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(80,70,30,.25); overflow: hidden; }
+.dc-in { position: absolute; inset: 0; overflow: auto; padding: 30px 14px 10px; scrollbar-width: thin; scrollbar-color: #d7a35c transparent; }
+.dc-desc { font-size: 11.5px; line-height: 1.42; color: #444; white-space: pre-line; }
+.dc-sec { margin: 14px 0 6px; padding-left: 7px; border-left: 3px solid #f08a16; font-size: 12px; line-height: 1.3; color: #e8820e; }
+.dc-k { margin-top: 6px; font-size: 11.5px; color: #444; }
+.dc-v { padding-left: 10px; font-size: 11px; color: #9a968a; }
+.dc .dt-dl { width: 100%; margin-bottom: 5px; }
+.dt-dl.on { border-color: #f7931e; box-shadow: 0 0 0 1px #f7931e inset, 0 0 5px rgba(255,150,30,.5); }
+.dc-btn { display: block; height: 26px; margin-top: 6px; line-height: 24px; text-align: center; border: 1px solid #bfbba9; border-radius: 6px;
+  background: linear-gradient(#ffffff 0%, #f6f5f0 50%, #e9e7df 100%); box-shadow: 0 1px 2px rgba(80,70,30,.25); font-size: 11.5px; color: #444; text-decoration: none; }
+.dc-btn:hover { border-color: #f7931e; }
+.dc-go { position: absolute; left: 60px; right: 40px; bottom: 5px; height: 26px; border-radius: 13px; border: 1px solid #1d8fc0; cursor: pointer; font: inherit;
+  background: linear-gradient(#86d6f6 0%, #36b3e8 48%, #1b9bd5 52%, #3cb7ea 100%); color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 2px rgba(0,50,80,.35); text-shadow: 0 1px 0 rgba(0,60,100,.3); }
+.dc-go:hover { filter: brightness(1.05); }
+.dc-go.off { background: linear-gradient(#f2f1ec, #d9d7cf); border-color: #bdbab0; color: #a9a69e; text-shadow: none; cursor: default; }
+.dc-wish { position: absolute; right: 5px; bottom: 5px; width: 30px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #bfbba9; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; background: linear-gradient(#ffffff, #e9e7df); box-shadow: 0 1px 2px rgba(80,70,30,.25); }
+.dc-wish svg { width: 20px; height: 20px; }
+.dc-wish.on { background: var(--go); border-color: #d97606; }
+.dc-wish.on svg g { stroke: #fff; fill: #ffb35a; }
+
+/* shared buttons of the download screens */
+.cf-b { display: inline-block; flex: 1; height: 28px; line-height: 26px; padding: 0 6px; border-radius: 6px; border: 1px solid #bdb9aa; cursor: pointer;
+  background: linear-gradient(#ffffff 0%, #f6f5f0 50%, #e6e4dc 100%); color: #444; font: inherit; font-size: 12px; text-align: center; text-decoration: none;
+  box-shadow: 0 1px 2px rgba(60,50,20,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-b:hover { border-color: #f7931e; }
+.cf-b.blue { border-color: #1d8fc0; background: linear-gradient(#86d6f6 0%, #36b3e8 48%, #1b9bd5 52%, #3cb7ea 100%); color: #fff; font-weight: 700;
+  text-shadow: 0 1px 0 rgba(0,60,100,.3); }
+
+/* Download: confirmation */
+.cf { position: absolute; left: 10px; right: 10px; top: 10px; bottom: 42px; overflow: hidden; border-radius: 8px; }
+.cf-in { position: absolute; inset: 0; overflow: auto; padding: 8px 12px; font-size: 11.5px; color: #444; scrollbar-width: thin; scrollbar-color: #d7a35c transparent; }
+.cf-sw { display: grid; grid-template-columns: 30px 1fr; column-gap: 7px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #e3ddcc; }
+.cf-sw small { grid-column: 1 / -1; font-size: 9px; color: #9a968a; }
+.cf-sw .ico { grid-row: span 2; width: 28px; height: 28px; }
+.cf-sw b { font-weight: 400; font-size: 12px; line-height: 1.2; }
+.cf-sw span { font-size: 10px; color: #8b8462; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-kv { display: flex; justify-content: space-between; align-items: flex-end; margin: 6px 0; }
+.cf-kv span { white-space: pre-line; line-height: 1.25; }
+.cf-kv b { font-weight: 400; }
+.cf-kv.o span, .cf-kv.o b { color: #e8820e; }
+.cf-band { margin: 8px -12px 6px; padding: 3px 12px; background: linear-gradient(#fdedce, #f7dba8); color: #5f5238; }
+.cf-l { margin-top: 6px; }
+.cf-r { text-align: right; }
+.cf-act { position: absolute; left: 10px; right: 10px; bottom: 7px; display: flex; gap: 6px; }
+
+/* Download: Thank you! and the shopping-bag mascot */
+.ty { position: absolute; left: 0; right: 0; top: 22px; bottom: 0; }
+.ty-bub { position: absolute; left: 50%; top: 22px; width: 236px; height: 42px; margin-left: -118px; line-height: 36px; text-align: center; font-size: 15px; color: #555;
+  background: linear-gradient(#fffdf7, #fdeed8); border: 3px solid #f3c397; border-radius: 15px; box-shadow: 0 2px 4px rgba(150,90,30,.25);
+  animation: ty-in .35s cubic-bezier(.3,1.5,.5,1) both; }
+.ty-bub::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; margin-left: -8px; background: #fdeed8;
+  border-right: 3px solid #f3c397; border-bottom: 3px solid #f3c397; transform: rotate(45deg); }
+@keyframes ty-in { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.ty .bag { left: 50%; top: 92px; margin-left: -15px; animation: bag-hop 1.2s ease-in-out infinite; }
+@keyframes bag-hop { 0%, 55%, 100% { transform: translateY(0); } 25% { transform: translateY(-6px); } }
+.ty-txt { position: absolute; left: 14px; right: 14px; top: 18px; text-align: center; font-size: 12px; line-height: 1.38; color: #444; white-space: pre-line; }
+.ty-act { position: absolute; left: 10px; right: 10px; bottom: 38px; display: flex; gap: 6px; }
+.ty-about { position: absolute; left: 34px; right: 34px; bottom: 7px; height: 22px; line-height: 20px; font-size: 10.5px; }
+.bag { position: absolute; width: 30px; height: 36px; pointer-events: none; }
+.bag .h { position: absolute; left: 9px; top: 0; width: 12px; height: 11px; border: 3px solid #f27a12; border-bottom: 0; border-radius: 7px 7px 0 0; box-sizing: border-box; }
+.bag .b { position: absolute; left: 1px; top: 8px; width: 28px; height: 22px; border-radius: 3px 3px 7px 7px;
+  background: linear-gradient(#ffad52, #f27a12); box-shadow: inset 0 -2px 0 rgba(180,70,0,.35), inset 0 1px 0 rgba(255,255,255,.55); }
+.bag .b::before, .bag .b::after { content: ""; position: absolute; top: 7px; width: 3px; height: 4px; border-radius: 50%; background: #6b2a00; }
+.bag .b::before { left: 8px; }
+.bag .b::after { right: 8px; }
+.bag .m { position: absolute; left: 11px; top: 20px; width: 8px; height: 4px; border-bottom: 2px solid #6b2a00; border-radius: 0 0 6px 6px; box-sizing: border-box; }
+.bag .f1, .bag .f2 { position: absolute; top: 29px; width: 8px; height: 7px; border-radius: 50%; background: #d8461a; }
+.bag .f1 { left: 6px; }
+.bag .f2 { right: 6px; }
+
+/* Downloading Software: the 3D scene */
+.dl3 { position: absolute; inset: 18px 0 0 0; overflow: hidden;
+  background: conic-gradient(from 45deg, rgba(255,255,255,.075) 25%, transparent 0 50%, rgba(255,255,255,.075) 0 75%, transparent 0) 0 0 / 54px 54px,
+    linear-gradient(#f59d27 0%, #f8b142 38%, #fbcd72 56%, #fde3a2 66%); }
+.dl3-head { position: absolute; left: 0; right: 0; top: 0; height: 22px; line-height: 21px; padding-left: 8px; font-size: 13px; color: #555; z-index: 6;
+  background: linear-gradient(#fdf8ea, #efe3c4); border-bottom: 1px solid #c9b58a; }
+.dl3-floor { position: absolute; left: -70%; right: -70%; top: 134px; height: 160px; transform: perspective(190px) rotateX(63deg); transform-origin: 50% 0;
+  background: conic-gradient(rgba(255,255,255,.32) 25%, transparent 0 50%, rgba(255,255,255,.32) 0 75%, transparent 0) 0 0 / 38px 38px, linear-gradient(#fcdc92, #fff3cc); }
+.dl3-floor::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 46px; background: linear-gradient(#fbcd72, rgba(251,205,114,0)); }
+.dl3-rail { position: absolute; left: 0; right: 0; top: 41px; height: 1px; background: rgba(214,118,18,.5); box-shadow: 0 1px 0 rgba(255,236,180,.55); }
+.hk { position: absolute; left: 0; top: 39px; width: 7px; height: 14px; margin-left: -3.5px; display: none; z-index: 3; }
+.hk::before { content: ""; position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff7b8, #f6c51a 55%, #c48500); }
+.hk::after { content: ""; position: absolute; left: 3px; top: 6px; width: 1px; height: 8px; background: rgba(90,55,15,.7); }
+.gm { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 7px; display: none; z-index: 3;
+  background: radial-gradient(ellipse 34% 26% at 36% 26%, rgba(255,255,255,.95), rgba(255,255,255,0) 100%), linear-gradient(var(--a, #9cf), var(--b, #18c));
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.4), 0 1px 2px rgba(120,60,0,.35); }
+.dl3 .bag { left: 0; top: 0; display: none; z-index: 3; transform-origin: 0 0; }
+.dl3-box { position: absolute; left: 161px; top: 89px; width: 78px; height: 78px; border-radius: 11px; overflow: hidden; z-index: 4; transform-origin: 50% 100%;
+  background: linear-gradient(#ffdcc6, #f7a986); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(170,60,10,.2), 0 3px 6px rgba(150,70,10,.35); }
+.dl3-box .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff8e3c, #e8461c); }
+.dl3-box .ico { position: absolute; left: 11px; top: 10px; width: 56px; height: 56px; border-radius: 3px; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 2px rgba(120,40,0,.35); }
+.dl3-box .shine, .dl3-box .flash, .dl3-box .rv, .dl3-box .rh, .dl3-box .bow { position: absolute; display: none; }
+.dl3-box .shine { inset: 0; background: linear-gradient(90deg, #ffef5a, rgba(255,239,90,0) 30% 70%, #ffef5a); }
+.dl3-box.glow .shine { display: block; animation: dl3-glow .26s ease-in-out 4 alternate both; }
+@keyframes dl3-glow { from { opacity: 0; } to { opacity: 1; } }
+.dl3-box .flash { inset: 0; background: #fff; }
+.dl3-box.white .flash { display: block; animation: dl3-in .3s ease-out both; }
+@keyframes dl3-in { from { opacity: 0; } to { opacity: 1; } }
+.dl3-box.gift { overflow: visible; background: linear-gradient(#fff6b0, #f7d64c); box-shadow: inset 0 2px 0 rgba(255,255,255,.75), inset 0 -3px 0 rgba(190,140,0,.25), 0 3px 6px rgba(150,100,10,.3); }
+.dl3-box.gift .fill, .dl3-box.gift .ico, .dl3-box.gift .shine { display: none; }
+.dl3-box.gift .flash { border-radius: 11px; animation: dl3-out .35s ease-out both; }
+@keyframes dl3-out { from { opacity: 1; } to { opacity: 0; } }
+.dl3-box.gift .rv { display: block; left: 33px; top: 0; bottom: 0; width: 12px; background: linear-gradient(90deg, #d8281e, #ff6a4a 50%, #cf2418); animation: dl3-rv .25s .15s ease-out both; }
+.dl3-box.gift .rh { display: block; top: 33px; left: 0; right: 0; height: 12px; background: linear-gradient(#ff6a4a, #e3301f 50%, #c32015); animation: dl3-rh .25s .15s ease-out both; }
+@keyframes dl3-rv { from { transform: scaleY(0); } }
+@keyframes dl3-rh { from { transform: scaleX(0); } }
+.dl3-box.gift .bow { display: block; left: 50%; top: -15px; width: 48px; height: 26px; margin-left: -24px; z-index: 2;
+  background: radial-gradient(circle at 50% 62%, #ff5a3c 0 5px, #c92418 5.5px 6.5px, transparent 7px); animation: dl3-bow .45s .4s cubic-bezier(.3,1.8,.5,1) both; }
+.dl3-box .bow::before, .dl3-box .bow::after { content: ""; position: absolute; top: 3px; width: 23px; height: 17px; border-radius: 50%; border: 5px solid #e3301f; box-sizing: border-box; }
+.dl3-box .bow::before { left: 1px; transform: rotate(18deg); }
+.dl3-box .bow::after { right: 1px; transform: rotate(-18deg); }
+@keyframes dl3-bow { from { transform: scale(0); } }
+.dl3-name { position: absolute; left: 24px; right: 24px; top: 156px; text-align: center; font-size: 13px; line-height: 18px; color: #3b3b3b; z-index: 5; }
+.dlb { position: absolute; inset: 0; text-align: center; color: #555; }
+.dlb-dest { position: absolute; left: 34px; right: 34px; top: 40px; padding-bottom: 9px; font-size: 13px; border-bottom: 1px solid #d6cda9; }
+.dlb-msg { position: absolute; left: 10px; right: 10px; top: 86px; font-size: 12px; line-height: 1.4; white-space: pre-line; }
+.dlb .cf-b { position: absolute; left: 50%; bottom: 36px; width: 150px; margin-left: -75px; }
+
+/* Software Download Complete */
+.done-bub { position: absolute; left: 34px; right: 34px; top: 44px; padding: 18px 12px; text-align: center; font-size: 13px; line-height: 1.5; color: #555; white-space: pre-line;
+  background: linear-gradient(#fffdf7, #fdeed8); border: 3px solid #f3c397; border-radius: 15px; box-shadow: 0 2px 4px rgba(150,90,30,.25);
+  animation: ty-in .35s cubic-bezier(.3,1.5,.5,1) both; }
+.dn { position: absolute; left: 14px; right: 14px; top: 56px; text-align: center; font-size: 12px; color: #444; }
+.dn-f { margin-top: 8px; font-weight: 700; color: #b06a1a; }
+.dn .cf-b { width: 170px; margin-top: 14px; flex: none; }
+.dn-go { position: absolute; left: 50%; bottom: 8px; width: 120px; margin-left: -60px; flex: none; }
+.toast { position: absolute; left: 30px; right: 30px; top: 84px; padding: 12px; text-align: center; font-size: 12px; color: #444; z-index: 50;
+  background: #fff; border: 1px solid #cfcdc2; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.25); animation: ty-in .25s both; }
+@media (prefers-reduced-motion: reduce) { .ty .bag, .ty-bub, .done-bub, .toast { animation: none !important; } }
+/* the screens reset button fonts and colours; the new buttons keep their own */
+.t3-screen .cf-b { font-size: 12px; }
+.t3-screen .cf-b.blue, .t3-screen .dc-go { color: #fff; font-weight: 700; }
+.t3-screen .dc-go { font-size: 12px; }
+.t3-screen .dc-go.off { color: #a9a69e; }
+.t3-screen .ty-about { font-size: 10.5px; }
