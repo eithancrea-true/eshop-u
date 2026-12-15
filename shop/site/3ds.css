@@ -103,8 +103,8 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .c-tile.sel::before, .row-a.focus .bt-tile.sel::before, .row-b.focus .sm-tile.sel::before {
   content: ""; position: absolute; inset: -6px; border: 4px solid #f7931e; border-radius: 11px; box-shadow: inset 0 0 0 1px #ffc77a, 0 1px 3px rgba(0,0,0,.3); }
 .bt-tile.sel::before, .sm-tile.sel::before { content: ""; position: absolute; inset: -4px; border: 2px solid #e5c99a; border-radius: 10px; }
-.b-back { position: absolute; left: -8px; bottom: -8px; width: 42px; height: 42px; border-radius: 50%; padding: 0 0 6px 6px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; border: 1px solid #8f8f8f; background: linear-gradient(#dcdcdc, #9d9d9d); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+.b-back { position: absolute; left: -8px; bottom: -8px; width: 42px; height: 42px; border-radius: 8px; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; border: 1px solid #333; background: linear-gradient(#7c7c7c, #4a4a4a); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
 .b-back .spr { filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,0,0,.3)); }
 .b-page { position: absolute; left: 42px; bottom: 9px; font-size: 10px; color: #8b8462; }
 .b-sort { position: absolute; right: 10px; bottom: 5px; width: 150px; height: 24px; border-radius: 12px; cursor: pointer; font-size: 12px; color: #444;
@@ -166,6 +166,7 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .dt-dl .kind.k-3dsx { background: #2a98cf; }
 .dt-dl .kind.k-3gx { background: #8a5bd6; }
 .dt-dl .kind:not(.k-cia):not(.k-3dsx):not(.k-3gx) { background: #8a8778; }
+.dt-dl .kind i { font-style: normal; font-weight: 700; font-size: 8px; opacity: .8; margin-left: 3px; letter-spacing: .3px; }
 .dt-dl .ch { font-style: normal; font-size: 9px; padding: 0 4px; border-radius: 3px; background: #e25a7c; color: #fff; vertical-align: 1px; }
 .wish { position: absolute; right: 8px; top: 17px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d6d2c2; background: #fff; cursor: pointer;
   font-size: 16px; line-height: 1; color: #c9c3ac; padding: 0; }
@@ -230,7 +231,7 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .c-tile, .h-tile, .sm-tile, .b-sort, .pill, .pop-row, .dt-dl, .dt-links a, .row, .chip3, .h-go, .wish {
   background: var(--gl); box-shadow: var(--gs); border: 1px solid #bdbbb0; }
 .pill.go, .h-menu, .card-tab, .chip3.on { background: var(--go); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(80,40,0,.4); border-color: #d97606; color: #fff; }
-.b-back { background: linear-gradient(#f2f2f2 0%, #d8d8d8 46%, #b3b3b3 54%, #c8c8c8 100%); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.35); }
+.b-back { background: linear-gradient(#787878 0%, #5a5a5a 46%, #3f3f3f 54%, #4e4e4e 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 1px 2px rgba(0,0,0,.45); }
 .row:hover, .row.sel, .pop-row.sel, .pop-row:hover, .dt-dl:hover { border-color: #f7931e; box-shadow: var(--gs), 0 0 0 1px #f7931e inset, 0 0 5px rgba(255,150,30,.5); }
 
 /* the selection frame: thick orange, a light inner bevel and a soft glow */
@@ -241,8 +242,6 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .row-a:not(.focus) .h-tile.sel::before { content: ""; position: absolute; inset: -4px; border: 2px solid #e3c592; border-radius: 10px; }
 @keyframes t3-pop { from { transform: scale(.82); opacity: 0; } }
 /* moving between titles: the banner comes in through a light flash, as on the console */
-.fx { animation: t3-swap .32s ease-out; }
-@keyframes t3-swap { from { opacity: .3; filter: brightness(1.8) saturate(.4); } }
 
 /* home: top row of function buttons, featured titles and category buttons */
 .trk { gap: 12px; }

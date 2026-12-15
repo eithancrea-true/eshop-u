@@ -125,7 +125,7 @@
   function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {} }
   function bySlug(sl) { for (var i = 0; i < all.length; i++) if (all[i].slug === sl) return all[i]; return null; }
   function filesOf(x) {      // the preferred kind first, pre-release and nightly builds last
-    function rank(f) { return (f.ch ? 100 : 0) + (prefs.fmt === '3dsx' && f.kind === '3dsx' ? -1 : KINDS.indexOf(f.kind)); }
+    function rank(f) { var k = f.inner || f.kind; return (f.ch ? 100 : 0) + (prefs.fmt === '3dsx' && k === '3dsx' ? -1 : KINDS.indexOf(k)); }
     return x.files.slice().sort(function (a, b) { return rank(a) - rank(b); });
   }
   var query = '', qsel = 0, results = [], msel = 0, cur = null, from = 'list', dl = null, turning = 0;
@@ -144,7 +144,11 @@
         function grab(src, ch) {
           for (var name in (src || {})) {
             var f = src[name], m = name.toLowerCase().match(FILE);
-            if (m && safeUrl(f.url)) files.push({ name: name, url: f.url, size: f.size || 0, kind: m[1], ch: ch });
+            if (m && safeUrl(f.url)) {
+              var inner = '';
+              if (/^(zip|7z|gz|tar|rar)$/.test(m[1])) { var im = name.toLowerCase().match(/(3dsx|cia|3gx|nds|firm)\.(zip|7z|gz|tar|rar)$/); if (im) inner = im[1]; }
+              files.push({ name: name, url: f.url, size: f.size || 0, kind: m[1], inner: inner, ch: ch });
+            }
           }
         }
         grab(x.downloads, ''); grab((x.prerelease || {}).downloads, 'beta'); grab((x.nightly || {}).downloads, 'nightly');
@@ -273,10 +277,10 @@
   }
   function catBanner(g, tag) {
     var ic = g.items.slice(0, 3).map(function (x, i) { return '<span class="cb' + i + '">' + icon(x, 'big') + '</span>'; }).join('');
-    return '<div class="t-banner cat fx" style="' + esc('--cc:' + CCOL[g.k]) + '">' + ic + '<b class="cb-name">' + esc(bigLabel(g)) + '</b>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
+    return '<div class="t-banner cat" style="' + esc('--cc:' + CCOL[g.k]) + '">' + ic + '<b class="cb-name">' + esc(bigLabel(g)) + '</b>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
   }
   function fnBanner(it) {
-    return '<div class="t-banner fnb ' + it.c + ' fx"><span class="fb a">' + it.ico + '</span><span class="fb b">' + it.ico + '</span><span class="fb c">' + it.ico + '</span>' +
+    return '<div class="t-banner fnb ' + it.c + '"><span class="fb a">' + it.ico + '</span><span class="fb b">' + it.ico + '</span><span class="fb c">' + it.ico + '</span>' +
       '<span class="tag">' + esc(homeLabel(it)) + '</span></div>';
   }
   function homeTile(it, i) {
@@ -357,7 +361,7 @@
     }
     var topInner = turning ? '<div class="t-wait">' + ring() + '</div>' :
       cs.info ? '<div class="t-info"><div class="scan">' + esc(L().cinfo[lkey] || L().cinfo.list) + '</div></div>' :
-      cs.nav ? '<div class="t-info"><div class="scan">' + esc(L().tip) + '</div></div>' : banner(cs.x, null).replace('class="t-banner"', 'class="t-banner fx"');
+      cs.nav ? '<div class="t-info"><div class="scan">' + esc(L().tip) + '</div></div>' : banner(cs.x, null);
     top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + topInner + balance() + '</div>';
     var h = '<div class="bt">' + (cs.info ? '<div class="card-cat"><span class="card-tab"><i></i></span><b>' + esc(ltitle) + '</b></div>' :
       infoCard(cs.x, cs.nav ? L().page(page + 1 + cs.nav, n) : '')) +
@@ -491,7 +495,7 @@
     top.innerHTML = sbar() + '<div class="t-body">' + head(x.title) + '<div class="t-detail">' + banner(x, null) +
       '<div class="t-long panel">' + esc(x.long) + '</div></div>' + balance() + '</div>';
     var h = '<div class="bt">' + infoCard(x, '', true) + '<div class="dt">' + (x.files.length ? filesOf(x).map(function (f, i) {
-      return '<button class="dt-dl" data-dl="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.kind) + '">' + esc(f.kind.toUpperCase()) + '</span>' +
+      return '<button class="dt-dl" data-dl="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.inner || f.kind) + '">' + esc((f.inner || f.kind).toUpperCase()) + (f.inner ? '<i>' + esc(f.kind) + '</i>' : '') + '</span>' +
         '<b>' + esc(f.name) + (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
     }).join('') : '<div class="empty">' + esc(L().nofile) + '</div>') +
       '<div class="dt-qr"><span class="qr"></span><span>' + esc(L().qr) + '</span></div></div>' + backBtn() +
