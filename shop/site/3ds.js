@@ -718,6 +718,10 @@
       yaw = 38 * (1 - sm) + 3 * (1 - Math.cos(Math.max(0, t - CAM) * 0.6)) / 2;
       pitch = -5 - 13 * (1 - sm);
     }
+    var ck = camKeys, ease = Math.min(1, dt * 4);
+    dl.cx = (dl.cx || 0) + (((ck.a ? 1 : 0) - (ck.d ? 1 : 0)) * 14 - (dl.cx || 0)) * ease;
+    dl.cy = (dl.cy || 0) + (((ck.s ? 1 : 0) - (ck.w ? 1 : 0)) * 9 - (dl.cy || 0)) * ease;
+    yaw += dl.cx; pitch += dl.cy;
     el.w.style.transform = 'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg)';
     var face = 'rotateY(' + (-yaw).toFixed(2) + 'deg)';          // things drawn flat turn back to the camera
     // the bag waits next to the box, hops, then jumps in
@@ -775,7 +779,7 @@
     el.surf.style.transform = 'translateY(' + (35 - 70 * dl.fill).toFixed(1) + 'px) rotateX(90deg)';
     var e2 = dl.stage < 2 ? Math.exp(-(t - dl.bump) / .12) : 0, sy = 1 - .08 * e2, sx = 1 + .06 * e2;
     box.style.transform = 'translate3d(0,' + (-36 * sy).toFixed(2) + 'px,0) scale3d(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ',' + sx.toFixed(3) + ')';
-    el.bow.style.transform = 'translate3d(0,-50px,0)';
+    el.bow.style.transform = 'translate3d(0,-42px,0)';
     // full: it shines, flashes white and becomes a gift in the eShop-U colours
     if (t >= dl.tF && dl.stage < 1) { dl.stage = 1; dl.fill = 1; box.classList.add('glow'); }
     if (t >= dl.tF + 1.05 && dl.stage < 2) { dl.stage = 2; box.classList.add('white'); }
@@ -830,7 +834,17 @@
     if (view === 'search') bottom.innerHTML = '';
     render();
   }
+  var camKeys = {};
+  function camKey(e) {
+    var c = (e.key || '').toLowerCase();
+    if ('wasd'.indexOf(c) < 0 || c.length !== 1) return false;
+    if (view !== 'download' || e.ctrlKey || e.metaKey || e.altKey) { camKeys = {}; return false; }
+    camKeys[c] = e.type === 'keydown'; e.preventDefault(); return true;
+  }
+  document.addEventListener('keyup', camKey);
+  window.addEventListener('blur', function () { camKeys = {}; });
   function onKey(e) {
+    if (camKey(e)) return;
     var k = e.key, inQ = e.target && e.target.id === 'q';
     if (inQ && k !== 'Enter' && k !== 'Escape' && k !== 'ArrowDown' && k !== 'ArrowUp') return;
     if (k === 'Escape' || (k === 'Backspace' && !inQ)) { back(); e.preventDefault(); return; }
