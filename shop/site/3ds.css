@@ -24,11 +24,12 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   background: linear-gradient(#6cc4f5, #1e89d7); box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
 .net.off { background: linear-gradient(#c8c8c8, #9a9a9a); }
 .when { margin-left: auto; font-weight: 600; letter-spacing: .2px; }
+.colon { animation: t3-blink 1s steps(1) infinite; }
+@keyframes t3-blink { 50% { opacity: 0; } }
 .bat { position: relative; display: flex; gap: 1px; height: 10px; padding: 1px; border: 1px solid #555; border-radius: 2px; background: #fff; }
-.bat::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 4px; background: #555; border-radius: 0 1px 1px 0; }
+.bat::after { content: ""; position: absolute; right: -4px; top: 50%; width: 2px; height: 5px; transform: translateY(-50%); background: #555; border-radius: 0 1px 1px 0; }
 .bat b { width: 3px; background: #ddd; }
-.bat b.on { background: #2a90dc; }
-.bat.chg b.on { background: #f08a16; }
+.bat b.on { background: linear-gradient(#5cb8f2, #1f86d6); }
 
 /* ---- top screen ---- */
 .t-body { position: absolute; inset: 18px 0 0 0; }
@@ -155,13 +156,24 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .empty { padding: 16px 6px; text-align: center; color: #8b8462; font-size: 11px; }
 
 /* details (bottom) */
-.dt { position: absolute; left: 8px; right: 8px; top: 101px; bottom: 32px; display: flex; flex-direction: column; gap: 4px; }
+.dt { position: absolute; left: 8px; right: 8px; top: 101px; bottom: 32px; display: flex; flex-direction: column; gap: 4px; overflow: auto; }
+.dt > * { flex: 0 0 auto; }
+.dt, .list, .t-long { scrollbar-width: thin; scrollbar-color: #d7a35c transparent; }
 .dt-dl { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; cursor: pointer; text-align: left; color: #444;
   border: 1px solid #c4c2b6; border-radius: 13px; background: linear-gradient(#fff, #ecebe5); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
 .dt-dl:hover { border-color: #f7931e; box-shadow: 0 0 0 1px #f7931e inset; }
 .dt-dl .kind { padding: 1px 6px; border-radius: 4px; background: #f08313; color: #fff; font-weight: 900; font-size: 9px; }
-.dt-dl .kind.x { background: #2a98cf; }
-.dt-dl b { flex: 1; font-size: 12px; }
+.dt-dl .kind.k-3dsx { background: #2a98cf; }
+.dt-dl .kind.k-3gx { background: #8a5bd6; }
+.dt-dl .kind:not(.k-cia):not(.k-3dsx):not(.k-3gx) { background: #8a8778; }
+.dt-dl .ch { font-style: normal; font-size: 9px; padding: 0 4px; border-radius: 3px; background: #e25a7c; color: #fff; vertical-align: 1px; }
+.wish { position: absolute; right: 8px; top: 17px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d6d2c2; background: #fff; cursor: pointer;
+  font-size: 16px; line-height: 1; color: #c9c3ac; padding: 0; }
+.wish.on { color: #f2b200; border-color: #f2b200; }
+.about { padding: 10px 12px; font-size: 11px; line-height: 1.7; color: #555; }
+.about a { color: #e8730c; }
+.t-tip b { display: block; margin-bottom: 4px; font-size: 13px; color: #333; }
+.dt-dl b { flex: 1; min-width: 0; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dt-dl small { color: #8b8462; font-weight: 800; font-size: 11px; }
 .dt-qr { display: flex; align-items: center; gap: 8px; padding: 3px 6px; font-size: 9.5px; color: #7d765a; line-height: 1.2; }
 .dt-qr .qr { flex: 0 0 24px; height: 24px; border-radius: 3px; background: conic-gradient(#aaa 25%, #fff 0 50%, #aaa 0 75%, #fff 0) 0 0 / 6px 6px; opacity: .55; }
@@ -209,4 +221,4 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   border: 1px solid #b9b7ac; background: linear-gradient(#ffffff, #e1e0da); color: #444; font: 700 12px "Nunito", "Segoe UI", sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .pill.go { color: #fff; border-color: #d86d06; background: linear-gradient(#ffa23a, #f07a0c); }
 
-@media (prefers-reduced-motion: reduce) { .ticker span, .ring, .dl-top.done .dl-cube { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .colon, .ticker span, .ring, .dl-top.done .dl-cube { animation: none !important; } }

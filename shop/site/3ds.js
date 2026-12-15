@@ -8,6 +8,9 @@
   var BLOCK = 131072;                       // 1 block = 128 KB, as the 3DS counts space
   var SKIP = { firm: 1, exploit: 1 };       // system-level entries are left out of the store
   var PAGE = 20;                            // titles per page, as in the 3DS eShop lists
+  var KINDS = ['cia', '3dsx', '3gx', 'zip', '7z', 'ips', 'firm', 'nds', 'gz', 'tar', 'rar', 'bin'];
+  var FILE = new RegExp('\\.(' + KINDS.join('|') + ')$');
+  var OTHER = /(windows|win32|win64|linux|macos|osx|vita|switch|psp|android|wii)/i;
   var CATS = ['game', 'utility', 'app', 'emulator', 'media', 'save-tool', 'plugin'];
   var ARCH = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/';
   var MENU = ARCH + 'menu-s86d7c3ff7b.png', TOPS = ARCH + 'top-sf60fceedc4.png';
@@ -25,7 +28,7 @@
   var TX = {
     en: { home: 'Popular', recent: 'Recently Updated', menu: 'Menu', search: 'Search', back: 'Back', isnew: 'New',
       free: 'Free', by: 'by', loading: 'Loading…', fail: 'The catalogue could not be loaded. Try again later.',
-      find: 'Name, author or kind', none: 'Nothing found.', bal: function (n) { return 'Everything is free · ' + n + ' apps'; },
+      find: 'Name, author or kind', none: 'Nothing found.', bal: function (n) { return n + ' apps'; },
       avail: 'Available now in eShop-U', authorOnly: 'Download from the author’s page', gh: 'on GitHub',
       sort: 'Sort By…', sortT: 'Sort by', sorts: { stars: 'Popularity', updated: 'Latest updates', name: 'Name' },
       prev: 'Previous', next: 'Next', page: function (a, b) { return 'Go to Page ' + a + ' / ' + b; },
@@ -37,11 +40,21 @@
       dling: 'Downloading Software', dest: 'Destination: SD Card', downloading: 'Downloading…', done: 'Download complete!',
       warn: 'Keep this page open.', save: 'Save file', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], date: function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); },
+      m: { search: ['Search for Software', 'Find a title by name, author or kind.'], cats: ['Categories', 'Browse titles by category.'],
+        wish: ['Wish List', 'Titles you starred on their page. Saved in this browser.'], hist: ['Download History', 'Titles you downloaded here, latest first.'],
+        settings: ['Settings / Other', 'Language, preferred file, download animation and more.'] },
+      st: { lang: ['Language', 'Language of the store.'], fmt: ['Preferred File', 'Which file to list first when a title has more than one.'],
+        anim: ['Download Animation', 'Full shows the whole belt; Short finishes quicker.'], clrh: ['Clear Download History', 'Removes the list of titles you downloaded here.'],
+        clrw: ['Clear Wish List', 'Removes every title from your Wish List.'], about: ['About eShop-U for 3DS', 'What this store is and where its titles come from.'],
+        web: ['eShop-U Website', 'Back to the eShop-U home page.'] },
+      full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty.\nStar a title on its page to add it.', emptyHist: 'You have not downloaded anything here yet.',
+      wishAdd: 'Add to Wish List', wishDel: 'Remove from Wish List',
+      about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew. It is not affiliated with Nintendo.\n\nThe catalogue comes from Universal-DB, and every file downloads from its author\u2019s own page.',
       c: { game: 'Games', utility: 'Utilities', app: 'Apps', emulator: 'Emulators', media: 'Media', 'save-tool': 'Save Tools', plugin: 'Plugins' },
       c1: { game: 'Game', utility: 'Utility', app: 'App', emulator: 'Emulator', media: 'Media', 'save-tool': 'Save tool', plugin: 'Plugin' } },
     es: { home: 'Populares', recent: 'Actualizados', menu: 'Menú', search: 'Buscar', back: 'Volver', isnew: 'Nuevo',
       free: 'Gratis', by: 'de', loading: 'Cargando…', fail: 'No se pudo cargar el catálogo. Prueba más tarde.',
-      find: 'Nombre, autor o tipo', none: 'No se encontró nada.', bal: function (n) { return 'Todo es gratis · ' + n + ' programas'; },
+      find: 'Nombre, autor o tipo', none: 'No se encontró nada.', bal: function (n) { return n + ' programas'; },
       avail: 'Disponible ya en eShop-U', authorOnly: 'Descarga en la página del autor', gh: 'en GitHub',
       sort: 'Ordenar por…', sortT: 'Ordenar por', sorts: { stars: 'Popularidad', updated: 'Últimas actualizaciones', name: 'Nombre' },
       prev: 'Anterior', next: 'Siguiente', page: function (a, b) { return 'Ir a la página ' + a + ' / ' + b; },
@@ -53,13 +66,23 @@
       dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
       warn: 'No cierres esta página.', save: 'Guardar archivo', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
       days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], date: function (d) { return d.getDate() + '/' + (d.getMonth() + 1); },
+      m: { search: ['Buscar programas', 'Busca un programa por nombre, autor o tipo.'], cats: ['Categorías', 'Explora los programas por categoría.'],
+        wish: ['Lista de deseos', 'Los programas que marcaste con la estrella en su página. Se guarda en este navegador.'], hist: ['Historial de descargas', 'Lo que descargaste aquí, lo más reciente primero.'],
+        settings: ['Configuración / Otros', 'Idioma, archivo preferido, animación de descarga y más.'] },
+      st: { lang: ['Idioma', 'Idioma de la tienda.'], fmt: ['Archivo preferido', 'Qué archivo mostrar primero cuando un programa tiene varios.'],
+        anim: ['Animación de descarga', 'Completa muestra toda la cinta; Corta termina más rápido.'], clrh: ['Borrar historial de descargas', 'Quita la lista de lo que descargaste aquí.'],
+        clrw: ['Borrar lista de deseos', 'Quita todos los programas de tu lista de deseos.'], about: ['Acerca de eShop-U para 3DS', 'Qué es esta tienda y de dónde vienen sus programas.'],
+        web: ['Web de eShop-U', 'Volver a la página principal de eShop-U.'] },
+      full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nMarca un programa con la estrella en su página para agregarlo.', emptyHist: 'Todavía no descargaste nada aquí.',
+      wishAdd: 'Agregar a la lista de deseos', wishDel: 'Quitar de la lista de deseos',
+      about: 'eShop-U para 3DS es una tienda no oficial de homebrew para 3DS, hecha por fans. No tiene relación con Nintendo.\n\nEl catálogo viene de Universal-DB y cada archivo se descarga de la página de su autor.',
       c: { game: 'Juegos', utility: 'Utilidades', app: 'Aplicaciones', emulator: 'Emuladores', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugins' },
       c1: { game: 'Juego', utility: 'Utilidad', app: 'Aplicación', emulator: 'Emulador', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugin' } }
   };
   function L() { return TX[document.documentElement.lang] || TX.en; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nblocks(bytes) { return Math.max(1, Math.ceil((bytes || 0) / BLOCK)); }
-  function blocks(bytes) { var n = nblocks(bytes); return n + ' ' + (n === 1 ? L().blocks1 : L().blocksN); }
+  function blocks(bytes) { if (!bytes) return '? ' + L().blocksN; var n = nblocks(bytes); return n + ' ' + (n === 1 ? L().blocks1 : L().blocksN); }
   function cssUrl(u) { return u ? 'url("' + String(u).replace(/["\\\n]/g, '') + '")' : 'none'; }
   function safeUrl(u) { return /^https:\/\//i.test(u || '') ? u : ''; }
   function stars(n) { n = n || 0; return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n); }
@@ -73,6 +96,18 @@
   var all = [], fresh = [], big = [], failed = false;
   var view = 'loading', hrow = 0, ha = 0, hb = 0;                 // home: focused row, selection in each row
   var list = [], ltitle = '', lkey = '', sortBy = 'stars', page = 0, sel = 0, sortOpen = false, ssel = 0;
+  var PREF = 'eshopu.3ds', prefs = readPrefs(), rsel = { menu: 0, cats: 0, settings: 0 }, listBack = 'home', note = '', lsrc = [];
+  function readPrefs() {
+    var p = {}; try { p = JSON.parse(localStorage.getItem('eshopu.3ds')) || {}; } catch (e) {}
+    return { fmt: p.fmt === '3dsx' ? '3dsx' : 'cia', anim: p.anim === 'short' ? 'short' : 'full',
+      wish: Array.isArray(p.wish) ? p.wish.slice(0, 200) : [], hist: Array.isArray(p.hist) ? p.hist.slice(0, 50) : [] };
+  }
+  function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {} }
+  function bySlug(sl) { for (var i = 0; i < all.length; i++) if (all[i].slug === sl) return all[i]; return null; }
+  function filesOf(x) {      // the preferred kind first, pre-release and nightly builds last
+    function rank(f) { return (f.ch ? 100 : 0) + (prefs.fmt === '3dsx' && f.kind === '3dsx' ? -1 : KINDS.indexOf(f.kind)); }
+    return x.files.slice().sort(function (a, b) { return rank(a) - rank(b); });
+  }
   var query = '', qsel = 0, results = [], msel = 0, cur = null, from = 'list', dl = null, turning = 0;
   var top, bottom, net = { on: true, bars: 4 }, bat = { level: 1, charging: false };
 
@@ -86,12 +121,15 @@
         return true;
       }).map(function (x) {
         var files = [];
-        for (var name in (x.downloads || {})) {
-          var f = x.downloads[name], low = name.toLowerCase();
-          if (!safeUrl(f.url)) continue;
-          if (/\.(cia|3dsx)$/.test(low)) files.push({ name: name, url: f.url, size: f.size || 0, kind: low.slice(low.lastIndexOf('.') + 1) });
+        function grab(src, ch) {
+          for (var name in (src || {})) {
+            var f = src[name], m = name.toLowerCase().match(FILE);
+            if (m && safeUrl(f.url)) files.push({ name: name, url: f.url, size: f.size || 0, kind: m[1], ch: ch });
+          }
         }
-        files.sort(function (a, b) { return a.kind === b.kind ? 0 : a.kind === 'cia' ? -1 : 1; });
+        grab(x.downloads, ''); grab((x.prerelease || {}).downloads, 'beta'); grab((x.nightly || {}).downloads, 'nightly');
+        var mine = files.filter(function (f) { return !OTHER.test(f.name); });   // builds for other systems go
+        if (mine.length) files = mine;
         return { title: x.title || x.slug, author: x.author || '', icon: safeUrl(x.icon) || safeUrl(x.avatar), image: safeUrl(x.image),
           color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#e98a2b', desc: x.description || '', long: x.long_description || x.description || '',
           cats: x.categories || [], stars: x.stars || 0, updated: x.updated || '', version: x.version || '', license: x.license_name || '',
@@ -119,12 +157,14 @@
   // ---------- status bar (signal, connection, date, time, battery) ----------
   function sbar() { return '<div class="s-bar" id="sbar">' + sbarInner() + '</div>'; }
   function sbarInner() {
-    var d = new Date(), t = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), b = '';
+    var d = new Date(), b = '';
+    // the colon blinks once a second like the console's clock, in step with the real second
+    var t = esc(('0' + d.getHours()).slice(-2)) + '<span class="colon" style="animation-delay:-' + (Date.now() % 1000) + 'ms">:</span>' + esc(('0' + d.getMinutes()).slice(-2));
     for (var i = 1; i <= 4; i++) b += '<b class="' + (net.on && i <= net.bars ? 'on' : '') + '" style="height:' + (2 + i * 2) + 'px"></b>';
     var segs = '', lit = Math.max(1, Math.ceil(bat.level * 4));
     for (var j = 0; j < 4; j++) segs += '<b class="' + (j < lit ? 'on' : '') + '"></b>';
     return '<i class="sig">' + b + '</i><span class="net' + (net.on ? '' : ' off') + '">' + esc(net.on ? L().online : L().offline) + '</span>' +
-      '<span class="when">' + esc(L().date(d) + ' (' + L().days[d.getDay()] + ') ' + t) + '</span>' +
+      '<span class="when">' + esc(L().date(d) + ' (' + L().days[d.getDay()] + ') ') + t + '</span>' +
       '<i class="bat' + (bat.charging ? ' chg' : '') + '">' + segs + '</i>';
   }
   function refreshBar() { var s = document.getElementById('sbar'); if (s) s.innerHTML = sbarInner(); }
@@ -159,15 +199,17 @@
   function balance() { return '<div class="t-bal">' + esc(L().bal(all.length)) + '</div>'; }
   function head(t) { return '<div class="t-head">' + esc(t) + '</div>'; }
   function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '</button>'; }
-  function infoCard(x, pageMsg) {
+  function infoCard(x, pageMsg, wish) {
     if (pageMsg) return '<div class="card"><span class="card-tab"><i></i></span><div class="card-page">' + esc(pageMsg) + '</div></div>';
+    var on = prefs.wish.indexOf(x.slug) >= 0, fs = filesOf(x);
     var kinds = x.files.map(function (f) { return f.kind.toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
     var cat = x.cats.map(function (c) { return L().c1[c] || c; }).slice(0, 2).join(' · ');
     return '<div class="card"><span class="card-tab"><i></i></span><div class="card-h">' + esc([cat, kinds].filter(Boolean).join(' · ') || 'Homebrew') + '</div>' +
       '<div class="card-r"><span class="st">★</span> ' + esc(stars(x.stars)) + ' <small>' + esc(L().gh) + '</small></div>' +
       '<div class="card-t">' + esc(x.title) + '</div>' +
-      '<div class="card-p">' + esc(x.files.length ? blocks(x.files[0].size) + ' · ' : '') + '<b>' + esc(L().free) + '</b></div>' +
-      '<div class="card-a">' + esc(x.files.length ? L().avail : L().authorOnly) + '</div></div>';
+      '<div class="card-p">' + esc(fs.length && fs[0].size ? blocks(fs[0].size) + ' · ' : '') + '<b>' + esc(L().free) + '</b></div>' +
+      '<div class="card-a">' + esc(x.files.length ? L().avail : L().authorOnly) + '</div>' +
+      (wish ? '<button class="wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? L().wishDel : L().wishAdd) + '" aria-label="' + esc(on ? L().wishDel : L().wishAdd) + '">' + (on ? '★' : '☆') + '</button>' : '') + '</div>';
   }
 
   // ---------- views ----------
@@ -180,7 +222,8 @@
     }
     if (view === 'home') return renderHome();
     if (view === 'list') return renderList();
-    if (view === 'menu') return renderMenu();
+    if (view === 'menu' || view === 'cats' || view === 'settings') return renderRows();
+    if (view === 'about') return renderAbout();
     if (view === 'search') return renderSearch();
     if (view === 'detail') return renderDetail();
   }
@@ -218,14 +261,18 @@
     if (page < pages() - 1) t.push({ nav: 1 });
     return t;
   }
-  function openList(key, title, items) {
-    lkey = key; ltitle = title; list = items; page = 0; sel = 0; sortOpen = false;
-    if (key !== 'stars' && key !== 'updated') { sortBy = 'stars'; }
-    else sortBy = key;
+  function openList(key, title, items, backTo) {
+    lkey = key; ltitle = title; list = items; lsrc = items.slice(); page = 0; sel = 0; sortOpen = false; listBack = backTo || 'home';
+    sortBy = key === 'stars' || key === 'updated' ? key : key === 'wish' || key === 'hist' ? '' : 'stars';
     view = 'list'; render();
   }
   function renderList() {
     var t = tiles(), cs = t[sel] || {}, n = pages();
+    if (!t.length) {
+      top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + '<div class="t-banner empty"></div>' + balance() + '</div>';
+      bottom.innerHTML = '<div class="bt">' + infoCard(null, lkey === 'wish' ? L().emptyWish : L().emptyHist) + backBtn() + '</div>';
+      return;
+    }
     var topInner = turning ? '<div class="t-wait">' + ring() + '</div>' :
       cs.nav ? '<div class="t-tip panel">' + esc(L().tip) + '</div>' : banner(cs.x, null);
     top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + topInner + balance() + '</div>';
@@ -261,16 +308,64 @@
   }
   function setSort(k) {
     sortBy = k; sortOpen = false;
-    var src = lkey === 'search' ? list : (big.filter(function (b) { return b.k === lkey; })[0] || { items: all }).items;
-    list = sorted(src, k); page = 0; sel = 0; render();
+    list = sorted(lsrc, k); page = 0; sel = 0; render();
   }
 
-  function renderMenu() {
-    top.innerHTML = sbar() + '<div class="t-body">' + head(L().menu) + banner((big[msel] || big[0]).items[0], bigLabel(big[msel] || big[0])) + balance() + '</div>';
-    bottom.innerHTML = '<div class="bt"><div class="list">' + big.map(function (g, i) {
-      return '<button class="row' + (i === msel ? ' sel' : '') + '" data-mi="' + i + '">' + (g.spr ? '<span class="ph s">' + spr(g.spr, 18) + '</span>' : icon(g.items[0], 's')) +
-        '<b>' + esc(bigLabel(g)) + '</b><small>' + g.items.length + '</small></button>';
+  var GEAR = '<svg viewBox="0 0 16 16" width="18" height="18"><path fill="#f08a16" d="M7 1h2l.4 1.8 1.3.6 1.6-1 1.4 1.4-1 1.6.6 1.3L15 7v2l-1.8.4-.6 1.3 1 1.6-1.4 1.4-1.6-1-1.3.6L9 15H7l-.4-1.8-1.3-.6-1.6 1-1.4-1.4 1-1.6-.6-1.3L1 9V7l1.8-.4.6-1.3-1-1.6 1.4-1.4 1.6 1 1.3-.6z"/><circle cx="8" cy="8" r="2.4" fill="#fff"/></svg>';
+  var GRID = '<svg viewBox="0 0 16 16" width="18" height="18"><g fill="#f08a16"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></g></svg>';
+  var STAR = '<svg viewBox="0 0 16 16" width="18" height="18"><path fill="#f2b200" d="m8 1 2.1 4.4 4.8.6-3.5 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1.1 6l4.8-.6z"/></svg>';
+  var CLOCK = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6" fill="none" stroke="#f08a16" stroke-width="2"/><path d="M8 4.5V8l2.5 1.5" stroke="#f08a16" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  function rowsFor(v) {
+    var T = L();
+    if (v === 'menu') return [
+      { id: 'search', t: T.m.search, ico: spr('find', 18) }, { id: 'cats', t: T.m.cats, ico: GRID },
+      { id: 'wish', t: T.m.wish, v: prefs.wish.length, ico: STAR }, { id: 'hist', t: T.m.hist, v: prefs.hist.length, ico: CLOCK },
+      { id: 'settings', t: T.m.settings, ico: GEAR }];
+    if (v === 'cats') return big.map(function (g, i) {
+      return { id: 'big:' + i, t: [bigLabel(g), bigLabel(g) + ' · ' + g.items.length], v: g.items.length, ico: g.spr ? spr(g.spr, 18) : icon(g.items[0], 's') };
+    });
+    return [
+      { id: 'lang', t: T.st.lang, v: document.documentElement.lang === 'es' ? 'Español' : 'English' },
+      { id: 'fmt', t: T.st.fmt, v: prefs.fmt.toUpperCase() },
+      { id: 'anim', t: T.st.anim, v: prefs.anim === 'short' ? T.short : T.full },
+      { id: 'clrh', t: T.st.clrh, v: prefs.hist.length }, { id: 'clrw', t: T.st.clrw, v: prefs.wish.length },
+      { id: 'about', t: T.st.about }, { id: 'web', t: T.st.web }];
+  }
+  function renderRows() {
+    var rows = rowsFor(view), i = Math.min(rsel[view], rows.length - 1), r = rows[i];
+    var title = view === 'menu' ? L().menu : view === 'cats' ? L().m.cats[0] : L().m.settings[0];
+    var g = view === 'cats' ? big[i] : null;
+    top.innerHTML = sbar() + '<div class="t-body">' + head(title) + (g ? banner(g.items[0], bigLabel(g)) :
+      '<div class="t-tip panel"><b>' + esc(r.t[0]) + '</b>' + esc(note || r.t[1]) + '</div>') + balance() + '</div>';
+    bottom.innerHTML = '<div class="bt"><div class="list">' + rows.map(function (row, k) {
+      return '<button class="row' + (k === i ? ' sel' : '') + '" data-row="' + k + '">' + (row.ico ? '<span class="ph s">' + row.ico + '</span>' : '') +
+        '<b>' + esc(row.t[0]) + '</b>' + (row.v !== undefined && row.v !== '' ? '<small>' + esc(row.v) + '</small>' : '') + '</button>';
     }).join('') + '</div>' + backBtn() + '</div>';
+  }
+  function renderAbout() {
+    top.innerHTML = sbar() + '<div class="t-body">' + head(L().st.about[0]) + '<div class="t-tip panel">' + esc(L().about) + '</div>' + balance() + '</div>';
+    bottom.innerHTML = '<div class="bt"><div class="list"><div class="about panel">Universal-DB · <a href="https://db.universal-team.net/" target="_blank" rel="noopener">db.universal-team.net</a><br>' +
+      'eShop-U · <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a><br>' + esc(L().bal(all.length)) + '</div></div>' + backBtn() + '</div>';
+  }
+  function act(id) {
+    note = '';
+    if (id === 'search') { query = ''; qsel = 0; view = 'search'; bottom.innerHTML = ''; }
+    else if (id === 'cats' || id === 'settings') { view = id; }
+    else if (id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'menu');
+    else if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), 'menu');
+    else if (id.indexOf('big:') === 0) return openBig(+id.slice(4), 'cats');
+    else if (id === 'lang') {
+      var l = document.documentElement.lang === 'es' ? 'en' : 'es';
+      try { localStorage.setItem('eshopu.site_lang', l); } catch (e) {}
+      document.documentElement.lang = l; return;             // the language watcher redraws
+    }
+    else if (id === 'fmt') { prefs.fmt = prefs.fmt === 'cia' ? '3dsx' : 'cia'; savePrefs(); }
+    else if (id === 'anim') { prefs.anim = prefs.anim === 'full' ? 'short' : 'full'; savePrefs(); }
+    else if (id === 'clrh') { prefs.hist = []; savePrefs(); note = L().cleared; }
+    else if (id === 'clrw') { prefs.wish = []; savePrefs(); note = L().cleared; }
+    else if (id === 'about') view = 'about';
+    else if (id === 'web') { location.href = '/'; return; }
+    render();
   }
 
   function renderSearch() {
@@ -295,8 +390,9 @@
     var x = cur;
     top.innerHTML = sbar() + '<div class="t-body">' + head(x.title) + '<div class="t-detail">' + banner(x, null) +
       '<div class="t-long panel">' + esc(x.long) + '</div></div>' + balance() + '</div>';
-    var h = '<div class="bt">' + infoCard(x) + '<div class="dt">' + (x.files.length ? x.files.map(function (f, i) {
-      return '<button class="dt-dl" data-dl="' + i + '"><span class="kind' + (f.kind === '3dsx' ? ' x' : '') + '">' + esc(f.kind.toUpperCase()) + '</span><b>' + esc(L().dl) + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
+    var h = '<div class="bt">' + infoCard(x, '', true) + '<div class="dt">' + (x.files.length ? filesOf(x).map(function (f, i) {
+      return '<button class="dt-dl" data-dl="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.kind) + '">' + esc(f.kind.toUpperCase()) + '</span>' +
+        '<b>' + esc(f.name) + (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
     }).join('') : '<div class="empty">' + esc(L().nofile) + '</div>') +
       '<div class="dt-qr"><span class="qr"></span><span>' + esc(L().qr) + '</span></div></div>' + backBtn() +
       '<div class="dt-links">' + (x.page ? '<a href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(L().author) + '</a>' : '') +
@@ -308,8 +404,9 @@
   var COLS = ['#ff5a4e', '#ffc93c', '#52cf6a', '#3aa8ff', '#b46cff'];
   var GEO = { endX: 206, beltY: 74, sp: 13, gap: 34, startX: 420, mouthX: 172, mouthY: 104 };
   function startDownload(x, f) {
-    var n = nblocks(f.size), groups = Math.max(2, Math.min(10, Math.ceil(n / 24)));
-    var P = groups * 5, dur = Math.min(9000, Math.max(3200, 1600 + groups * 650));
+    var n = f.size ? nblocks(f.size) : 48, groups = Math.max(2, Math.min(10, Math.ceil(n / 24)));
+    if (prefs.anim === 'short') groups = 2;
+    var P = groups * 5, dur = prefs.anim === 'short' ? 1700 : Math.min(9000, Math.max(3200, 1600 + groups * 650));
     var dist = GEO.startX - GEO.endX + (groups - 1) * (5 * GEO.sp + GEO.gap) + 4 * GEO.sp;
     dl = { x: x, f: f, n: n, groups: groups, P: P, v: dist / dur, t0: performance.now(), done: false, got: 0, last: -1e9 };
     view = 'download'; render();
@@ -349,7 +446,11 @@
     var bar = document.getElementById('dlbar'), txt = document.getElementById('dlblk');
     if (bar) bar.style.width = (p * 100).toFixed(1) + '%';
     if (txt) txt.textContent = Math.round(p * dl.n) + ' / ' + dl.n + ' ' + (dl.n === 1 ? L().blocks1 : L().blocksN);
-    if (got >= dl.P && t - dl.last > 380) { dl.done = true; renderDownload(); return; }
+    if (got >= dl.P && t - dl.last > 380) {
+      dl.done = true;
+      prefs.hist = [{ s: dl.x.slug, f: dl.f.name, t: Date.now() }].concat(prefs.hist.filter(function (h) { return h.s !== dl.x.slug; })).slice(0, 50);
+      savePrefs(); renderDownload(); return;
+    }
     requestAnimationFrame(tick);
   }
   function renderDownload() {
@@ -387,23 +488,28 @@
     var d = b.dataset || {};
     if (d.ha != null) { var i = +d.ha; if (hrow === 0 && i === ha) openBig(i); else { hrow = 0; ha = i; render(); } return; }
     if (d.hb != null) { var k = +d.hb; if (hrow === 1 && k === hb) openDetail(fresh[k], 'home'); else { hrow = 1; hb = k; render(); } return; }
-    if (d.menu) { msel = 0; view = 'menu'; render(); return; }
+    if (d.menu) { note = ''; view = 'menu'; render(); return; }
     if (d.find) { query = ''; qsel = 0; view = 'search'; bottom.innerHTML = ''; render(); return; }
-    if (d.mi != null) { if (+d.mi === msel) openBig(+d.mi); else { msel = +d.mi; render(); } return; }
+    if (d.row != null) { var r = +d.row; if (r === rsel[view]) act(rowsFor(view)[r].id); else { rsel[view] = r; note = ''; render(); } return; }
+    if (d.wish) { var w = prefs.wish.indexOf(cur.slug); if (w >= 0) prefs.wish.splice(w, 1); else prefs.wish.unshift(cur.slug); savePrefs(); render(); return; }
     if (d.qi != null) { if (+d.qi === qsel) openDetail(results[qsel], 'search'); else { qsel = +d.qi; render(); } return; }
     if (d.ci != null) { pickTile(+d.ci); return; }
     if (d.sort) { sortOpen = !sortOpen; ssel = ['stars', 'updated', 'name'].indexOf(sortBy); render(); return; }
     if (d.sortby) { setSort(d.sortby); return; }
     if (d.back) { back(); return; }
-    if (d.dl != null) { startDownload(cur, cur.files[+d.dl]); return; }
+    if (d.dl != null) { startDownload(cur, filesOf(cur)[+d.dl]); return; }
     if (d.dlok) { dl = null; view = 'detail'; render(); return; }
   }
-  function openBig(i) { var g = big[i]; openList(g.k, bigLabel(g), g.k === 'stars' || g.k === 'updated' ? g.items.slice() : g.items.slice()); }
+  function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
     if (view === 'download') { dl = null; view = 'detail'; }
     else if (sortOpen) sortOpen = false;
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
-    else if (view === 'list' || view === 'menu' || view === 'search') view = 'home';
+    else if (view === 'list') view = listBack;
+    else if (view === 'cats' || view === 'settings') view = 'menu';
+    else if (view === 'about') view = 'settings';
+    else if (view === 'menu' || view === 'search') view = 'home';
+    note = '';
     if (view === 'search') bottom.innerHTML = '';
     render();
   }
@@ -423,8 +529,9 @@
     } else if (view === 'list') {
       if (sortOpen) { if (ud) { ssel = Math.max(0, Math.min(2, ssel + ud)); render(); } else if (k === 'Enter') setSort(['stars', 'updated', 'name'][ssel]); return; }
       if (lr) moveList(lr); else if (k === 'Enter') pickTile(sel);
-    } else if (view === 'menu') {
-      if (ud) { msel = Math.max(0, Math.min(big.length - 1, msel + ud)); render(); } else if (k === 'Enter') openBig(msel);
+    } else if (rsel[view] !== undefined) {
+      var rows = rowsFor(view);
+      if (ud) { rsel[view] = Math.max(0, Math.min(rows.length - 1, rsel[view] + ud)); note = ''; render(); } else if (k === 'Enter') act(rows[rsel[view]].id);
     } else if (view === 'search') {
       if (ud) { qsel = Math.max(0, Math.min(results.length - 1, qsel + ud)); render(); } else if (k === 'Enter') openDetail(results[qsel], 'search');
     }
