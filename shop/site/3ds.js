@@ -226,11 +226,11 @@
   function head(t) { return '<div class="t-head">' + esc(t) + '</div>'; }
   function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '</button>'; }
   function infoCard(x, pageMsg, wish) {
-    if (pageMsg) return '<div class="card"><span class="card-tab"><i></i></span><div class="card-page">' + esc(pageMsg) + '</div></div>';
+    if (pageMsg) return '<div class="card"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><div class="card-page">' + esc(pageMsg) + '</div></div>';
     var on = prefs.wish.indexOf(x.slug) >= 0, fs = filesOf(x);
     var kinds = x.files.map(function (f) { return f.kind.toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
     var cat = x.cats.map(function (c) { return L().c1[c] || c; }).slice(0, 2).join(' · ');
-    return '<div class="card"><span class="card-tab"><i></i></span><div class="card-h">' + esc([cat, kinds].filter(Boolean).join(' · ') || 'Homebrew') + '</div>' +
+    return '<div class="card"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><div class="card-h">' + esc([cat, kinds].filter(Boolean).join(' · ') || 'Homebrew') + '</div>' +
       '<div class="card-r"><span class="st">★</span> ' + esc(stars(x.stars)) + ' <small>' + esc(L().gh) + '</small></div>' +
       '<div class="card-t">' + esc(x.title) + '</div>' +
       '<div class="card-p">' + esc(fs.length && fs[0].size ? blocks(fs[0].size) + ' · ' : '') + '<b>' + esc(L().free) + '</b></div>' +
@@ -363,7 +363,7 @@
       cs.info ? '<div class="t-info"><div class="scan">' + esc(L().cinfo[lkey] || L().cinfo.list) + '</div></div>' :
       cs.nav ? '<div class="t-info"><div class="scan">' + esc(L().tip) + '</div></div>' : banner(cs.x, null);
     top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + topInner + balance() + '</div>';
-    var h = '<div class="bt">' + (cs.info ? '<div class="card-cat"><span class="card-tab"><i></i></span><b>' + esc(ltitle) + '</b></div>' :
+    var h = '<div class="bt">' + (cs.info ? '<div class="card-cat"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><b>' + esc(ltitle) + '</b></div>' :
       infoCard(cs.x, cs.nav ? L().page(page + 1 + cs.nav, n) : '')) +
       '<div class="car"><div class="trk" id="trk">';
     t.forEach(function (it, i) {
