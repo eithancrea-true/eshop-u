@@ -252,6 +252,10 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   transition: transform .18s, margin .18s; }
 .h-tile.fn { width: 54px; height: 42px; }
 .h-tile.fn.gold { background: linear-gradient(#f6e57d 0%, #e9cf3f 46%, #d5b51c 54%, #e2c637 100%); border-color: #b99a12; }
+.h-tile.fn.teal { background: linear-gradient(#5bd6c6 0%, #27b7a6 46%, #0f9a8b 54%, #2cc3b2 100%); border-color: #0c8678; }
+.h-tile.fn.blue { background: linear-gradient(#7db9f0 0%, #3f93dd 46%, #1f78c9 54%, #3a9cea 100%); border-color: #176bb0; }
+.h-tile.fn.rose { background: linear-gradient(#f3a3c0 0%, #e26593 46%, #cf4c78 54%, #e76b96 100%); border-color: #bf3f6b; }
+.h-tile.fn.slate { background: linear-gradient(#b9c0c9 0%, #8b95a1 46%, #6c7883 54%, #808d99 100%); border-color: #5a6672; }
 .h-tile.fn.gold .fi .spr, .fnb.gold .spr { filter: brightness(0) invert(1); }
 .h-tile.app { width: 44px; height: 44px; }
 .h-tile.app .ico { width: 36px; height: 36px; }
@@ -270,6 +274,10 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 /* banners for function buttons and categories */
 .t-banner.fnb { background: repeating-linear-gradient(0deg, rgba(255,255,255,.12) 0 1px, transparent 1px 3px), linear-gradient(#fbf6dc, #ece3b8); }
 .t-banner.fnb.gold { background: repeating-linear-gradient(0deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px), linear-gradient(#f2df58, #d9b927); }
+.t-banner.fnb.teal { background: repeating-linear-gradient(0deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px), linear-gradient(#4ec9ba, #159385); }
+.t-banner.fnb.blue { background: repeating-linear-gradient(0deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px), linear-gradient(#4f9fe3, #1f74c4); }
+.t-banner.fnb.rose { background: repeating-linear-gradient(0deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px), linear-gradient(#ec86a9, #cf4c78); }
+.t-banner.fnb.slate { background: repeating-linear-gradient(0deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px), linear-gradient(#aab2bc, #6c7883); }
 .fnb .fb { position: absolute; display: flex; opacity: .5; }
 .fnb.gold .fb { opacity: .55; }
 .fnb .fb.a { left: 40px; top: 30px; transform: scale(3); transform-origin: 0 0; }

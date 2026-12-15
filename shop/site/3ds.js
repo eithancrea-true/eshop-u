@@ -261,9 +261,9 @@
   function buildHome() {
     var T = L(), games = big.filter(function (g) { return g.k === 'game'; })[0];
     var f1 = big[0].items[0], f2 = games ? games.items.filter(function (x) { return x !== f1; })[0] : big[0].items[1];
-    home = [{ t: 'fn', id: 'settings', c: 'cream', ico: GEAR }, { t: 'fn', id: 'wish', c: 'cream', ico: STAR },
-      { t: 'fn', id: 'search', c: 'cream', ico: spr('find', 22) }, { t: 'fn', id: 'charts', c: 'gold', ico: spr('charts', 26) },
-      { t: 'fn', id: 'recent', c: 'gold', ico: SPARK }];
+    home = [{ t: 'fn', id: 'charts', c: 'gold', ico: LAUREL }, { t: 'fn', id: 'recent', c: 'teal', ico: SPARK },
+      { t: 'fn', id: 'search', c: 'blue', ico: SEARCHW }, { t: 'fn', id: 'wish', c: 'rose', ico: HEARTW },
+      { t: 'fn', id: 'settings', c: 'slate', ico: GEARW }];
     var first = home.length;
     [f1, f2].forEach(function (x) { if (x) home.push({ t: 'app', x: x }); });
     big.forEach(function (g) { if (CCOL[g.k]) home.push({ t: 'cat', g: g }); });
@@ -404,6 +404,10 @@
   var GRID = '<svg viewBox="0 0 16 16" width="18" height="18"><g fill="#f08a16"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></g></svg>';
   var STAR = '<svg viewBox="0 0 16 16" width="18" height="18"><path fill="#f2b200" d="m8 1 2.1 4.4 4.8.6-3.5 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1.1 6l4.8-.6z"/></svg>';
   var CLOCK = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6" fill="none" stroke="#f08a16" stroke-width="2"/><path d="M8 4.5V8l2.5 1.5" stroke="#f08a16" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  var LAUREL = '<svg viewBox="0 0 24 24" width="26" height="26"><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M8.5 20.5C4 19 2 14.5 3 10"/><path d="M15.5 20.5C20 19 22 14.5 21 10"/></g><g fill="#fff"><circle cx="3.6" cy="9.6" r="1.05"/><circle cx="4.2" cy="12.7" r="1.05"/><circle cx="5.7" cy="15.5" r="1.05"/><circle cx="7.9" cy="17.9" r="1.05"/><circle cx="20.4" cy="9.6" r="1.05"/><circle cx="19.8" cy="12.7" r="1.05"/><circle cx="18.3" cy="15.5" r="1.05"/><circle cx="16.1" cy="17.9" r="1.05"/></g><path fill="#fff" d="M12 5.3l1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 11.5 9.5 12.9l.6-2.8L8 8.2l2.8-.3z"/></svg>';
+  var SEARCHW = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.3"/><path d="M15.4 15.4l5 5"/></svg>';
+  var HEARTW = '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="#fff" d="M12 21C5 16 3 11.6 3 8.6 3 5.5 5.4 3.1 8.3 3.1c1.9 0 3 1 3.7 2 .7-1 1.8-2 3.7-2 2.9 0 5.3 2.4 5.3 5.5 0 3-2 7.4-9 12.4z"/></svg>';
+  var GEARW = '<svg viewBox="0 0 16 16" width="24" height="24"><path fill="#fff" d="M7 1h2l.4 1.8 1.3.6 1.6-1 1.4 1.4-1 1.6.6 1.3L15 7v2l-1.8.4-.6 1.3 1 1.6-1.4 1.4-1.6-1-1.3.6L9 15H7l-.4-1.8-1.3-.6-1.6 1-1.4-1.4 1-1.6-.6-1.3L1 9V7l1.8-.4.6-1.3-1-1.6 1.4-1.4 1.6 1 1.3-.6z"/><circle cx="8" cy="8" r="2.3" fill="#6c7883"/></svg>';
   function rowsFor(v) {
     var T = L();
     if (v === 'menu') return [
