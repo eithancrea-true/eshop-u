@@ -6,8 +6,11 @@
 #define GLOBAL_HOST "eshop-u.surge.sh"   // default store + global apps and news for everyone
 #define LOCAL_PORT 8571                     // in-eShop local server (Mii, music, downloads)
 #define ARCHIVE_STREAM_HOST "eshop-u-archive-stream.mirnuvikiara.workers.dev"
+// Background homebrew downloads (src/dlqueue.cpp): an experimental prototype, not tested on a console yet.
+// 0 = off: the Wii U Menu starts no download thread and the page's /queue routes answer 404.
+#define ESHOPU_BG_DOWNLOADS 0
 // Global reviews (reviews/worker.js on Cloudflare): Homebrew App Store apps and the default store's apps.
-#define ESHOPU_VERSION "1.5.8" // the only place to change the version: menu, logs, /ping and the updater all use it
+#define ESHOPU_VERSION "1.5.9" // the only place to change the version: menu, logs, /ping and the updater all use it
 #define REVIEWS_HOST "eshop-u-reviews.mirnuvikiara.workers.dev"
 #define LANG_MIGRATION_VER "1.4.2"
 

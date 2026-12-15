@@ -1253,6 +1253,7 @@ static void handle_wupstatus(int c) {
     reply_json(c, j);
 }
 
+#if ESHOPU_BG_DOWNLOADS
 // Background download queue (dlqueue.cpp): the page enqueues here, then the Wii U Menu downloads
 // the files after you leave the eShop. Homebrew only (.wps / .wuhb / .rpx); no NUS/title path.
 static void handle_queue(int c, const char *q) {
@@ -1275,6 +1276,7 @@ static void handle_queueclear(int c) {
     dlqueue_clear_finished();
     reply_json(c, "{\"ok\":1}");
 }
+#endif
 
 static void handle_sizes(int c) {
     int n = -1;
@@ -1760,9 +1762,11 @@ static void handle(int c, int w) {
     }
     else if (strcmp(path, "/wup") == 0) handle_wup(c, q);
     else if (strcmp(path, "/wupstatus") == 0) handle_wupstatus(c);
+#if ESHOPU_BG_DOWNLOADS
     else if (strcmp(path, "/queue") == 0) handle_queue(c, q);
     else if (strcmp(path, "/queuestatus") == 0) handle_queuestatus(c);
     else if (strcmp(path, "/queueclear") == 0) handle_queueclear(c);
+#endif
     else reply(c, 404, "text/plain", "not found", 9);
     OSUnlockMutex(&s_apiMutex);
 }

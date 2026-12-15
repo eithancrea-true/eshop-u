@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.5.9
+
+- Turned off the experimental background homebrew downloads that 1.5.7 and 1.5.8 started in the Wii U Menu: no download thread and no queue routes. The code stays in the project for testing (`ESHOPU_BG_DOWNLOADS` in `src/config.h`).
+- In the Wii U store, Nintendo 3DS titles mix in with the Wii U ones (by popularity they alternate) and appear in Recently Updated; Settings > Appearance can hide them, and search can filter for them.
+
 ## 1.5.8
 
 - Fixed: the console didn't show the Nintendo 3DS titles' icons, banners and screenshots (the plugin's picture route in 1.5.7 never matched).

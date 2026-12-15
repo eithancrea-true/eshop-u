@@ -27,6 +27,10 @@ So the reason no homebrew has driven NIM is structural, not a missing switch: th
 — reimplemented in a plugin that writes plain files to the SD. No NIM, no MCP, no tickets, no
 signatures.
 
+> **Off in release builds since 1.5.9.** It was never tested on a console, so `ESHOPU_BG_DOWNLOADS` in
+> `src/config.h` is `0`: the Wii U Menu starts no download thread and `/queue`, `/queuestatus` and
+> `/queueclear` answer 404. Set it to `1` and rebuild to test it.
+
 ## What this prototype does
 
 A background download queue, built the same way as `news_watch.cpp`:
