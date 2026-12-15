@@ -26,7 +26,7 @@
     t3_credit: 'Catálogo de', t3_credit2: 'Cada descarga viene de la página de su autor.'
   };
   var TX = {
-    en: { all: 'All', charts: 'Charts', arrivals: 'Recent Arrivals', sCat: 'Category', sKind: 'File type', results: function (n) { return 'Search results (' + n + ')'; },
+    en: { news: 'News', noNews: 'There are currently no news items.', all: 'All', charts: 'Charts', arrivals: 'Recent Arrivals', sCat: 'Category', sKind: 'File type', results: function (n) { return 'Search results (' + n + ')'; },
       lists: { stars: 'Most popular', updated: 'Latest updates', created: 'New titles' },
       cinfo: { charts: 'Charts\nSee the most popular titles or the latest updates. Pick a chart.', arrivals: 'Recent Arrivals\nCheck out the newest titles and the latest updates.',
         recent: 'Recent Arrivals\nCheck out the newest titles and the latest updates.', find: 'Search\nType a name, author or kind, narrow it down by category or file type, then touch Search.',
@@ -71,7 +71,7 @@
       about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew, not affiliated with Nintendo.\n\nThis web version is not finished yet. A version of this store that runs on the 3DS itself is being worked on.\n\nThe catalogue comes from Universal-DB, and every file downloads from its author\u2019s own page.',
       c: { game: 'Games', utility: 'Utilities', app: 'Apps', emulator: 'Emulators', media: 'Media', 'save-tool': 'Save Tools', plugin: 'Plugins' },
       c1: { game: 'Game', utility: 'Utility', app: 'App', emulator: 'Emulator', media: 'Media', 'save-tool': 'Save tool', plugin: 'Plugin' } },
-    es: { all: 'Todas', charts: 'Rankings', arrivals: 'Novedades', sCat: 'Categoría', sKind: 'Tipo de archivo', results: function (n) { return 'Resultados (' + n + ')'; },
+    es: { news: 'Noticias', noNews: 'Por ahora no hay noticias.', all: 'Todas', charts: 'Rankings', arrivals: 'Novedades', sCat: 'Categoría', sKind: 'Tipo de archivo', results: function (n) { return 'Resultados (' + n + ')'; },
       lists: { stars: 'Más populares', updated: 'Últimas actualizaciones', created: 'Programas nuevos' },
       cinfo: { charts: 'Rankings\nMira los programas más populares o los últimos actualizados. Elige un ranking.', arrivals: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.',
         recent: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.', find: 'Buscar\nEscribe un nombre, autor o tipo, filtra por categoría o tipo de archivo y toca Buscar.',
@@ -259,11 +259,20 @@
   geisha(GEISHA_MENU, '.gb-ico,.gs-ico{background-image:url(' + GEISHA_MENU + ')}', 'geisha-back');
   // the sprite's magnifier is only 52px: rebuild it 8x larger (stepped high-quality scaling plus an unsharp mask)
   // so the top screen's big copy stays crisp; it stays in memory, nothing is saved
-  (function () {
+  var GEISHA_TOP = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/top-sf60fceedc4.png';
+  geisha(GEISHA_TOP, '.gn-ico{background-image:url(' + GEISHA_TOP + ')}', 'geisha-news');
+  hiRes(GEISHA_TOP, 42, 37, function (url) {
+    return '.geisha-news .h-tile .gn-ico,.geisha-news .t-banner.fnb2 .gn-big{background-image:url(' + url + ')!important;background-size:100% 100%!important;background-position:0 0!important}';
+  });
+  hiRes(GEISHA_MENU, 52, 1028, function (url) {
+    return '.geisha-back .t-banner.fnb2 .gs-big{background-image:url(' + url + ')!important;background-size:140px 140px!important;background-position:0 0!important}' +
+      '.geisha-back .fi svg + .gs-ico{background-image:url(' + url + ')!important;background-size:36px 36px!important;background-position:0 0!important}';
+  });
+  function hiRes(src, S, Y, css) {
     var im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = function () {
       try {
-        var S = 52, Y = 1028, c = document.createElement('canvas'), x, n = S;
+        var c = document.createElement('canvas'), x, n = S;
         c.width = c.height = S; x = c.getContext('2d'); x.drawImage(im, 0, Y, S, S, 0, 0, S, S);
         while (n < S * 8) {
           var d = document.createElement('canvas'); d.width = d.height = n * 2;
@@ -275,14 +284,12 @@
         var cx = c.getContext('2d'), A = cx.getImageData(0, 0, n, n), B = bx.getImageData(0, 0, n, n), a = A.data, q = B.data;
         for (var i = 0; i < a.length; i++) { var v = a[i] + 1.1 * (a[i] - q[i]); a[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
         cx.putImageData(A, 0, 0);
-        var url = c.toDataURL('image/png'), st = document.createElement('style');
-        st.textContent = '.geisha-back .t-banner.fnb2 .gs-big{background-image:url(' + url + ')!important;background-size:140px 140px!important;background-position:0 0!important}' +
-          '.geisha-back .fi svg + .gs-ico{background-image:url(' + url + ')!important;background-size:36px 36px!important;background-position:0 0!important}';
+        var st = document.createElement('style'); st.textContent = css(c.toDataURL('image/png'));
         document.head.appendChild(st);
       } catch (e) { /* the archive refused CORS: keep the plain sprite */ }
     };
-    im.src = GEISHA_MENU;
-  })();
+    im.src = src;
+  }
   geisha(GEISHA_BOOK, '.h-menu i,.card-tab i{background-image:url(' + GEISHA_BOOK + ')}', 'geisha-book');
   function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '<i class="gb-ico"></i></button>'; }
   function infoCard(x, pageMsg, wish) {
@@ -314,6 +321,7 @@
     if (view === 'about') return renderAbout();
     if (view === 'search') return renderSearch();
     if (view === 'choice') return renderChoice();
+    if (view === 'news') return renderNews();
     if (view === 'detail') return renderDetail();
   }
 
@@ -339,9 +347,12 @@
   }
   var B_MEDALS = '<svg viewBox="0 0 230 156"><g transform="translate(-28.5 -5.5)" fill="rgba(255,255,255,.22)" stroke="#fffbd2" stroke-width="5" stroke-linejoin="round">' + medal(92, 52, 34, 1) + medal(150, 92, 28, 2) + medal(205, 60, 24, 3) + '</g></svg>';
   var B_SPARK = '<svg viewBox="0 0 230 156"><g fill="#fffbe2"><path d="M118 8l12 36 36 12-36 12-12 36-12-36-36-12 36-12z"/><path d="M52 46l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M188 72l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/></g><path d="M34 140c50-26 128-26 176 0" stroke="#fffbe2" stroke-width="10" fill="none" stroke-linecap="round"/></svg>';
+  var I_NEWS = '<svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7l-2.5 3-.6-3.4C5.6 16.2 3.5 13.6 3.5 10.5c0-4 3.5-7 8.5-7z"/><path d="M8 8.6h8M8 11.2h8M8 13.8h8"/></g></svg>';
+  var B_NEWS = '<svg viewBox="0 0 230 156"><g fill="none" stroke="rgba(255,255,255,.6)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M115 14c42 0 70 25 70 58s-28 58-70 58l-16 20-6-23c-28-8-48-29-48-55 0-33 28-58 70-58z"/><path d="M84 52h62M84 74h62M84 96h62"/></g></svg>';
   var FN = { settings: { c: 'w', ico: I_SET, big: B_SET }, wish: { c: 'w', ico: I_NOTE, big: B_NOTE }, search: { c: 'w', ico: I_FIND + '<i class="gs-ico"></i>', big: B_FIND + '<i class="gs-ico gs-big"></i>' },
-    charts: { c: 'y', ico: I_MEDAL, big: B_MEDALS }, recent: { c: 'y', ico: I_SPARK, big: B_SPARK } };
-  var FNS = ['settings', 'wish', 'search', 'charts', 'recent'];
+    charts: { c: 'y', ico: I_MEDAL, big: B_MEDALS }, recent: { c: 'y', ico: I_SPARK, big: B_SPARK },
+    news: { c: 'teal', ico: I_NEWS + '<i class="gn-ico"></i>', big: B_NEWS + '<i class="gn-ico gn-big"></i>' } };
+  var FNS = ['settings', 'wish', 'search', 'charts', 'recent', 'news'];
   var rowb = [];
   function buildHome() {
     var games = big.filter(function (g) { return g.k === 'game'; })[0];
@@ -357,7 +368,7 @@
     var T = L();
     if (it.t === 'app' || it.t === 'new') return it.x.title;
     if (it.t === 'cat') return bigLabel(it.g);
-    return { settings: T.m.settings[0], wish: T.m.wish[0], search: T.search, charts: T.charts, recent: T.arrivals }[it.id];
+    return { settings: T.m.settings[0], wish: T.m.wish[0], search: T.search, charts: T.charts, recent: T.arrivals, news: T.news }[it.id];
   }
   function catBanner(g, tag) {
     var ic = g.items.slice(0, 3).map(function (x, i) { return '<span class="cb' + i + '">' + icon(x, 'big') + '</span>'; }).join('');
@@ -409,6 +420,7 @@
     if (it.id === 'settings') { rowsBack = 'home'; view = 'settings'; return render(); }
     if (it.id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
     if (it.id === 'search') return openSearch();
+    if (it.id === 'news') { nsel = 0; view = 'news'; dlgOpen(); return render(); }
     choice = it.id; rsel.choice = 0; view = 'choice'; dlgOpen(); render();
   }
   function goMenu() { note = ''; view = 'home'; hrow = 0; ha = 0; render(); }
@@ -432,6 +444,27 @@
     setTimeout(function () { dlgClosing = false; fn(); }, 170);
   }
   function cinfoSplit(t) { var i = t.indexOf('\n'); return i < 0 ? ['', t] : [t.slice(0, i), t.slice(i + 1)]; }
+
+  // News: this store's own notices (catalog.json, the same ones the Wii U store shows), in the console's dialog
+  var news = [], nsel = 0;
+  fetch('../catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; })
+    .then(function (d) { news = (d && d.news) || []; }).catch(function () { news = []; });
+  function newsTx(n) { var t = n.i18n && n.i18n[document.documentElement.lang]; return { title: (t && t.title) || n.title || '', body: (t && t.body) || n.body || '', date: n.date || '' }; }
+  function renderNews() {
+    var T = L();
+    for (var h = 0; h < home.length; h++) if (home[h].id === 'news') { ha = h; hrow = 0; }
+    renderHome();
+    if (!news.length) {
+      bottom.insertAdjacentHTML('beforeend', dlgBottom('<div class="dlg3-msg">' + esc(T.noNews) + '</div>', 'OK'));
+    } else {
+      var c = newsTx(news[Math.min(nsel, news.length - 1)]);
+      top.insertAdjacentHTML('beforeend', dlgTop(c.title, (c.date ? c.date + '\n\n' : '') + c.body));
+      bottom.insertAdjacentHTML('beforeend', dlgBottom('<div class="dlg3-sec">' + esc(T.news) + '</div>' + news.map(function (n, j) {
+        return '<button class="pop-row' + (j === nsel ? ' sel' : '') + '" data-nw="' + j + '">' + esc(newsTx(n).title) + '</button>';
+      }).join(''), T.back));
+    }
+    dlgDone();
+  }
 
   // Charts / Recent Arrivals: a dialog over the menu with the lists to pick from
   var choice = '', rowsBack = 'menu';
@@ -842,12 +875,12 @@
   function renderDownload() {
     var T = L(), x = dl.x, hk = '', gm = '';
     for (var j = 0; j < 4; j++) { hk += '<i class="hk3"></i>'; gm += '<b class="gq"></b>'; }
-    var side = '<i class="fill"></i><i class="rib"></i><i class="flash"></i>';
+    var side = '<i class="fill"></i><i class="rib"></i><i class="rib h"></i><i class="flash"></i>';
     top.innerHTML = sbar() + '<div class="dl3"><div class="dl3-head">' + esc(T.dling) + '</div>' +
       '<div class="d3"><div class="d3-w" id="d3w"><i class="d3-floor"></i><i class="d3-rail"></i>' + hk + gm +
         '<b class="d3-bag" id="dlbag">' + MASCOT + '</b>' +
         '<b class="cube" id="dlbox">' + cubeFaces('cf', {
-          f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="flash"></i>', l: side, r: side,
+          f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="rib h"></i><i class="flash"></i>', l: side, r: side, b: '<i class="rib"></i><i class="rib h"></i>',
           t: '<i class="rib"></i><i class="rib h"></i>' }) +
           '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + '<i class="kn"></i></i></b></b>' +
       '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
@@ -955,6 +988,7 @@
     var b = e.target.closest('button,a'); if (!b) return;
     var d = b.dataset || {};
     if (d.hi != null) { var i = +d.hi; if (hrow === 0 && i === ha) homeAct(i); else { hrow = 0; ha = i; render(); } return; }
+    if (d.nw != null) { nsel = +d.nw; render(); return; }
     if (d.ch != null) { if (+d.ch === rsel.choice) choiceAct(+d.ch); else { rsel.choice = +d.ch; render(); } return; }
     if (d.sc != null) { sCat = d.sc; render(); return; }
     if (d.sk != null) { sKind = d.sk; render(); return; }
@@ -979,7 +1013,7 @@
   }
   function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
-    if (!dlgClosing && document.querySelector('.dlg3-wrap') && (sortOpen || view === 'choice' || (view === 'list' && !list.length))) { closeDlg(back2); return; }
+    if (!dlgClosing && document.querySelector('.dlg3-wrap') && (sortOpen || view === 'choice' || view === 'news' || (view === 'list' && !list.length))) { closeDlg(back2); return; }
     back2();
   }
   function back2() {
@@ -988,7 +1022,7 @@
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
     else if (view === 'list') { view = listBack; if (view === 'choice') dlgOpen(); }
     else if (view === 'cats' || view === 'settings') view = rowsBack;
-    else if (view === 'choice') view = 'home';
+    else if (view === 'choice' || view === 'news') view = 'home';
     else if (view === 'about') view = 'settings';
     else if (view === 'menu' || view === 'search') view = 'home';
     note = '';
@@ -1024,6 +1058,8 @@
     } else if (rsel[view] !== undefined) {
       var rows = rowsFor(view);
       if (ud) { rsel[view] = Math.max(0, Math.min(rows.length - 1, rsel[view] + ud)); note = ''; render(); } else if (k === 'Enter') act(rows[rsel[view]].id);
+    } else if (view === 'news') {
+      if (ud && news.length) { nsel = Math.max(0, Math.min(news.length - 1, nsel + ud)); render(); } else if (k === 'Enter' && !news.length) back();
     } else if (view === 'choice') {
       if (ud) { rsel.choice = Math.max(0, Math.min(choiceOpts().length - 1, rsel.choice + ud)); render(); } else if (k === 'Enter') choiceAct(rsel.choice);
     } else if (view === 'search' && k === 'Enter') runSearch();

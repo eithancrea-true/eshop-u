@@ -798,3 +798,15 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   font-size: 13px; color: #333; }
 .t3-screen .dlg3-b:active { background: linear-gradient(#e9e8e1, #f7f6f1); }
 .t3-screen .dlg3 .pop-row { width: calc(100% - 20px); text-align: center; }
+
+/* News: the console's teal button and top banner, with the Wii U eShop's bubble (archive 'top' sheet, 0 -37, 42x42) in white */
+.h-tile.fn.teal { width: 44px; height: 44px; border-radius: 9px; background: linear-gradient(#6fdde0 0%, #3cc6cc 48%, #22b0b8 52%, #35c0c6 100%); border: 1px solid #1a959c; }
+.h-tile.fn.teal .fi { display: flex; }
+.h-tile.fn.teal .fi svg { width: 30px; height: 30px; }
+.t-banner.fnb2.teal { background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, rgba(255,255,255,0) 1px 3px), linear-gradient(#48c8cf, #21a9b2); }
+.gn-ico { display: none; }
+.geisha-news .fi svg:has(+ .gn-ico), .geisha-news .t-banner.fnb2 svg:has(+ .gn-ico) { display: none; }
+.geisha-news .fi .gn-ico { display: block; width: 30px; height: 30px; background-repeat: no-repeat; background-size: 32.1px 140.7px; background-position: 0 -26.4px;
+  -webkit-filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,80,90,.35)); filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(0,80,90,.35)); }
+.geisha-news .t-banner.fnb2 .gn-big { display: block; width: 150px; height: 150px; background-repeat: no-repeat; background-size: 160.7px 703.6px; background-position: 0 -132.1px;
+  -webkit-filter: brightness(0) invert(1); filter: brightness(0) invert(1); opacity: .6; }
