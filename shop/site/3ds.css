@@ -593,3 +593,20 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .d3 .cube.gift .d3-bow { display: block; }
 .cube.gift .d3-bow i { animation: dl3-bow .45s .4s cubic-bezier(.3,1.8,.5,1) both; }
 .d3 ~ .dl3-name { top: 182px; }
+
+/* closed, well-defined box: lid on, clear edges */
+.cube .cf { box-sizing: border-box; border: 2px solid #e98f8a; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
+.d3 .cube .cf.t { display: block; background: linear-gradient(135deg, #fff9f4, #fbe0da); }
+.d3 .cube .cf.s { display: none; }
+.cube .cf.f .ico { left: 7px; top: 6px; }
+.cube.gift .cf { border-color: rgba(120,30,90,.45); }
+
+/* gummies in several soft shapes */
+.gq.cube .gf { border-radius: 7px; }
+.d3 .gq .gb { left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 2.5px, rgba(255,255,255,0) 6px), radial-gradient(circle at 40% 38%, var(--c, #F2506E) 55%, color-mix(in srgb, var(--c, #F2506E) 70%, #000) 100%); }
+.d3 .gq .gl { left: -11px; top: -11px; width: 22px; height: 22px; color: var(--c, #F2506E); filter: brightness(.78); }
+.d3 .gq .gl.fr { filter: none; }
+.d3 .gq .gl.bk { filter: brightness(.9); }
+.gq .gl svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gq .gl path { fill: currentColor; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; }
+.d3 .gq .gl.fr::after { content: ""; position: absolute; left: 6px; top: 6px; width: 5px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.85); transform: rotate(-30deg); }

@@ -658,6 +658,18 @@
   // the box fills from the bottom with the eShop-U gradient, and when it is full it becomes a gift
   var GUM = ['#FFA41B', '#F2506E', '#7C3AED', '#FF6F3C', '#E0459A', '#9B5CF6', '#FFC247', '#3FB6F0'];
   var VEL = 180, SP = 40, ENTER = .75, PAUSE = .3, GRAV = 1100, RAILY = -124, HANGY = -104, BOXTOP = -72, GAP = .45, EDGE = 250;
+  var SHAPES = ['cube', 'ball', 'heart', 'star'];
+  var SHP = {
+    heart: '<path d="M10 17.2C4.6 13 2 10.2 2 6.9 2 4.3 4 2.6 6.2 2.6c1.6 0 2.9.9 3.8 2.2.9-1.3 2.2-2.2 3.8-2.2 2.2 0 4.2 1.7 4.2 4.3 0 3.3-2.6 6.1-8 10.3z"/>',
+    star: '<path d="M10 2.6l2.3 4.7 5.1.7-3.7 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.6 8l5.1-.7z"/>'
+  };
+  function gumHtml(k) {
+    if (k === 'cube') return cubeFaces('gf');
+    if (k === 'ball') return '<i class="gb"></i>';
+    var svg = '<svg viewBox="0 0 20 20">' + SHP[k] + '</svg>', h = '';
+    for (var z = -4; z <= 4; z += 2) h += '<i class="gl' + (z === 4 ? ' fr' : z === -4 ? ' bk' : '') + '" style="transform:translateZ(' + z + 'px)">' + svg + '</i>';
+    return h;
+  }
   function cubeFaces(cls, inner) {
     return ['f', 'b', 'l', 'r', 't', 'd'].map(function (k) { return '<i class="' + cls + ' ' + k + '">' + ((inner || {})[k] || '') + '</i>'; }).join('');
   }
@@ -667,15 +679,15 @@
     dl.N = dl.G * 4; dl.intro = short ? 1.1 : 2; dl.got = 0; dl.fill = 0; dl.bump = -9; dl.stage = 0; dl.cg = -1;
     dl.gd = ENTER + PAUSE + 3 * SP / VEL + (EDGE + 40) / VEL;
     dl.tF = dl.intro + (dl.G - 1) * (dl.gd + GAP) + ENTER + PAUSE + 3 * SP / VEL + .9;
-    dl.cols = [];
-    for (var g = 0; g < dl.G; g++) { var c = []; for (var j = 0; j < 4; j++) c.push(GUM[Math.floor(Math.random() * GUM.length)]); dl.cols.push(c); }
+    dl.cols = []; dl.shp = [];
+    for (var g = 0; g < dl.G; g++) { var c = [], q = []; for (var j = 0; j < 4; j++) { c.push(GUM[Math.floor(Math.random() * GUM.length)]); q.push(SHAPES[Math.floor(Math.random() * SHAPES.length)]); } dl.cols.push(c); dl.shp.push(q); }
     dl.still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     view = 'download'; render();
     dl.t0 = dl.last = performance.now(); requestAnimationFrame(anim);
   }
   function renderDownload() {
     var T = L(), x = dl.x, hk = '', gm = '';
-    for (var j = 0; j < 4; j++) { hk += '<i class="hk3"></i>'; gm += '<b class="gq">' + cubeFaces('gf') + '</b>'; }
+    for (var j = 0; j < 4; j++) { hk += '<i class="hk3"></i>'; gm += '<b class="gq"></b>'; }
     var side = '<i class="fill"></i><i class="rib"></i><i class="flash"></i>';
     top.innerHTML = sbar() + '<div class="dl3"><div class="dl3-head">' + esc(T.dling) + '</div>' +
       '<div class="d3"><div class="d3-w" id="d3w"><i class="d3-floor"></i><i class="d3-rail"></i>' + hk + gm +
@@ -696,8 +708,9 @@
     var t = (now - dl.t0) / 1000, dt = Math.min(.05, (now - dl.last) / 1000), el = dl.el, j;
     dl.last = now;
     // the camera sways a little so the depth shows
-    var yaw = dl.still ? 0 : Math.sin(t * 0.9) * 16;
-    el.w.style.transform = 'rotateX(-14deg) rotateY(' + yaw.toFixed(2) + 'deg)';
+    var yaw = 0;
+    if (!dl.still) { var e0 = Math.min(1, t / 1.6); yaw = 26 * Math.pow(1 - e0, 3) + 9 * (1 - Math.cos(Math.max(0, t - 1.6) * 0.7)) / 2 * e0; }
+    el.w.style.transform = 'rotateX(-9deg) rotateY(' + yaw.toFixed(2) + 'deg)';
     var face = 'rotateY(' + (-yaw).toFixed(2) + 'deg)';          // things drawn flat turn back to the camera
     // the bag waits next to the box, hops, then jumps in
     var bag = el.bag, it = dl.intro;
@@ -714,19 +727,20 @@
     for (var k = 0; k < dl.G; k++) { var uu = tg - k * (dl.gd + GAP); if (uu >= 0 && uu <= dl.gd) { g = k; u = uu; } if (uu > dl.gd) got += 4; }
     for (j = 0; j < 4; j++) { el.hk[j].style.display = 'none'; el.gm[j].style.display = 'none'; }
     if (g >= 0) {
-      if (dl.cg !== g) { dl.cg = g; for (j = 0; j < 4; j++) el.gm[j].style.setProperty('--c', dl.cols[g][j]); }
+      if (dl.cg !== g) { dl.cg = g; for (j = 0; j < 4; j++) { el.gm[j].style.setProperty('--c', dl.cols[g][j]); el.gm[j].className = 'gq ' + dl.shp[g][j]; el.gm[j].innerHTML = gumHtml(dl.shp[g][j]); } }
       var d = g % 2 ? -1 : 1, r;
       if (u < ENTER) { var e = 1 - Math.pow(1 - u / ENTER, 3), st = -d * EDGE; r = st * (1 - e); }
       else if (u < ENTER + PAUSE) r = 0;
       else r = d * VEL * (u - ENTER - PAUSE);
       for (j = 0; j < 4; j++) {
-        var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j], spin = (t * 110 + j * 37) % 360;
+        var hx = r - d * j * SP, td = ENTER + PAUSE + j * SP / VEL, h = el.hk[j], b = el.gm[j], k = dl.shp[g][j], spin = (t * 110 + j * 37) % 360, rot;
+        rot = k === 'cube' ? 'rotateY(' + spin.toFixed(1) + 'deg) rotateX(-12deg)' : k === 'ball' ? face : 'rotateY(' + (-yaw + Math.sin(t * 3 + j) * 35).toFixed(1) + 'deg)';
         if (Math.abs(hx) < EDGE + 10) { h.style.display = 'block'; h.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + RAILY + 'px,0) ' + face; }
         if (u < td) {
-          if (Math.abs(hx) < EDGE + 14) { b.style.display = 'block'; b.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + HANGY + 'px,0) rotateY(' + spin.toFixed(1) + 'deg) rotateX(-12deg)'; }
+          if (Math.abs(hx) < EDGE + 14) { b.style.display = 'block'; b.style.transform = 'translate3d(' + hx.toFixed(1) + 'px,' + HANGY + 'px,0) ' + rot; }
         } else {
           var fy = HANGY + .5 * GRAV * (u - td) * (u - td);
-          if (fy < BOXTOP + 26) { b.style.display = 'block'; b.style.transform = 'translate3d(0,' + fy.toFixed(1) + 'px,0) rotateY(' + spin.toFixed(1) + 'deg) rotateX(' + ((fy - HANGY) * 3).toFixed(1) + 'deg)'; }
+          if (fy < BOXTOP + 26) { b.style.display = 'block'; b.style.transform = 'translate3d(0,' + fy.toFixed(1) + 'px,0) ' + rot + (k === 'ball' ? '' : ' rotateX(' + ((fy - HANGY) * 2).toFixed(1) + 'deg)'); }
           else got++;
         }
       }
