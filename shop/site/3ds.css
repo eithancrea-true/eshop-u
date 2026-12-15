@@ -1,17 +1,8 @@
 /* eShop-U for 3DS: a two-screen store, drawn from scratch (no Nintendo images). */
-.t3 { max-width: 900px; margin: 0 auto; padding: 18px 16px 40px; text-align: center; }
-.t3-title { margin: 8px 0 4px; font-size: clamp(26px, 4.6vw, 38px); }
-.t3-lead { margin: 0 auto 18px; max-width: 620px; color: var(--muted); }
-.t3-keys, .t3-credit { color: var(--muted); margin: 8px 0 0; }
-.t3-credit a { color: inherit; }
-
-/* The console: native pixels (400x240 top, 320x240 bottom), scaled as a whole by --k */
-.t3-fit { position: relative; margin: 0 auto; }
-.t3-console { position: absolute; left: 50%; top: 0; width: 440px; transform-origin: 50% 0; transform: translateX(-50%) scale(var(--k, 1.6)); }
-.t3-shell { background: linear-gradient(#3a3f48, #2a2e35); border-radius: 18px; padding: 14px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.08); }
-.t3-shell-top { padding: 14px 20px 18px; }
-.t3-shell-bottom { width: 360px; margin: 0 auto; padding: 14px 20px; }
-.t3-hinge { height: 8px; margin: 0 26px; background: linear-gradient(#22252b, #353a42); border-radius: 0 0 6px 6px; }
+/* The page is only the two screens, scaled together to fit the window */
+html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden; }
+.t3-console { position: absolute; left: 50%; top: 4px; width: 400px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transform-origin: 50% 0; transform: translateX(-50%) scale(var(--k, 1)); }
 .t3-screen { position: relative; overflow: hidden; color: #4a4a4a; text-align: left;
   background: repeating-linear-gradient(0deg, rgba(255,255,255,.22) 0 1px, transparent 1px 3px), linear-gradient(#f3f1de, #e0dbad);
   font: 12px/1.25 "Nunito", "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }

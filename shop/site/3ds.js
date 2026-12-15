@@ -31,7 +31,7 @@
       prev: 'Previous', next: 'Next', page: function (a, b) { return 'Go to Page ' + a + ' / ' + b; },
       pageOf: function (a, b) { return 'Page ' + a + ' / ' + b; },
       tip: 'Did you know?\nTouch Sort By… to order this list by popularity, latest updates or name.',
-      ticker: 'Every title here is free homebrew from Universal-DB · Sizes are shown in blocks (1 block = 128 KB) · Soon: scan a title’s QR code with your 3DS to open it in the eShop · ',
+      ticker: 'Welcome to eShop-U for 3DS',
       blocks1: 'block', blocksN: 'blocks', dl: 'Download', nofile: 'This one has no direct download yet.',
       author: 'Author page', source: 'Source code', qr: 'QR to open it in the eShop on your 3DS: coming with the eShop-U plugin.',
       dling: 'Downloading Software', dest: 'Destination: SD Card', downloading: 'Downloading…', done: 'Download complete!',
@@ -47,7 +47,7 @@
       prev: 'Anterior', next: 'Siguiente', page: function (a, b) { return 'Ir a la página ' + a + ' / ' + b; },
       pageOf: function (a, b) { return 'Página ' + a + ' / ' + b; },
       tip: '¿Sabías que…?\nToca Ordenar por… para ordenar esta lista por popularidad, últimas actualizaciones o nombre.',
-      ticker: 'Todo lo que ves aquí es homebrew gratis de Universal-DB · Los tamaños se miden en bloques (1 bloque = 128 KB) · Pronto: escanea el QR de un programa con tu 3DS para abrirlo en la eShop · ',
+      ticker: 'Bienvenido a eShop-U para 3DS',
       blocks1: 'bloque', blocksN: 'bloques', dl: 'Descargar', nofile: 'Este todavía no tiene descarga directa.',
       author: 'Página del autor', source: 'Código fuente', qr: 'QR para abrirlo en la eShop de tu 3DS: llegará con el plugin eShop-U.',
       dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
@@ -69,6 +69,7 @@
       'px;background-position:0 ' + (-s[3] * f).toFixed(1) + 'px;width:' + (s[4] * f).toFixed(1) + 'px;height:' + (s[5] * f).toFixed(1) + 'px') + '"></i>';
   }
 
+  var T0 = Date.now(), TICK = 14;           // the ticker keeps one clock, so changing apps never restarts it
   var all = [], fresh = [], big = [], failed = false;
   var view = 'loading', hrow = 0, ha = 0, hb = 0;                 // home: focused row, selection in each row
   var list = [], ltitle = '', lkey = '', sortBy = 'stars', page = 0, sel = 0, sortOpen = false, ssel = 0;
@@ -187,7 +188,7 @@
   function renderHome() {
     var b = big[ha], x = hrow === 0 ? b.items[0] : fresh[hb];
     top.innerHTML = sbar() + '<div class="t-body home">' + banner(x, hrow === 0 ? bigLabel(b) : L().isnew) +
-      '<div class="ticker"><span>' + esc(L().ticker + L().ticker) + '</span></div>' + balance() + '</div>';
+      '<div class="ticker"><span style="animation-delay:-' + (((Date.now() - T0) / 1000) % TICK).toFixed(2) + 's;animation-duration:' + TICK + 's">' + esc(L().ticker) + '</span></div>' + balance() + '</div>';
     var h = '<div class="bt home">' +
       '<div class="h-bar"><button class="h-menu" data-menu="1"><i></i>' + esc(L().menu) + '</button>' +
       '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 18) + '</button></div>' +
@@ -436,11 +437,9 @@
 
   // ---------- sizing: the console fits the window ----------
   function fit() {
-    var box = document.getElementById('fit'), con = document.getElementById('console');
-    var w = Math.min(box.clientWidth, 900), h = window.innerHeight - 90;
-    var k = Math.max(0.6, Math.min(2, w / 440, h / con.offsetHeight));
+    var con = document.getElementById('console');
+    var k = Math.max(0.5, Math.min(window.innerWidth / 400, (window.innerHeight - 8) / 486));
     con.style.setProperty('--k', k.toFixed(3));
-    box.style.height = Math.ceil(con.offsetHeight * k) + 'px';
   }
 
   document.addEventListener('DOMContentLoaded', function () {
