@@ -648,7 +648,6 @@
     '<path d="' + BAGP + '" fill="url(#eug)"/>' +
     '<g class="eu-eyes"><path d="M100 112V156M156 112V156" stroke="#fff" stroke-width="22" stroke-linecap="round"/></g></svg>';
   var BOW = '<svg viewBox="0 0 64 36" aria-hidden="true"><g fill="#fff" stroke="#F2506E" stroke-width="3" stroke-linejoin="round">' +
-    '<path d="M27 24l-9 11M37 24l9 11" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M28 24l-9 11M36 24l9 11" fill="none" stroke="#fff" stroke-width="2"/>' +
     '<path d="M32 21C22 4 5 2 6 15c1 10 16 11 26 6z"/><path d="M32 21C42 4 59 2 58 15c-1 10-16 11-26 6z"/><circle cx="32" cy="21" r="6.5"/></g></svg>';
 
   // Downloading Software in real 3D (CSS 3D transforms): a camera over an orange world with a floor, a rail whose pins
@@ -698,7 +697,7 @@
         '<b class="cube" id="dlbox">' + cubeFaces('cf', {
           f: '<i class="fill"></i>' + icon(x) + '<i class="shine"></i><i class="rib"></i><i class="flash"></i>', l: side, r: side,
           t: '<i class="rib"></i><i class="rib h"></i>' }) +
-          '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + bowLayers(' x') + '<i class="kn"></i></i></b></b>' +
+          '<i class="cf s" id="dlsurf"></i><b class="d3-bow" id="dlbow"><i class="bw">' + bowLayers('') + '<i class="kn"></i></i></b></b>' +
       '</div></div><div class="dl3-name">' + esc(x.title) + '</div></div>';
     bottom.innerHTML = '<div class="bt"><div class="dlb"><div class="dlb-dest">' + esc(T.dest) + '</div><div class="dlb-msg">' + esc(T.downloading) + '\n' + esc(T.warn) + '</div>' +
       '<button class="cf-b" data-dllater="1">' + esc(T.dlLater) + '</button></div></div>';
@@ -715,7 +714,7 @@
     // starts on a diagonal from the side and from a little higher, then turns slowly and smoothly to face the box
     var pitch = -5;
     if (!dl.still) {
-      var CAM = 5.5, e0 = Math.min(1, t / CAM), sm = e0 * e0 * e0 * (e0 * (e0 * 6 - 15) + 10);
+      var CAM = dl.intro, e0 = Math.min(1, t / CAM), sm = e0 * e0 * e0 * (e0 * (e0 * 6 - 15) + 10);
       yaw = 38 * (1 - sm) + 3 * (1 - Math.cos(Math.max(0, t - CAM) * 0.6)) / 2;
       pitch = -5 - 13 * (1 - sm);
     }
