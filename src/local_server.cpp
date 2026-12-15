@@ -8,6 +8,7 @@
 #include "sha256.h"
 #include "md5.h"
 #include "zipinst.h"
+#include "dlqueue.h"
 
 #include <coreinit/cache.h>
 #include <coreinit/debug.h>
@@ -1252,6 +1253,29 @@ static void handle_wupstatus(int c) {
     reply_json(c, j);
 }
 
+// Background download queue (dlqueue.cpp): the page enqueues here, then the Wii U Menu downloads
+// the files after you leave the eShop. Homebrew only (.wps / .wuhb / .rpx); no NUS/title path.
+static void handle_queue(int c, const char *q) {
+    char url[256], dest[16], file[72], sha[72] = "", sz[16] = "0";
+    if (!qparam(q, "url", url, sizeof(url)) || !qparam(q, "dest", dest, sizeof(dest)) || !qparam(q, "file", file, sizeof(file))) {
+        reply_json(c, "{\"ok\":0,\"err\":\"params\"}");
+        return;
+    }
+    qparam(q, "sha", sha, sizeof(sha));
+    qparam(q, "size", sz, sizeof(sz));
+    bool ok = dlqueue_add(url, dest, file, sha, (uint32_t) strtoul(sz, nullptr, 10));
+    reply_json(c, ok ? "{\"ok\":1}" : "{\"ok\":0,\"err\":\"queue\"}");
+}
+static void handle_queuestatus(int c) {
+    static char buf[4096];
+    dlqueue_status_json(buf, sizeof(buf));
+    reply_json(c, buf);
+}
+static void handle_queueclear(int c) {
+    dlqueue_clear_finished();
+    reply_json(c, "{\"ok\":1}");
+}
+
 static void handle_sizes(int c) {
     int n = -1;
     if (sd_begin(s_srvSd)) {
@@ -1732,6 +1756,9 @@ static void handle(int c, int w) {
     }
     else if (strcmp(path, "/wup") == 0) handle_wup(c, q);
     else if (strcmp(path, "/wupstatus") == 0) handle_wupstatus(c);
+    else if (strcmp(path, "/queue") == 0) handle_queue(c, q);
+    else if (strcmp(path, "/queuestatus") == 0) handle_queuestatus(c);
+    else if (strcmp(path, "/queueclear") == 0) handle_queueclear(c);
     else reply(c, 404, "text/plain", "not found", 9);
     OSUnlockMutex(&s_apiMutex);
 }

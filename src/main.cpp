@@ -28,6 +28,7 @@
 #include "i18n.h"
 #include "local_server.h"
 #include "news_watch.h"
+#include "dlqueue.h"
 #include "assets.h"
 #include "sdfs.h"
 
@@ -1012,6 +1013,7 @@ ON_APPLICATION_START() {
         log_line("Mii copied for the eShop: %d | titles cached previously: %d", n, g_cache_result);
         local_server_cache_titles();
         news_watch_start();
+        dlqueue_start();
         assets_start(); // original eShop images: load, or get them the first time
     } else {
         load_config(); // pick up ini edits made over FTP
@@ -1023,6 +1025,7 @@ ON_APPLICATION_START() {
 ON_RELEASE_FOREGROUND() {
     if (!is_wii_u_menu()) return;
     news_watch_pause(true);
+    dlqueue_pause(true);
     assets_pause(true);
 }
 
@@ -1038,17 +1041,20 @@ ON_ACQUIRED_FOREGROUND() {
     prepare_launch();
     log_line("Wii U Menu regained focus: applet closed (instance %u -> %u)", (unsigned) before, (unsigned) g_es_instance);
     news_watch_pause(false);
+    dlqueue_pause(false);
     assets_pause(false);
 }
 
 ON_APPLICATION_REQUESTS_EXIT() {
     news_watch_stop();
+    dlqueue_stop();
     assets_stop();
     local_server_stop("salida pedida");
 }
 
 ON_APPLICATION_ENDS() {
     news_watch_stop();
+    dlqueue_stop();
     assets_stop();
     local_server_stop("app terminada");
 }
