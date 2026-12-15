@@ -718,3 +718,6 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   box-shadow: 0 0 1.5px color-mix(in srgb, var(--c, #F2506E) 70%, #fff); }
 .d3 .gq .gl.fr::before { background: var(--sp), var(--ss), var(--band), var(--body); }
 .hk3::after { background: #a7a29a; width: 1.2px; }
+
+/* square faces so the cube's edges meet cleanly (no cut corners) */
+.cube .cf, .d3 .cube.gift .cf { border-radius: 0; }
