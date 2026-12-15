@@ -306,9 +306,11 @@
   function place(id, key) {
     var trk = document.getElementById(id); if (!trk) return;
     var s = trk.querySelector('.sel'); if (!s) return;
-    var x = Math.round(160 - (s.offsetLeft + s.offsetWidth / 2)), prev = lastX[key];
-    if (prev != null && prev !== x) { trk.style.transition = 'none'; trk.style.transform = 'translateX(' + prev + 'px)'; void trk.offsetWidth; trk.style.transition = ''; }
-    trk.style.transform = 'translateX(' + x + 'px)'; lastX[key] = x;
+    var x = Math.round(160 - (s.offsetLeft + s.offsetWidth / 2)), prev = lastX[key], from = prev != null ? prev : x;
+    // the row was just redrawn: put it back where it was with no transition, so only a row that really moved slides
+    trk.style.transition = 'none'; trk.style.transform = 'translateX(' + from + 'px)'; void trk.offsetWidth; trk.style.transition = '';
+    if (from !== x) trk.style.transform = 'translateX(' + x + 'px)';
+    lastX[key] = x;
   }
   function homeAct(i) {
     var it = home[i]; if (!it) return;
