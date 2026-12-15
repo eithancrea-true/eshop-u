@@ -46,6 +46,7 @@
       ticker: 'Welcome to eShop-U for 3DS',
       blocks1: 'block', blocksN: 'blocks', dl: 'Download', nofile: 'This one has no direct download yet.',
       author: 'Author page', source: 'Source code', qr: 'QR to open it in the eShop on your 3DS: coming with the eShop-U plugin.',
+      plat: 'Nintendo 3DS · Downloadable', rel: 'Release', others: 'Other versions',
       dling: 'Downloading Software', dest: 'Destination: SD Card', downloading: 'Downloading…', done: 'Download complete!',
       warn: 'Keep this page open.', save: 'Save file', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], date: function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); },
@@ -82,6 +83,7 @@
       ticker: 'Bienvenido a eShop-U para 3DS',
       blocks1: 'bloque', blocksN: 'bloques', dl: 'Descargar', nofile: 'Este todavía no tiene descarga directa.',
       author: 'Página del autor', source: 'Código fuente', qr: 'QR para abrirlo en la eShop de tu 3DS: llegará con el plugin eShop-U.',
+      plat: 'Nintendo 3DS · Descargable', rel: 'Lanzamiento', others: 'Otras versiones',
       dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
       warn: 'No cierres esta página.', save: 'Guardar archivo', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
       days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], date: function (d) { return d.getDate() + '/' + (d.getMonth() + 1); },
@@ -106,6 +108,8 @@
   function cssUrl(u) { return u ? 'url("' + String(u).replace(/["\\\n]/g, '') + '")' : 'none'; }
   function safeUrl(u) { return /^https:\/\//i.test(u || '') ? u : ''; }
   function stars(n) { n = n || 0; return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n); }
+  function relYMD(s) { if (!s) return '—'; var m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s).slice(0, 10); }
+  var DLICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   function spr(k, size, cls) {
     var s = SPR[k], f = size / Math.max(s[4], s[5]);
     return '<i class="spr' + (cls ? ' ' + cls : '') + '" style="' + esc('background-image:url(' + s[0] + ');background-size:' + (s[1] * f).toFixed(1) + 'px ' + (s[2] * f).toFixed(1) +
@@ -495,16 +499,47 @@
 
   function openDetail(x, origin) { if (!x) return; cur = x; from = origin; view = 'detail'; render(); }
   function renderDetail() {
-    var x = cur;
-    top.innerHTML = sbar() + '<div class="t-body">' + head(x.title) + '<div class="t-detail">' + banner(x, null) +
-      '<div class="t-long panel">' + esc(x.long) + '</div></div>' + balance() + '</div>';
-    var h = '<div class="bt">' + infoCard(x, '', true) + '<div class="dt">' + (x.files.length ? filesOf(x).map(function (f, i) {
-      return '<button class="dt-dl" data-dl="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.inner || f.kind) + '">' + esc((f.inner || f.kind).toUpperCase()) + (f.inner ? '<i>' + esc(f.kind) + '</i>' : '') + '</span>' +
-        '<b>' + esc(f.name) + (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
-    }).join('') : '<div class="empty">' + esc(L().nofile) + '</div>') +
-      '<div class="dt-qr"><span class="qr"></span><span>' + esc(L().qr) + '</span></div></div>' + backBtn() +
-      '<div class="dt-links">' + (x.page ? '<a href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(L().author) + '</a>' : '') +
-      (x.source ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(L().source) + '</a>' : '') + '</div></div>';
+    var x = cur, T = L(), fs = filesOf(x), primary = fs[0], others = fs.slice(1);
+    var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
+    var cat = x.cats.map(function (c) { return T.c1[c] || c; }).slice(0, 2).join(' · ');
+    var badge = primary ? (primary.inner || primary.kind).toUpperCase() : 'HB';
+    // top screen: title, cover, rating, platform, release date, kind box (like the eShop)
+    top.innerHTML = sbar() + '<div class="t-body dt-top">' +
+      '<div class="dt-ttl">' + esc(x.title) + '</div>' +
+      '<div class="dt-hd">' +
+        '<div class="dt-cover">' + icon(x, 'big') + '</div>' +
+        '<div class="dt-mt">' +
+          '<div class="dt-rate"><span class="st">★</span> ' + esc(stars(x.stars)) + ' <small>' + esc(T.gh) + '</small></div>' +
+          '<div class="dt-ln">' + esc(T.plat) + '</div>' +
+          '<div class="dt-ln"><span class="dt-dim">' + esc(T.rel) + '</span> ' + esc(relYMD(x.created || x.updated)) + '</div>' +
+          (x.author ? '<div class="dt-ln dt-by"><span class="dt-dim">' + esc(T.by) + '</span> ' + esc(x.author) + '</div>' : '') +
+        '</div>' +
+        '<div class="dt-cls"><b>' + esc(badge) + '</b><span>' + esc(T.c1[x.cats[0]] || 'Homebrew') + '</span></div>' +
+      '</div>' + balance() + '</div>';
+    // bottom screen: menu tab, type header, download button + picked file, description, other versions
+    var on = prefs.wish.indexOf(x.slug) >= 0;
+    function dlRow(f, i) {
+      return '<button class="dt-dl" data-dl="' + i + '" title="' + esc(f.name) + '"><span class="kind k-' + esc(f.inner || f.kind) + '">' +
+        esc((f.inner || f.kind).toUpperCase()) + (f.inner ? '<i>' + esc(f.kind) + '</i>' : '') + '</span><b>' + esc(f.name) +
+        (f.ch ? ' <i class="ch">' + esc(f.ch) + '</i>' : '') + '</b><small>' + esc(blocks(f.size)) + '</small></button>';
+    }
+    var h = '<div class="bt dt-bot">' +
+      '<button class="card-tab" data-menu="1" aria-label="' + esc(T.menu) + '"><i></i></button>' +
+      '<div class="dt-type">' + esc([cat, kinds].filter(Boolean).join(' · ') || 'Homebrew') + '</div>' +
+      '<button class="wish dt-wish' + (on ? ' on' : '') + '" data-wish="1" aria-label="' + esc(on ? T.wishDel : T.wishAdd) + '">' + (on ? '★' : '☆') + '</button>' +
+      (primary ?
+        '<button class="dt-get" data-dl="0"><span class="g-ic">' + DLICON + '</span><span class="g-tx">' + esc(T.dl) + '</span><span class="g-pr">' + esc(T.free) + '</span></button>' +
+        '<div class="dt-pick"><span class="kind k-' + esc(primary.inner || primary.kind) + '">' + esc((primary.inner || primary.kind).toUpperCase()) +
+          (primary.inner ? '<i>' + esc(primary.kind) + '</i>' : '') + '</span><b>' + esc(primary.name) + '</b><small>' + esc(blocks(primary.size)) + '</small></div>'
+        : '<div class="dt-none">' + esc(T.nofile) + '</div>') +
+      '<div class="dt-scroll">' +
+        '<div class="dt-desc">' + esc(x.long) + '</div>' +
+        (others.length ? '<div class="dt-oth-h">' + esc(T.others) + '</div>' + others.map(function (f, i) { return dlRow(f, i + 1); }).join('') : '') +
+        '<div class="dt-qr"><span class="qr"></span><span>' + esc(T.qr) + '</span></div>' +
+      '</div>' +
+      backBtn() +
+      '<div class="dt-links">' + (x.page ? '<a href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
+      (x.source ? '<a href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') + '</div></div>';
     bottom.innerHTML = h;
   }
 

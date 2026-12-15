@@ -326,3 +326,42 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .s-go[disabled] { opacity: .5; cursor: default; }
 .list { bottom: 40px; }
 .row { margin-bottom: 6px; }
+
+/* ---- app detail page, built like the 3DS eShop ---- */
+.dt-ttl { position: absolute; left: 12px; right: 12px; top: 26px; text-align: center; font-size: 15px; font-weight: 600; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-ttl::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -7px; border-bottom: 1px solid #d9d5c3; }
+.dt-hd { position: absolute; left: 14px; right: 14px; top: 58px; display: flex; gap: 12px; align-items: stretch; }
+.dt-cover { flex: 0 0 74px; }
+.dt-cover .ico { width: 74px; height: 74px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.dt-mt { flex: 1 1 auto; min-width: 0; padding-top: 2px; }
+.dt-rate { font-size: 12px; color: #555; }
+.dt-rate .st { color: #f2b200; font-size: 14px; }
+.dt-rate small { color: #999; }
+.dt-ln { font-size: 11px; color: #444; margin-top: 5px; }
+.dt-dim { color: #9a9684; }
+.dt-by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-cls { flex: 0 0 48px; border: 1px solid #c9c6b8; border-radius: 4px; background: #fbfbf7; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; }
+.dt-cls b { font-size: 14px; color: #333; }
+.dt-cls span { font-size: 8px; color: #8a8674; text-align: center; margin-top: 3px; line-height: 1.1; }
+
+.dt-type { position: absolute; left: 30px; right: 8px; top: 4px; height: 16px; border-radius: 4px; background: linear-gradient(#f37b97, #e25a7c); color: #fff; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-wish { position: absolute; right: 6px; top: 26px; }
+.dt-get { position: absolute; left: 8px; right: 46px; top: 26px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; cursor: pointer;
+  border: 1px solid #d97606; border-radius: 9px; color: #fff;
+  background: linear-gradient(#ffba46 0%, #f7901e 48%, #ed7b0e 52%, #f89a26 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 1px 2px rgba(80,40,0,.4); }
+.dt-get:hover { filter: brightness(1.05); }
+.dt-get .g-ic { display: flex; filter: drop-shadow(0 1px 0 rgba(120,60,0,.4)); }
+.dt-get .g-tx { flex: 1; text-align: left; font-size: 16px; font-weight: 800; text-shadow: 0 1px 0 rgba(120,60,0,.35); }
+.dt-get .g-pr { font-size: 12px; font-weight: 800; }
+.dt-pick { position: absolute; left: 8px; right: 8px; top: 68px; display: flex; align-items: center; gap: 6px; font-size: 10px; color: #777; }
+.dt-pick .kind { padding: 1px 6px; border-radius: 4px; background: #f08313; color: #fff; font-weight: 900; font-size: 9px; }
+.dt-pick .kind.k-3dsx { background: #2a98cf; }
+.dt-pick .kind.k-3gx { background: #8a5bd6; }
+.dt-pick .kind:not(.k-cia):not(.k-3dsx):not(.k-3gx) { background: #8a8778; }
+.dt-pick .kind i { font-style: normal; font-weight: 700; font-size: 8px; opacity: .8; margin-left: 3px; }
+.dt-pick b { flex: 1; min-width: 0; font-weight: 600; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-pick small { font-weight: 800; color: #8b8462; }
+.dt-none { position: absolute; left: 8px; right: 8px; top: 30px; text-align: center; font-size: 11px; color: #b05a2a; }
+.dt-scroll { position: absolute; left: 8px; right: 8px; top: 86px; bottom: 30px; overflow: auto; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #d7a35c transparent; }
+.dt-desc { font-size: 11px; color: #555; white-space: pre-line; line-height: 1.35; }
+.dt-oth-h { font-size: 10px; font-weight: 800; color: #8b8462; margin-top: 4px; }
