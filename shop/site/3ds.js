@@ -313,7 +313,7 @@
   }
   var B_MEDALS = '<svg viewBox="0 0 230 156"><g fill="rgba(255,255,255,.22)" stroke="#fffbd2" stroke-width="5" stroke-linejoin="round">' + medal(92, 52, 34, 1) + medal(150, 92, 28, 2) + medal(205, 60, 24, 3) + '</g></svg>';
   var B_SPARK = '<svg viewBox="0 0 230 156"><g fill="#fffbe2"><path d="M118 8l12 36 36 12-36 12-12 36-12-36-36-12 36-12z"/><path d="M52 46l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M188 72l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/></g><path d="M34 140c50-26 128-26 176 0" stroke="#fffbe2" stroke-width="10" fill="none" stroke-linecap="round"/></svg>';
-  var FN = { settings: { c: 'w', ico: I_SET, big: B_SET }, wish: { c: 'w', ico: I_NOTE, big: B_NOTE }, search: { c: 'w', ico: I_FIND, big: B_FIND },
+  var FN = { settings: { c: 'w', ico: I_SET, big: B_SET }, wish: { c: 'w', ico: I_NOTE, big: B_NOTE }, search: { c: 'w', ico: I_FIND + '<i class="gs-ico"></i>', big: B_FIND },
     charts: { c: 'y', ico: I_MEDAL, big: B_MEDALS }, recent: { c: 'y', ico: I_SPARK, big: B_SPARK } };
   var FNS = ['settings', 'wish', 'search', 'charts', 'recent'];
   var rowb = [];
@@ -351,7 +351,7 @@
       '<div class="ticker"><span style="animation-delay:-' + (((Date.now() - T0) / 1000) % TICK).toFixed(2) + 's;animation-duration:' + TICK + 's">' + esc(L().ticker) + '</span></div>' + balance() + '</div>';
     var h = '<div class="bt home">' +
       '<div class="h-bar"><button class="h-menu" data-menu="1"><i></i>' + esc(L().menu) + '</button>' +
-      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 16) + '<i class="gs-ico"></i></button></div>' +
+      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 16) + '</button></div>' +
       '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">' + home.map(homeTile).join('') + '</div>' +
       '<div class="lbl">' + esc(homeLabel(it)) + '</div></div>' +
       '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
@@ -556,7 +556,7 @@
     }).join('') + '</div>';
     if (!had) {
       bottom.innerHTML = '<div class="bt"><div class="h-bar"><input id="q" type="search" autocomplete="off" placeholder="' + esc(T.find) + '">' +
-        '<span class="h-go">' + spr('find', 16) + '<i class="gs-ico"></i></span></div><div class="s-filters" id="sf"></div>' + backBtn() +
+        '<span class="h-go">' + spr('find', 16) + '</span></div><div class="s-filters" id="sf"></div>' + backBtn() +
         '<button class="pill go s-go" data-go="1" id="sgo"></button></div>';
       had = document.getElementById('q'); had.value = query;
     }

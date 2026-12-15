@@ -756,11 +756,10 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
 .geisha-book .card-tab i { left: 5px; top: 4px; width: 15px; height: 16.4px; }
 .geisha-book .h-menu i::after, .geisha-book .card-tab i::after { display: none; }
 
-/* the Wii U eShop magnifier in the search buttons (menu sheet 170x1080: 0 -924, pressed orange 0 -1028, 52x52) */
+/* the Search tile in the menu row: the Wii U eShop magnifier, glowing orange version (menu sheet 170x1080: 0 -1028, 52x52) */
 .gs-ico { display: none; }
-.geisha-back .h-go .spr { display: none; }
-.geisha-back .h-go .gs-ico { display: block; width: 15px; height: 15px; background-repeat: no-repeat; background-size: 49.04px 311.5px; background-position: 0 -266.6px; }
-.geisha-back .h-go:active .gs-ico { background-position: 0 -296.6px; }
+.geisha-back .fi svg + .gs-ico { display: block; width: 36px; height: 36px; background-repeat: no-repeat; background-size: 117.7px 747.7px; background-position: 0 -711.6px; }
+.geisha-back .fi .gs-ico ~ svg, .geisha-back .fi svg:has(+ .gs-ico) { display: none; }
 
 /* the function tiles (Settings / Other and the rest): a plain orange frame when selected, no glow */
 .row-a.focus .h-tile.fn.sel::before { box-shadow: inset 0 0 0 1px #ffd9a3, inset 0 2px 1px rgba(255,255,255,.55), inset 0 -2px 1px rgba(170,70,0,.35); }
