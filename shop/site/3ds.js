@@ -642,8 +642,8 @@
   var EUG = '<linearGradient id="eug" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248"><stop offset="0" stop-color="#FFA41B"/><stop offset=".55" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>';
   var BAGP = 'M70 70H186Q200 70 202 84L212 180Q213 196 197 196H59Q43 196 44 180L54 84Q56 70 70 70Z';
   // the logo's bag with feet; the U's two white strokes (without its bottom) are its eyes, and they blink
-  var MASCOT = '<svg viewBox="0 0 256 236" aria-hidden="true"><defs>' + EUG + '</defs>' +
-    '<ellipse cx="84" cy="216" rx="23" ry="10" fill="#7C3AED"/><ellipse cx="172" cy="216" rx="23" ry="10" fill="#7C3AED"/>' +
+  var MASCOT = '<svg viewBox="0 0 256 240" aria-hidden="true"><defs>' + EUG + '</defs>' +
+    '<ellipse cx="90" cy="219" rx="17" ry="14" fill="#7C3AED"/><ellipse cx="166" cy="219" rx="17" ry="14" fill="#7C3AED"/>' +
     '<path d="M92 86V62A36 36 0 0 1 164 62V86" fill="none" stroke="url(#eug)" stroke-width="16"/>' +
     '<path d="' + BAGP + '" fill="url(#eug)"/>' +
     '<g class="eu-eyes"><path d="M100 112V156M156 112V156" stroke="#fff" stroke-width="22" stroke-linecap="round"/></g></svg>';

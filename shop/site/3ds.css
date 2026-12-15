@@ -668,3 +668,32 @@ html, body.t3-page { margin: 0; height: 100%; background: #000; overflow: hidden
   background: linear-gradient(155deg, rgba(255,255,255,.8) 0, rgba(255,255,255,.28) 30%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 78%, rgba(255,255,255,.3) 100%); }
 .cube .cf.f::before { background: linear-gradient(155deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.15) 28%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 80%, rgba(255,255,255,.25) 100%); }
 .cube .cf { border-color: #ee8d88; box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), inset 0 0 8px rgba(255,255,255,.6); }
+
+/* closer to the console footage: a glossy orange frame around a big icon, with a yellow fill rising in the frame */
+.cube .cf { border: 0; border-radius: 6px; background: linear-gradient(#FFB54A 0%, #FF8A2E 45%, #F2506E 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55), inset 0 -3px 6px rgba(120,20,40,.25); }
+.cube .cf.b { background: linear-gradient(#f59a3c, #d8445f); }
+.cube .cf.l, .cube .cf.r { background: linear-gradient(#f7a03e, #e04a62); }
+.cube .cf.d { background: #c23c55; }
+.d3 .cube .cf.t { background: linear-gradient(135deg, #FFD27A, #FFA04A); }
+.cube .fill { background: linear-gradient(to top, #FFE14F, #FFF09A 80%, #FFF8CC) bottom / 100% 72px no-repeat; box-shadow: 0 -1px 0 rgba(255,255,255,.8); }
+.cube .cf.f .ico { left: 6px; top: 6px; width: 60px; height: 60px; border: 2.5px solid #fff; border-radius: 3px; }
+.cube .cf::before { background: linear-gradient(170deg, rgba(255,255,255,.75) 0, rgba(255,255,255,.25) 22%, rgba(255,255,255,0) 24%, rgba(255,255,255,0) 82%, rgba(255,255,255,.22) 100%); }
+.cube .cf.f::before { background: linear-gradient(170deg, rgba(255,255,255,.5) 0, rgba(255,255,255,.12) 18%, rgba(255,255,255,0) 20%); }
+
+/* jelly pieces: light top with a wide white sheen, saturated below, light rim at the bottom, slightly see-through */
+.gq.cube .gf { border-radius: 6px; opacity: .94; background:
+    radial-gradient(ellipse 62% 22% at 50% 20%, rgba(255,255,255,.95) 0 40%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 70% 30% at 50% 100%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%),
+    linear-gradient(color-mix(in srgb, var(--c, #F2506E) 55%, #fff), var(--c, #F2506E) 55%, color-mix(in srgb, var(--c, #F2506E) 85%, #000));
+  box-shadow: inset 0 0 2px rgba(255,255,255,.8); }
+.d3 .gq .gb { opacity: .95; background:
+    radial-gradient(ellipse 52% 24% at 50% 22%, rgba(255,255,255,.95) 0 40%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 60% 28% at 50% 94%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%),
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c, #F2506E) 55%, #fff), var(--c, #F2506E) 60%, color-mix(in srgb, var(--c, #F2506E) 80%, #000) 100%); }
+.d3 .gq .gl.fr::before { background:
+    radial-gradient(ellipse 50% 20% at 50% 26%, rgba(255,255,255,.95) 0 40%, rgba(255,255,255,0) 100%),
+    radial-gradient(ellipse 55% 25% at 50% 90%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+    linear-gradient(color-mix(in srgb, var(--c, #F2506E) 55%, #fff), var(--c, #F2506E) 55%, color-mix(in srgb, var(--c, #F2506E) 85%, #000)); }
+.d3 .cube.gift .cf { background: linear-gradient(135deg, #FFA41B, #F2506E 55%, #7C3AED); }
+.d3 .cube.gift .cf.t { background: linear-gradient(135deg, #FFB84A, #F56A7E 55%, #8F52F0); }
