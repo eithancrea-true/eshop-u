@@ -206,7 +206,11 @@
         if (items.length) big.push({ k: c, items: items });
       });
       buildHome();
-      view = 'home'; render(); visit('open');
+      var h0 = location.hash;
+      if (h0 && h0 !== '#' && h0 !== '#/') applyRoute(h0); else { view = 'home'; render(); }
+      navStack = [routeNow()];
+      try { history.replaceState(null, '', navStack[0]); } catch (e) {}
+      visit('open');
     }).catch(function () { failed = true; render(); });
   }
   function sorted(src, by) {
@@ -324,7 +328,8 @@
   }
 
   // ---------- views ----------
-  function render() {
+  function render() { draw(); syncUrl(); }
+  function draw() {
     if (!top) return;
     if (view === 'download') return renderDownload();
     if (view === 'dlconf') return renderConf();
@@ -1097,6 +1102,70 @@
     if (d.dllater) { later(); return; }
     if (d.dldone) { dropDl(); dl = null; view = 'detail'; render(); return; }
   }
+  // ---------- addresses: each screen has its own (#/app/<slug>, #/list/<key>, #/charts...), so the browser's
+  // Back and Forward work and a title or a category can be linked to. The store's own Back walks the same history.
+  var navStack = [], applying = false, skipPop = false;
+  function routeNow() {
+    var e = encodeURIComponent;
+    switch (view) {
+      case 'detail': case 'dlconf': case 'dlthanks': case 'download': case 'dldone': return cur ? '#/app/' + e(cur.slug) : '#/';
+      case 'list':
+        if (lkey === 'search') return '#/results?q=' + e(query) + (sCat ? '&c=' + e(sCat) : '') + (sKind ? '&k=' + e(sKind) : '');
+        return '#/list/' + e(lkey);
+      case 'choice': return choice === 'charts' ? '#/charts' : '#/recent';
+      case 'news': return '#/news';
+      case 'search': return '#/search';
+      case 'menu': return '#/menu';
+      case 'cats': return '#/categories';
+      case 'settings': return '#/settings';
+      case 'about': return '#/about';
+      default: return '#/';
+    }
+  }
+  function syncUrl() {
+    if (applying || !all.length || view === 'loading' || !navStack.length) return;
+    var r = routeNow(), now = location.hash || '#/';
+    if (r === now) return;
+    if (navStack.length > 1 && navStack[navStack.length - 2] === r) { navStack.pop(); skipPop = true; history.back(); return; }
+    navStack.push(r);
+    try { history.pushState(null, '', r); } catch (e) {}
+  }
+  function applyRoute(h) {
+    var m = /^#\/([a-z]*)(?:\/([^?]*))?(?:\?(.*))?$/.exec(h || '') || [], page = m[1] || '', arg = m[2] ? decodeURIComponent(m[2]) : '';
+    var q = {}; (m[3] || '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+    applying = true;
+    try {
+      if (dl) { dropDl(); dl = null; }
+      sortOpen = false; note = '';
+      var T = L(), x, i;
+      if (page === 'app' && (x = bySlug(arg))) openDetail(x, 'home');
+      else if (page === 'list') {
+        for (i = 0; i < big.length && big[i].k !== arg; i++);
+        if (i < big.length) openBig(i, 'home');
+        else if (arg === 'created') openList('created', T.lists.created, sorted(all, 'created'), 'home');
+        else if (arg === 'wish') openList('wish', T.m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
+        else if (arg === 'hist') openList('hist', T.m.hist[0], prefs.hist.map(function (hh) { return bySlug(hh.s); }).filter(Boolean), 'settings');
+        else { view = 'home'; render(); }
+      }
+      else if (page === 'results') { query = q.q || ''; sCat = q.c || ''; sKind = q.k || ''; var hits = searchHits(); openList('search', T.results(hits.length), hits, 'search'); }
+      else if (page === 'charts' || page === 'recent') { choice = page; rsel.choice = 0; view = 'choice'; dlgOpen(); render(); }
+      else if (page === 'news') { nsel = 0; view = 'news'; dlgOpen(); render(); }
+      else if (page === 'search') openSearch();
+      else if (page === 'menu' || page === 'about') { view = page; render(); }
+      else if (page === 'categories') { rowsBack = 'menu'; view = 'cats'; render(); }
+      else if (page === 'settings') { rowsBack = 'home'; view = 'settings'; render(); }
+      else { view = 'home'; render(); }
+    } finally { applying = false; }
+    var fix = routeNow();               // an unknown or stale address: show the one for where it landed
+    if (fix !== (h || '#/')) { try { history.replaceState(null, '', fix); } catch (e) {} if (navStack.length) navStack[navStack.length - 1] = fix; }
+  }
+  window.addEventListener('popstate', function () {
+    if (skipPop) { skipPop = false; return; }
+    if (!all.length) return;
+    var h = location.hash || '#/';
+    if (navStack.length > 1 && navStack[navStack.length - 2] === h) navStack.pop(); else navStack.push(h);
+    applyRoute(h);
+  });
   function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
     if (!dlgClosing && document.querySelector('.dlg3-wrap') && (sortOpen || view === 'choice' || view === 'news' || (view === 'list' && !list.length))) { closeDlg(back2); return; }
