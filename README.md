@@ -25,6 +25,7 @@ reviews, with the look and feel of the original store.
 
 | Nintendo 3DS | |
 |---|---|
+| [Download](https://github.com/eithancrea-true/eshop-u/releases/tag/3ds-v1.8.1) | eShop-U Config (`.cia`, `.3dsx`) and the plugin (`.3gx`) |
 | [Guide](docs/3DS.md) | What works, requirements, installation and known limits |
 | [Your own server](docs/OWN_SERVER_3DS.md) | A store on your PC or on the internet: news, programs, themes, Nintendo Zone and special Miis |
 | [Source code](plugin3ds/README.md) | How it is organized, how to build it and how to test it |

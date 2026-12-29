@@ -26,13 +26,40 @@ No commercial game is sold, downloaded or unlocked.
 
 ## Install
 
-There is no 3DS release yet, so the app has to be [built](../plugin3ds/README.md#build) for now.
+Download from the [3DS release](https://github.com/eithancrea-true/eshop-u/releases/tag/3ds-v1.8.1):
+
+| File | For |
+|---|---|
+| `eshopu-config.cia` | **Recommended.** The app for the HOME Menu. It already has the plugin and the patches |
+| `eshopu-config.3dsx` | The same app, for the Homebrew Launcher |
+| `eshopu.3gx` | Only the eShop plugin, to install it by hand |
+
+### Install the app with a QR code
+
+In FBI, open **Remote Install → Scan QR Code** and point the camera at this code:
+
+<img src="screenshots/qr-eshopu-config.png" alt="QR code to install eShop-U Config with FBI" width="225">
+
+It installs `eshopu-config.cia` 1.10.1 from GitHub. The app then offers its own new versions.
+
+### With the app
 
 1. Hold SELECT while turning the console on. In Luma's settings, turn on **Enable loading external FIRMs and modules** and **Enable game patching**.
-2. Install `eshopu-config.cia` with FBI, or copy `eshopu-config.3dsx` to `sd:/3ds/`.
+2. Install `eshopu-config.cia` with FBI (by QR code or from the SD card), or copy `eshopu-config.3dsx` to `sd:/3ds/`.
 3. Open **eShop-U Config** and choose **Install everything**.
 4. Press L + Down + SELECT to open Rosalina and turn on **Plugin Loader**.
 5. Leave the app with START, which restarts the console, and open the Nintendo eShop.
+
+### Only the plugin
+
+1. Do steps 1 and 4 above.
+2. Copy `eshopu.3gx` to the folder of your console's region, making it if needed:
+   - Americas: `sd:/luma/plugins/0004001000021900/`
+   - Europe: `sd:/luma/plugins/0004001000022900/`
+   - Japan: `sd:/luma/plugins/0004001000020900/`
+3. Restart the console and open the Nintendo eShop.
+
+The plugin alone opens the store on the global server and installs programs. **Add funds**, Theme Shop, Badge Arcade, Nintendo Zone and choosing a server need the app.
 
 From then on the app and the plugin tell you when they have a new version. See the [app's guide](../plugin3ds/app/README.md) for each option, the files it writes and how to undo a patch.
 
