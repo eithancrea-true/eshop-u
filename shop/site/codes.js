@@ -16,19 +16,18 @@
   window.PORTAL_ES = {
     nav_home: 'Inicio',
     cg_title: 'Códigos de tarjeta eShop-U',
-    cg_lead: 'Elige un monto, voltea la tarjeta y rasca el código. Escríbelo en tu Wii U en Añadir fondos > Tarjeta Nintendo eShop.',
+    cg_lead: 'Elige un monto, voltea la tarjeta y rasca el código. Escríbelo en tu Wii U o en tu 3DS en Añadir fondos > Tarjeta Nintendo eShop. El mismo código sirve en las dos consolas.',
     cg_kind: 'Tarjeta de la tienda',
-    cg_for: 'Para la tienda eShop-U de Wii U',
+    cg_for: 'Para la tienda eShop-U de Wii U y 3DS',
     cg_sim: 'Saldo simulado · no es dinero real',
     cg_back_t: 'Cómo usarla',
-    cg_b1: 'Abre eShop-U en tu Wii U.',
+    cg_b1: 'Abre eShop-U en tu Wii U o 3DS.',
     cg_b2: 'Ve a Añadir fondos > Tarjeta Nintendo eShop.',
     cg_b3: 'Escribe el código de 16 dígitos.',
     cg_scratch: 'Rasca aquí',
-    cg_fine: 'Proyecto de fans, sin relación con Nintendo. Wii U es una marca de Nintendo.',
+    cg_fine: 'Proyecto de fans, sin relación con Nintendo. Wii U y Nintendo 3DS son marcas de Nintendo.',
     cg_tagline: 'Homebrew • Descarga • Juega',
-    cg_sys: 'Solo para estas consolas:',
-    cg_soon: 'pronto',
+    cg_sys: 'Válida en ambas consolas:',
     cg_f1: 'Añade fondos simulados a tu saldo de eShop-U',
     cg_f2: 'Úsala en homebrew y en tu propio contenido',
     cg_terms_t: 'Condiciones',
@@ -58,11 +57,15 @@
     for (var j = 0; j < n; j++) out += String(buf[j] % 10);
     return out;
   }
+  // Could the number be a real bank card's? The 3DS store refuses those, so such a code is never given.
+  function bankLike(c) {
+    for (var i = 0, sum = 0; i < 16; i++) { var d = +c.charAt(i) * (i % 2 ? 1 : 2); sum += d > 9 ? d - 9 : d; }
+    return sum % 10 === 0;
+  }
   function makeCode(idx) {
-    if (idx === 4) return '0' + randomDigits(15);
-    for (var tries = 0; tries < 1000; tries++) {
-      var c = randomDigits(16);
-      if (c.charAt(0) !== '0' && amountIndex(c) === idx) return c;
+    for (var tries = 0; tries < 2000; tries++) {
+      var c = idx === 4 ? '0' + randomDigits(15) : randomDigits(16);
+      if (!bankLike(c) && (idx === 4 || c.charAt(0) !== '0' && amountIndex(c) === idx)) return c;
     }
     return null;
   }

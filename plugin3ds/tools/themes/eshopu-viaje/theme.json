@@ -1,0 +1,15 @@
+{
+ "id": 9000017,
+ "name": "Un día de viaje",
+ "author": "eShop-U",
+ "description": "El fondo gira contigo: amanece, atardece y se hace de noche. Cambia los colores del menú.",
+ "music": "",
+ "scroll": "slow",
+ "colors": {
+  "dark": "#7a3350",
+  "main": "#d8643c",
+  "light": "#ffb072",
+  "text": "#ffffff",
+  "paper": "#fff0dc"
+ }
+}

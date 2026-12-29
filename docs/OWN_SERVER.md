@@ -2,6 +2,8 @@
 
 An own server is optional: the plugin already uses `eshop-u.surge.sh` by default. To host your own apps, users and reviews, you need a PC with Python 3.
 
+For the Nintendo 3DS eShop, see [OWN_SERVER_3DS.md](OWN_SERVER_3DS.md).
+
 The GitHub release includes `eshop-u-server-v1.5.9.zip` with the runnable server, storefront files, admin portal, and guides. Extract the ZIP and run the command below from its folder.
 
 With your own server, global apps and news from the default store are also added to your store; your `/admin` manages only your own server.
@@ -42,9 +44,11 @@ What the portal does:
 | Overview | Users, activity, recorded visits, downloads, popular files, reviews, and the latest downloads |
 | Users | Every console that opens the store (account, Mii, IP, visits). **Block**: the store shows them a notice and they cannot download or write reviews. You can also block the whole console (its IP) |
 | Programs | Add, edit, remove, or reorder programs in the catalog: upload the `.wuhb`, `.rpx` or `.wps`, icon, banner and screenshots. Set price, version, release date, genre, license, website, category, featured status and icon shape. Curated sections retain their own order |
-| News | Publish, edit and delete news, or save private drafts with an optional planned time |
+| 3DS apps | Add your own Nintendo 3DS programs (`.cia`) for the 3DS eShop |
+| 3DS Miis | Send special Miis with your message to StreetPass Mii Plaza |
+| News | Publish, edit and delete news for the Wii U, the 3DS or both, or save private drafts with an optional planned time |
 | Reviews | Read and delete reviews |
-| Store | Store name, a notice shown when the store opens (for example, maintenance), and the password |
+| Store | Store name, a notice shown when the store opens (for example, maintenance), the scrolling text of the 3DS eShop, and the password |
 
 Changes are saved to `shop/catalog.json`, and consoles see them the next time they open the store. User data, statistics and the password (only its hash) are kept in `shop_cache/`, which is never published.
 
@@ -53,6 +57,22 @@ Drafts are kept in the server's private cache, not the catalog. A planned time i
 For program artwork, the recommended sizes are **512×512** for a square icon or **512×300** for a wide icon (1024×1024 or 1024×600 for best quality), **1280×330** for a banner, and **1280×720** for screenshots.
 
 Catalog prices are in USD. Each console can choose a display currency under **Settings → Currency**; exchange rates are refreshed daily when online. The simulated balance is limited to **$100,000 USD**.
+
+## Keeping programs up to date from GitHub
+
+Works for Wii U and 3DS programs. When you add or edit an app in the admin portal:
+
+1. In **Keep it up to date from GitHub**, paste the project's address (for example `https://github.com/owner/program`) and press **Search**. Empty fields of the form are filled in with the project's data.
+2. Choose which file of the release to follow. It can be the program itself (`.wuhb`, `.rpx`, `.wps` or `.cia`) or a `.zip` that has it inside.
+3. Save. The server downloads the file and adds it to the store.
+
+From then on, the server looks for a new release every hour while it is running. It downloads the new file, checks its size and SHA-256, and puts it in place of the old one with the new version number. The address does not change, so every download gets the new file. **Check GitHub now**, in the app list, does it at once.
+
+- Only stable releases are used unless you tick **Include pre-releases**.
+- If a release lacks the file, the download fails or a `.cia` has another title ID, the old file stays and the app shows **GitHub · error**. Open the app to read the reason.
+- To stop, delete the address and save. The last file stays in the store.
+- GitHub allows 60 questions an hour without an account. With many apps, set the `GITHUB_TOKEN` environment variable to a token without permissions.
+- Only follow projects you trust: whatever they publish reaches your users without you seeing it first.
 
 ## Plugin updates
 

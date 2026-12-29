@@ -692,7 +692,8 @@ static void url_append(char *o, int &n, int cap, const char *s) {
 static volatile bool s_miiSent = false; // this console's Mii was uploaded during this boot
 static int mii_post();
 static void handle_grev(int c, const char *what, const char *q) {
-    static const char *const OK[] = {"reviews", "review", "review_del", "ratings", "me", "inbox"};
+    static const char *const OK[] = {"reviews", "review", "review_del", "ratings", "me", "inbox",
+                                      "link_confirm", "link_list", "link_del", "wish", "wish_put", "wish_del"};
     bool known = false;
     for (const char *w : OK) known |= strcmp(what, w) == 0;
     if (!known) { reply_json(c, "{\"ok\":0,\"err\":\"path\"}"); return; }

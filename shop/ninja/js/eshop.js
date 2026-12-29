@@ -8,7 +8,7 @@
  * Catalog: catalog.json (this store) + the Homebrew App Store list (hb-app.store), read through /__hbas__/.
  */
 (function () {
-  var VERSION = '1.5.9'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
+  var VERSION = '1.6.0'; // kept equal to the plugin's ESHOPU_VERSION by scripts/update_plugin_update_static.py
 
   // ------------------------------------------------------------------ utils
   function $(id) { return document.getElementById(id); }
@@ -1602,6 +1602,7 @@
       for (var i = 0; i < wl.length && i < 5; i++) h += link('mm2-wl-ico' + iconShapeClass(wl[i]), 'title', wl[i].id, art(wl[i], 'icon'));
       h += link('pill-btn raised', 'list', 'wish', '<span class="chev r"></span>' + esc(T('view_list'))) + '</div>';
     }
+    if (LINK3DS && wishCan()) h += bigBtn('link3ds', null, esc(T('l3_btn')));
     h += sec(T('rv_submit_t')) + '<div class="bb-wrap">' + link('bigbtn raised rv-ask', 'rate', null, gimg('btn_recommend.png', 'rv-ask-ico', '<img src="img/review.svg" alt="">') + esc(T('rv_ask'))) + '</div>';
     h += sec(T('history')) + bigBtn('downloads', null, esc(T('your_dl'))) + bigBtn('queue', null, esc(T('dl_status'))) + bigBtn('activity', null, esc(T('activity')));
     h += sec(T('settings_sec'));
@@ -1613,6 +1614,92 @@
   var MM_SET_OPEN = false;
   // The orange chevron of "View All": down to expand, up to fold back.
   function moreChev(open) { return gimg('btn_set_more.png', 'more-chev' + (open ? ' up' : ''), '<span class="chev' + (open ? ' up' : '') + '"></span>'); }
+
+  // ------------------------------------------------------------------ eShop-U account: wish list + linked 3DS
+  // On a console the wish list lives on the eShop-U server under the console's account (the plugin adds
+  // the account), so a linked Nintendo 3DS shares it. This page keeps a copy ('wish') for when the
+  // server can't be reached. Titles wished here before the list moved to the server are sent once.
+  var WISH_SYNCED = false;
+  var LINK3DS = false; // "Link a Nintendo 3DS" in My Menu: off until the 3DS side is released
+  function wishCan() { return !PC_WEB && !!PLUG && !!LOCAL; }
+  function wishApply(j) {
+    if (!j || !j.ok || !j.ids) return false;
+    var w = {};
+    for (var i = 0; i < j.ids.length; i++) w[j.ids[i]] = true;
+    wish = w;
+    save('wish', wish);
+    return true;
+  }
+  function wishRedraw() {
+    var v = parseHash().view;
+    if (v === 'mymenu' || v === 'list' || v === 'title') keepScroll();
+  }
+  function wishSync() {
+    if (!wishCan() || WISH_SYNCED) return;
+    revApi('wish', '', function (j) {
+      if (!j || !j.ok || !j.ids) return;
+      WISH_SYNCED = true;
+      var up = [];
+      if (!load('wish_up', false)) {
+        for (var id in wish) if (wish[id] && j.ids.indexOf(id) < 0) up.push(id);
+        save('wish_up', true);
+      }
+      wishApply(j);
+      (function next() {
+        if (!up.length) { wishRedraw(); return; }
+        revApi('wish_put', 'id=' + encodeURIComponent(up.shift()), function (r) { wishApply(r); next(); }, true);
+      })();
+    }, true);
+  }
+
+  var L3 = null; // this account's linked consoles (from the server)
+  views.link3ds = function () {
+    var h = crumb(T('l3_btn')) + '<div class="panel">' + esc(T('l3_text')) + '</div>';
+    if (!wishCan()) return h + '<div class="empty">' + esc(T('l3_noplug')) + '</div>';
+    h += '<div class="field-wrap"><input class="field f" id="l3-in" data-act="input" maxlength="6" keyboard="nnid" capslock="true" autocapitalize="characters" placeholder="' + esc(T('l3_ph')) + '" autocomplete="off"></div>' +
+      '<div style="width:300px;margin:0 auto">' + link('btn-blue', 'l3go', null, esc(T('ok'))) + '</div>' +
+      sec(T('l3_linked')) + '<div id="l3-list">' + l3ListHtml() + '</div>';
+    setTimeout(l3Load, 0);
+    return h;
+  };
+  function l3ListHtml() {
+    if (!L3) return '<div class="mm2-text">' + esc(T('loading')) + '</div>';
+    if (!L3.length) return '<div class="mm2-text">' + esc(T('l3_none')) + '</div>';
+    var h = '';
+    for (var i = 0; i < L3.length; i++) {
+      h += '<div class="mm2-text">' + esc(L3[i].name || 'Nintendo 3DS') + (L3.length > 1 ? ' ' + (i + 1) : '') + '</div>' +
+        '<div class="bb-wrap">' + link('pill-btn raised', 'l3del', L3[i].d, esc(T('l3_unlink'))) + '</div>';
+    }
+    return h;
+  }
+  function l3Load() {
+    revApi('link_list', '', function (j) {
+      L3 = j && j.ok && j.devices ? j.devices : [];
+      var b = $('l3-list');
+      if (b) b.innerHTML = l3ListHtml();
+    }, true);
+  }
+  function l3Go() {
+    var v = ($('l3-in') && $('l3-in').value || '').replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(v)) { sound('error'); dialog(esc(T('l3_bad')), [{ label: T('ok'), primary: true }]); return; }
+    sound('decide');
+    revApi('link_confirm', 'code=' + v, function (j) {
+      if (j && j.ok) {
+        sound('ok');
+        if ($('l3-in')) $('l3-in').value = '';
+        dialog('<b>' + esc(T('l3_done')) + '</b><br>' + esc(T('l3_done2')), [{ label: T('ok'), primary: true }]);
+        l3Load();
+        return;
+      }
+      sound('error');
+      dialog(esc(T(j && j.err === 'code' ? 'l3_bad' : 'l3_net')), [{ label: T('ok'), primary: true }]);
+    }, true);
+  }
+  function l3Del(d) {
+    dialog(esc(T('l3_unlink_q')), [{ label: T('cancel') }, { label: T('l3_unlink'), primary: true, fn: function () {
+      revApi('link_del', 'd=' + encodeURIComponent(d), function () { l3Load(); }, true);
+    } }]);
+  }
 
   // ------------------------------------------------------------------ Help (the corner tab of My Menu)
   views.help = function () {
@@ -3069,7 +3156,7 @@
   // The side button of the section being shown stays highlighted (orange label and icon).
   var SIDE_OF = { home: 'side-home', mymenu: 'side-mymenu', downloads: 'side-mymenu', queue: 'side-mymenu', dlp: 'side-mymenu',
     activity: 'side-mymenu', settings: 'side-mymenu', cards: 'side-mymenu', game: 'side-mymenu', dl: 'side-mymenu', dlc: 'side-mymenu',
-    help: 'side-mymenu', manual: 'side-mymenu', about: 'side-mymenu', language: 'side-mymenu', notif: 'side-mymenu', myrev: 'side-mymenu', rate: 'side-mymenu', rvform: 'side-mymenu',
+    help: 'side-mymenu', link3ds: 'side-mymenu', manual: 'side-mymenu', about: 'side-mymenu', language: 'side-mymenu', notif: 'side-mymenu', myrev: 'side-mymenu', rate: 'side-mymenu', rvform: 'side-mymenu',
     sresults: 'side-search', ccdone: 'side-balance',
     funds: 'side-balance', ccamt: 'side-balance', ccpay: 'side-balance', ccform: 'side-balance', ccok: 'side-balance', search: 'side-search' };
   function sideCur(view, arg) {
@@ -3897,6 +3984,9 @@
         dialog(esc(T('rv_del_q')), [{ label: T('cancel') }, { label: T('rv_delete'), primary: true, fn: function () { rvSend(arg, true); } }]);
         break;
       case 'wish': toggleWish(arg, el); break;
+      case 'link3ds': sound('decide'); go('link3ds'); break;
+      case 'l3go': l3Go(); break;
+      case 'l3del': sound('decide'); l3Del(arg); break;
       case 'download': sound('decide'); go('dl', arg); break;
       case 'pcdownload': sound('decide'); pcDownload(arg); break;
       case 'dlnext': sound('decide'); go('dlc', arg); break;
@@ -4034,6 +4124,7 @@
     if (!wish[id]) delete wish[id];
     save('wish', wish);
     var on = !!wish[id];
+    if (wishCan()) revApi(on ? 'wish_put' : 'wish_del', 'id=' + encodeURIComponent(id), function (j) { wishApply(j); }, true);
     sound(on ? 'check' : 'uncheck');
     if (on) addClass(el, 'on'); else delClass(el, 'on');
     el.innerHTML = wishInner(on);
@@ -4424,6 +4515,7 @@
       findPlugin(function (j) {
         PLUG = j && j.v ? j : null;
         if (PLUG) route(); // Re-check the maintenance exception once the console account is known.
+        if (PLUG) wishSync();
         var langSynced = false;
         if (!PC_WEB && PLUG && PLUG.lang && hasLang(PLUG.lang)) {
           var prevPlugLang = load('plug_lang', '');

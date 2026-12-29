@@ -129,7 +129,6 @@
   box-shadow: -3px 4px 10px rgba(0,0,0,.18); text-align: center; }
 .cg-sys-t { font-size: 8px; color: #6b6f78; font-weight: 700; text-align: left; margin-bottom: 4px; }
 .cg-sys-a { font-size: 15px; font-weight: 900; color: #d8001b; letter-spacing: .5px; border-bottom: 1px solid #e3e4e8; padding-bottom: 3px; }
-.cg-sys-a small { font-size: 8px; color: #8b8f98; font-weight: 800; text-transform: uppercase; vertical-align: middle; }
 .cg-sys-b { font-size: 18px; font-weight: 900; color: #0099d6; padding-top: 2px; }
 .cg-front .cg-value { position: absolute; left: auto; right: 12px; top: auto; bottom: 8px; transform: none; padding: 0; background: none; box-shadow: none;
   font-size: 50px; color: #fff; text-shadow: 0 3px 8px rgba(0,0,0,.3); }

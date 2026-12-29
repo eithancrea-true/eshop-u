@@ -1,0 +1,28 @@
+// The system patches the app puts on the SD card for Luma3DS to apply. Nothing on the NAND is changed: deleting the
+// files (or the app's switches) undoes them at the next start.
+#pragma once
+#include <3ds.h>
+
+#include "eshopu_applet.h"
+
+enum { P_OFF, P_ON, P_OLD, P_MISSING, P_OTHER };   // not there / in place / for another server or version / cannot yet / somebody else's
+
+int themesStatus(const char *host);                // the HOME menu's Theme Shop and the system's shop module (NIM)
+int themesInstall(const char *host);               // 1: written; 0: SD error; -1: this system's code is not the known one; -2: somebody else's;
+                                                   // -3: the server's address is too long (25 characters at most)
+int themesRemove(void);
+
+int appletStatus(const EshopuServer *server);                // the purchase applet (Mint). Made by the plugin on this console
+int appletInstall(const EshopuServer *server);    // for that server
+int appletRemove(void);
+
+int badgeStatus(int installed);                    // Nintendo Badge Arcade (USA, v1.3.1)
+int badgeInstall(void);                            // another patch there is kept as code.ips.bak
+int badgeRemove(void);
+
+int zoneStatus(int version, const char *host);     // Nintendo Zone (USA). version: the title's, 0 without it
+int zoneInstall(int version, const char *host);    // like themesInstall (18 characters at most, no port)
+int zoneRemove(void);
+
+extern int debugNotes(void);                       // main.c: the Debug switch is on
+int writeFile(const char *path, const void *data, size_t len);   // main.c

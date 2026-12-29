@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script>
+    (function () {
+      var l = null;
+      try { l = localStorage.getItem('eshopu.site_lang'); } catch (e) {}
+      if (!l) l = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
+      document.documentElement.lang = l === 'es' ? 'es' : 'en';
+    }());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>eShop-U Theme Shop</title>
+  <meta name="description" content="Free HOME Menu themes for Nintendo 3DS, with download codes.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+  <link rel="stylesheet" href="/site/themes.css?v=1">
+</head>
+<body>
+  <main class="con" id="con">
+    <section class="scr top" id="top" aria-live="polite"></section>
+    <section class="scr bot" id="bot"></section>
+  </main>
+  <script src="/site/themes.js?v=2"></script>
+</body>
+</html>

@@ -44,6 +44,12 @@
   .shots img.icon-preview { width:72px; height:72px; object-fit:contain; background:#eef0f4; }
   .shots img.icon-preview.icon-wide { width:122px; height:72px; }
   .image-guide { margin:4px 0 12px; font-size:12px; line-height:1.5; }
+  .mii-edit { display:grid; grid-template-columns:270px 1fr; gap:24px; } .mii-look { position:sticky; top:76px; align-self:start; text-align:center; }
+  .mii-pic { background:var(--surface); border:1px solid var(--line); border-radius:14px; object-fit:contain; } .mii-look .mii-pic { width:270px; height:270px; } .mii-look #m-body { width:130px; height:130px; margin-top:8px; }
+  .app img.mii-pic { width:80px; height:80px; border-radius:10px; background:var(--surface); }
+  .mii-edit details { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; } .mii-edit summary { cursor:pointer; font-weight:600; }
+  .mii-nums { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:4px 18px; } .mii-nums output { float:right; color:var(--ink); }
+  .mii-nums input { padding:0; accent-color:var(--accent); }
   .login { max-width:380px; margin:12vh auto; }
   .toast { position:fixed; right:20px; bottom:20px; background:#1d2330; color:#fff; padding:10px 16px; border-radius:8px; opacity:0; transition:.2s; }
   .toast.on { opacity:1; }
@@ -51,7 +57,7 @@
   progress { width:100%; }
   .login-theme { position:fixed; right:20px; top:20px; }
   a { color:var(--accent2); }
-  @media (max-width:700px) { header { position:static; padding:12px 16px; } nav { order:3; width:100%; } main { padding:0 12px; } .row, .row3 { grid-template-columns:1fr; } }
+  @media (max-width:700px) { header { position:static; padding:12px 16px; } nav { order:3; width:100%; } main { padding:0 12px; } .row, .row3 { grid-template-columns:1fr; } .mii-edit { grid-template-columns:1fr; } .mii-look { position:static; } }
 </style>
 </head>
 <body>
@@ -123,8 +129,8 @@ async function start() {
   };
 }
 
-const TABS_SERVER = [["overview", "Overview"], ["users", "Users"], ["items", "Apps"], ["news", "News"], ["reviews", "Reviews"], ["store", "Store"]];
-const TABS_GLOBAL = [["overview", "Overview"], ["items", "Global apps"], ["news", "Global news"], ["store", "Default store"], ["publish", "Publish"]];
+const TABS_SERVER = [["overview", "Overview"], ["users", "Users"], ["items", "Apps"], ["items3ds", "3DS apps"], ["miis3ds", "3DS Miis"], ["news", "News"], ["reviews", "Reviews"], ["store", "Store"]];
+const TABS_GLOBAL = [["overview", "Overview"], ["items", "Global apps"], ["items3ds", "Global 3DS apps"], ["miis3ds", "Global 3DS Miis"], ["news", "Global news"], ["store", "Default store"], ["publish", "Publish"]];
 function shell() {
   const TABS = MODE === "global" ? TABS_GLOBAL : TABS_SERVER;
   $("#app").innerHTML = `<header><b>eShop-<span>U</span> ${MODE === "global" ? "global admin" : "admin"}</b><nav>${TABS.map(([k, l]) => `<a data-t="${k}">${l}</a>`).join("")}</nav>
@@ -167,7 +173,8 @@ const VIEWS = {
         Each server owner manages their own store at its /admin page.</p>
         ${j.notice ? `<p><span class="pill">Global notice active</span> ${esc(j.notice)}</p>` : ""}
         <div class="tiles">${tile(j.apps, "apps")}${tile(j.news, "published news")}${tile(j.drafts, "news drafts")}
-        ${tile(j.featured, "featured apps")}${tile(j.categories, "categories")}</div>
+        ${tile(j.featured, "featured apps")}${tile(j.categories, "categories")}${tile(j.downloads, "downloads")}</div>
+        <p class="muted">Downloads of your own apps${j.since ? " since " + esc(j.since) : ""}, updated every half hour: Wii U files from surge's statistics, 3DS apps from the global 3DS server.</p>
         <p>Changes will not reach consoles until you click <b>Publish</b>.</p></div>
         <div class="card"><h3>Surge status</h3><div id="sstat" class="muted">Checking http://${esc(SITE)}…</div></div>`;
       siteStatus();
@@ -206,12 +213,12 @@ const VIEWS = {
 
   async items() {
     const j = await api("items");
-    $("#main").innerHTML = `<div class="card"><div class="flex"><h2 style="margin:0;flex:1">Store apps (${j.items.length})</h2><button class="pri" id="add">Add app</button></div>
+    $("#main").innerHTML = `<div class="card"><div class="flex"><h2 style="margin:0;flex:1">Store apps (${j.items.length})</h2>${ghCheckAll(j)}<button class="pri" id="add">Add app</button></div>
       <p class="muted">Only add your own homebrew or apps with a license that allows redistribution. Homebrew App Store apps are added automatically. Arrows change catalog order, not curated section order.</p>
       <div class="apps">${j.items.map((it, i) => `<div class="app">${it.icon ? `<img class="${it.icon_shape === "square" ? "icon-square" : "icon-wide"}" src="${esc(it.icon)}" alt="">` : `<div class="ph"></div>`}
         <div class="app-info"><b>${esc(it.name)}</b><br><span class="muted">${esc(it.publisher || "")}</span><br>
         <span class="pill">${it.price ? esc(it.price) : "Free"}</span> <span class="pill">${esc((it.download || {}).dest || "no file")}</span>
-        <span class="muted">${j.stats[(it.download || {}).file] || 0} downloads</span>
+        <span class="muted">${j.stats[(it.download || {}).file] || 0} downloads</span>${ghPill(it, j)}
         <div class="flex app-actions"><button data-item-edit="${esc(it.id)}">Edit</button><button data-move="up" data-id="${esc(it.id)}" ${i === 0 ? "disabled" : ""} aria-label="Move ${esc(it.name)} up">↑</button>
         <button data-move="down" data-id="${esc(it.id)}" ${i === j.items.length - 1 ? "disabled" : ""} aria-label="Move ${esc(it.name)} down">↓</button></div></div></div>`).join("") || `<p class="muted">No custom apps yet.</p>`}</div></div>
       ${MODE === "global" ? `<div class="card"><h3>Featured order</h3><p class="muted">Choose which featured apps appear first on the home page.</p>
@@ -219,6 +226,7 @@ const VIEWS = {
         <button data-featured-move="up" data-id="${esc(id)}" ${i === 0 ? "disabled" : ""} aria-label="Move featured app up">↑</button>
         <button data-featured-move="down" data-id="${esc(id)}" ${i === j.featured.length - 1 ? "disabled" : ""} aria-label="Move featured app down">↓</button></td></tr>`).join("")}</table>` : `<p class="muted">No featured apps.</p>`}</div>` : ""}`;
     $("#add").onclick = () => editItem(null, j);
+    ghBindAll("wiiu", "items");
     document.querySelectorAll("[data-item-edit]").forEach(b => b.onclick = () => editItem(j.items.find(i => i.id === b.dataset.itemEdit), j));
     document.querySelectorAll("[data-move]").forEach(b => b.onclick = () => act(async () => {
       await api("item_move", { id: b.dataset.id, direction: b.dataset.move }); go("items");
@@ -228,22 +236,47 @@ const VIEWS = {
     }, "Featured order updated"));
   },
 
+  async items3ds() {
+    const j = await api("items3ds");
+    $("#main").innerHTML = `<div class="card"><div class="flex"><h2 style="margin:0;flex:1">Nintendo 3DS apps (${j.items.length})</h2>${ghCheckAll(j)}<button class="pri" id="add3">Add 3DS app</button></div>
+      <p class="muted">Shown in the 3DS eShop, before the Universal-DB catalog. Only add your own homebrew or apps with a license that allows redistribution, never commercial games.</p>
+      <div class="apps">${j.items.map(it => `<div class="app">${it.icon ? `<img class="icon-square" src="${esc(it.icon)}" alt="">` : `<div class="ph"></div>`}
+        <div class="app-info"><b>${esc(it.name)}</b><br><span class="muted">${esc(it.publisher || "")}</span><br><span class="pill">${esc(it.category)}</span>
+        <span class="muted">${esc(it.title_id)} · ${(it.size / 1048576).toFixed(1)} MB · ${(j.stats || {})[it.file] || 0} downloads</span>${ghPill(it, j)}
+        <div class="flex app-actions"><button data-edit3="${esc(it.id)}">Edit</button></div></div></div>`).join("") || `<p class="muted">No 3DS apps yet.</p>`}</div></div>`;
+    $("#add3").onclick = () => editItem3ds(null, j);
+    ghBindAll("3ds", "items3ds");
+    document.querySelectorAll("[data-edit3]").forEach(b => b.onclick = () => editItem3ds(j.items.find(i => i.id === b.dataset.edit3), j));
+  },
+
+  async miis3ds() {
+    const j = await api("miis3ds"), sending = j.miis.filter(m => !m.off).length;
+    $("#main").innerHTML = `<div class="card"><div class="flex"><h2 style="margin:0;flex:1">Special Miis (${sending} of ${j.most} being sent)</h2><button class="pri" id="addm">Add Mii</button></div>
+      <p class="muted">They arrive in StreetPass Mii Plaza as special Miis, with golden trousers, when somebody opens the 3DS eShop with this ${MODE === "global" ? "store. Publish the site to send the changes" : "server"}.
+      Each console receives a Mii once, and again if you change it. Use your own characters.</p>
+      <div class="apps">${j.miis.map(m => `<div class="app"><img class="mii-pic" src="${miiPicture(m, j, 128)}" referrerpolicy="no-referrer" alt="">
+        <div class="app-info"><b>${esc(m.name)}</b> ${m.off ? `<span class="pill">Paused</span>` : `<span class="pill ok">Sending</span>`}<br>${m.greeting ? `“${esc(m.greeting)}”<br>` : ""}<span class="muted">${esc([m.region, m.country].filter(Boolean).join(", "))}</span>
+        <div class="flex app-actions"><button data-mii="${esc(m.id)}">Edit</button></div></div></div>`).join("") || `<p class="muted">No Miis yet.</p>`}</div></div>`;
+    $("#addm").onclick = () => editMii(null, j);
+    document.querySelectorAll("[data-mii]").forEach(b => b.onclick = () => editMii(j.miis.find(m => m.id === b.dataset.mii), j));
+  },
+
   async news() {
     const j = await api("news");
-    const NTG = { wiiu: "Wii U", "3ds": "3DS", all: "Global" };
+    const NTG = { wiiu: "Wii U", "3ds": "3DS", all: "Wii U and 3DS" };
     const tg = () => ($("#ntg") ? $("#ntg").value : "wiiu");
     const setTg = n => { if ($("#ntg")) $("#ntg").value = n.target || "wiiu"; };
     $("#main").innerHTML = `<div class="card"><h2>News editor</h2><form id="nf">
       <div class="row"><div><label>Title</label><input id="nt" maxlength="120"></div><div><label>Date (blank = today)</label><input id="nd" placeholder="MM/DD/YYYY"></div></div>
       <label>Text</label><textarea id="nb" maxlength="4000"></textarea><input type="hidden" id="ni" value="-1"><input type="hidden" id="draft-id">
-      ${MODE === "global" ? `<label>Show on</label><select id="ntg"><option value="wiiu">Wii U</option><option value="3ds">3DS</option><option value="all">Global (Wii U and 3DS)</option></select>` : ""}
+      <label>Show on</label><select id="ntg"><option value="wiiu">Wii U</option><option value="3ds">3DS</option><option value="all">Wii U and 3DS</option></select>
       <label>Planned date and time for a draft (local time, optional)</label><input type="datetime-local" id="planned">
       <p class="muted">Drafts are private and are never published automatically. Publish them manually; global changes also require publishing the site.</p>
       <p class="flex"><button class="pri" id="news-publish">Publish news</button><button type="button" id="draft-save">Save draft</button><button type="button" id="ncancel" style="display:none">Cancel editing</button></p></form></div>
-      <div class="card"><h3>Drafts (${j.drafts.length})</h3>${j.drafts.length ? `<table>${j.drafts.map((n, i) => `<tr><td><b>${esc(n.title)}</b>${MODE === "global" ? ` <span class="pill">${esc(NTG[n.target || "wiiu"] || "Wii U")}</span>` : ""}<br><span class="muted">${n.planned ? "Planned: " + esc(n.planned.replace("T", " ")) : "No planned time"}</span></td>
+      <div class="card"><h3>Drafts (${j.drafts.length})</h3>${j.drafts.length ? `<table>${j.drafts.map((n, i) => `<tr><td><b>${esc(n.title)}</b> <span class="pill">${esc(NTG[n.target || "wiiu"] || "Wii U")}</span><br><span class="muted">${n.planned ? "Planned: " + esc(n.planned.replace("T", " ")) : "No planned time"}</span></td>
         <td class="flex"><button data-draft-edit="${i}">Edit</button><button data-draft-publish="${i}">Publish now</button><button class="bad" data-draft-delete="${i}">Delete</button></td></tr>`).join("")}</table>` : `<p class="muted">No drafts.</p>`}</div>
       <div class="card"><h3>Published news</h3>${j.news.length ? `<table>${j.news.map((n, i) => `<tr><td style="width:110px">${esc(n.date)}</td>
-        <td><b>${esc(n.title)}</b>${MODE === "global" ? ` <span class="pill">${esc(NTG[n.target || "wiiu"] || "Wii U")}</span>` : ""}<br><span class="muted">${esc(n.body).slice(0, 240)}</span>${n.i18n ? ` <span class="pill">translated</span>` : ""}</td>
+        <td><b>${esc(n.title)}</b> <span class="pill">${esc(NTG[n.target || "wiiu"] || "Wii U")}</span><br><span class="muted">${esc(n.body).slice(0, 240)}</span>${n.i18n ? ` <span class="pill">translated</span>` : ""}</td>
         <td class="flex"><button data-edit="${i}">Edit</button><button class="bad" data-del="${i}">Delete</button></td></tr>`).join("")}</table>` : `<p class="muted">No news.</p>`}</div>`;
     $("#nf").onsubmit = ev => { ev.preventDefault(); act(async () => {
       await api("news_save", { index: +$("#ni").value, title: $("#nt").value, date: $("#nd").value, body: $("#nb").value, target: tg() }); go("news"); }, "News published"); };
@@ -311,12 +344,14 @@ const VIEWS = {
     $("#main").innerHTML = `<div class="card"><h2>Store</h2><form id="sf">
       <label>Store name</label><input id="st" maxlength="40" value="${esc(j.title)}">
       <label>Notice shown when the store opens (blank = none), such as maintenance or an announcement.</label>
-      <textarea id="sn" maxlength="500">${esc(j.notice)}</textarea>${globalFields}<p><button class="pri">Save</button></p></form></div>
+      <textarea id="sn" maxlength="500">${esc(j.notice)}</textarea>
+      <label>Nintendo 3DS eShop: scrolling text of the gray bar on the top screen (one message per line; blank = none)</label>
+      <textarea id="s3" maxlength="1000">${esc(j.telop3ds)}</textarea>${globalFields}<p><button class="pri">Save</button></p></form></div>
       <div class="card"><h2>Admin password</h2><form id="pf"><div class="row">
       <div><label>Current</label><input type="password" id="po" autocomplete="current-password"></div>
       <div><label>New (at least 8 characters)</label><input type="password" id="pn" autocomplete="new-password"></div></div>
       <p><button>Change password</button></p></form></div>`;
-    $("#sf").onsubmit = ev => { ev.preventDefault(); const body = { title: $("#st").value, notice: $("#sn").value };
+    $("#sf").onsubmit = ev => { ev.preventDefault(); const body = { title: $("#st").value, notice: $("#sn").value, telop3ds: $("#s3").value };
       if (MODE === "global") { body.notice_color = $("#nc").value; body.notice_logo_scroll = $("#nl").checked;
         body.maintenance = $("#sm").checked; body.maintenance_until = $("#mu").value ? new Date($("#mu").value).getTime() / 1000 : 0; }
       act(() => api("store", body), "Saved"); };
@@ -350,6 +385,7 @@ function editItem(it, all) {
     <p class="muted">${d.file ? `Current: <b>${esc(d.file)}</b> (${esc(d.dest)}, ${(d.size / 1048576).toFixed(1)} MB)` : "No file uploaded yet."} .wuhb/.rpx files go to sd:/wiiu/apps; .wps files go to Aroma plugins.</p>
     <div class="row"><div><label>Upload file</label><input type="file" id="e-file" accept=".wuhb,.rpx,.wps"></div>
       <div><label>Version</label><input id="e-ver" value="${esc(d.ver || it.version || "1.0")}"></div></div>
+    ${ghForm(it, all)}
     <progress id="e-prog" value="0" max="1" hidden></progress>
     <h3 style="margin-top:18px">Images</h3>
     <p class="muted image-guide">Recommended: square icon 512×512 or wide icon 512×300 (1024×1024 / 1024×600 for best quality); banner 1280×330; screenshots 1280×720 (16:9). PNG or JPG.</p>
@@ -362,6 +398,7 @@ function editItem(it, all) {
       ${isNew ? "" : `<span style="flex:1"></span><button type="button" class="bad" id="e-del">Remove from store</button>`}</p>
     <div class="err" id="e-err"></div></form></div>`;
   $("#e-back").onclick = () => go("items");
+  const gh = ghBind("wiiu", it, { name: "#e-name", publisher: "#e-pub", description: "#e-desc", license: "#e-license", url: "#e-url", version: "#e-ver" });
   $("#e-icon-shape").onchange = () => { const p = $("#e-icon-preview"); if (p) p.className = "icon-preview" + ($("#e-icon-shape").value === "wide" ? " icon-wide" : ""); };
   if (!isNew) $("#e-del").onclick = () => confirm("Remove " + it.name + " from the store? The file will remain in shop/files.") &&
     act(async () => { await api("item_del", { id: it.id }); go("items"); }, "App removed");
@@ -377,7 +414,13 @@ function editItem(it, all) {
         featured: $("#e-feat").value === "1" };
       const f = $("#e-file").files[0];
       if (f) { prog.hidden = false; prog.removeAttribute("value"); const u = await upload(id, "file", f); q.download = { file: u.file, sha256: u.sha256, ver: $("#e-ver").value }; }
-      else if (d.file) q.download = { file: d.file, sha256: d.sha256, ver: $("#e-ver").value };
+      else {
+        const g = await gh(id, prog);
+        if (g && g.file) { q.download = { file: g.file, sha256: g.sha256, ver: g.version }; q.version = g.version; }
+        else if (g && d.file) delete q.version;   // the server keeps it up to date
+        else if (d.file) q.download = { file: d.file, sha256: d.sha256, ver: $("#e-ver").value };
+        q.github = g ? g.github : null;
+      }
       if ($("#e-icon").files[0]) q.icon = (await upload(id, "icon", $("#e-icon").files[0])).url;
       if ($("#e-banner").files[0]) q.banner = (await upload(id, "banner", $("#e-banner").files[0])).url;
       if ($("#e-shots").files.length) { q.screens = []; for (const s of $("#e-shots").files) q.screens.push((await upload(id, "shot", s)).url); }
@@ -385,6 +428,191 @@ function editItem(it, all) {
       toast("Saved"); go("items");
     } catch (e) { prog.hidden = true; if (e.message !== "login") err.textContent = e.message; }
   };
+}
+
+// ------------------------------------------------------------------ programs that follow GitHub
+const ghPill = (it, j) => { const s = it.github && ((j.github || {})[it.id] || {}); return !it.github ? "" :
+  ` <span class="pill" title="${esc(it.github.repo)}">GitHub${s.err ? " · error" : ""}</span>`; };
+const ghCheckAll = j => j.items.some(i => i.github) ? `<button id="gh-all">Check GitHub now</button>` : "";
+function ghDone(r) { alert((r.updated.length ? "Updated: " + r.updated.join(", ") : r.errors.length ? "Nothing was updated." : "Everything is up to date.") +
+  (r.errors.length ? "\n\n" + r.errors.join("\n") : "")); }
+function ghBindAll(kind, tab) {
+  const b = $("#gh-all");
+  if (b) b.onclick = () => act(async () => { b.disabled = true; b.textContent = "Checking..."; try { ghDone(await api("github_check", { kind })); } finally { go(tab); } });
+}
+function ghForm(it, all) {
+  const g = it.github || {}, s = (all.github || {})[it.id] || {};
+  return `<div id="gh"><label>Keep it up to date from GitHub (optional)</label>
+    <div class="flex"><input id="gh-repo" style="flex:1" value="${g.repo ? "https://github.com/" + esc(g.repo) : ""}" placeholder="https://github.com/owner/program"><button type="button" id="gh-find">Search</button></div>
+    <label style="font-weight:normal"><input type="checkbox" id="gh-pre" style="width:auto" ${g.pre ? "checked" : ""}> Include pre-releases</label>
+    <div id="gh-files">${g.repo ? `<p class="muted">Following <b>${esc(g.asset)}</b>${s.tag ? ` · release ${esc(s.tag)}` : ""}${s.checked ? ` · checked ${when(s.checked)}` : ""}</p>
+      ${s.err ? `<p class="err">${esc(s.err)}</p>` : ""}` : `<p class="muted">The server looks for new releases every hour and replaces the file by itself. Leave it blank to update the program by hand.</p>`}</div></div>`;
+}
+// Returns what the form asks before saving: null (not following), the settings, or the file just downloaded.
+function ghBind(kind, it, fields) {
+  const saved = it.github || null;
+  let found = null, inner = "";
+  const link = () => $("#gh-repo").value.trim();
+  const same = () => saved && link().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/(\.git)?\/*$/, "").toLowerCase() === saved.repo.toLowerCase() && $("#gh-pre").checked === !!saved.pre;
+  const find = async () => {
+    found = await api("github_find", { kind, repo: link(), pre: $("#gh-pre").checked });
+    inner = "";
+    $("#gh-repo").value = "https://github.com/" + found.repo;
+    $("#gh-files").innerHTML = `<label>File to follow (release ${esc(found.tag)})</label><select id="gh-asset">${found.files.map(f =>
+      `<option value="${esc(f.pattern)}" ${saved && f.pattern === saved.asset ? "selected" : ""}>${esc(f.name)} (${(f.size / 1048576).toFixed(1)} MB)</option>`).join("")}</select>
+      <div id="gh-inner"></div><p class="muted">It is downloaded when you save.</p>`;
+    $("#gh-asset").onchange = () => { inner = ""; $("#gh-inner").innerHTML = ""; };
+    for (const k in fields) if (!$(fields[k]).value.trim() && found.about[k]) $(fields[k]).value = found.about[k];
+    $(fields.version).value = found.version;
+  };
+  const changed = () => { found = null; };
+  $("#gh-repo").oninput = changed; $("#gh-pre").onchange = changed;
+  $("#gh-find").onclick = () => act(async () => { const b = $("#gh-find"); b.disabled = true; try { await find(); } finally { b.disabled = false; } });
+  return async (id, prog) => {
+    if (!link()) return null;
+    if (!found && same()) return { github: saved };
+    if (!found) { await find(); if (found.files.length > 1) throw new Error("Choose the GitHub file to follow and save again."); }
+    prog.hidden = false; prog.removeAttribute("value");
+    const g = await api("github_get", { id, kind, repo: found.repo, pre: $("#gh-pre").checked, asset: $("#gh-asset").value, inner });
+    if (!g.choose) return g;
+    $("#gh-inner").innerHTML = `<label>Program inside the .zip</label><select id="gh-in">${g.choose.map(c => `<option value="${esc(c.pattern)}">${esc(c.name)}</option>`).join("")}</select>`;
+    inner = $("#gh-in").value; $("#gh-in").onchange = () => { inner = $("#gh-in").value; };
+    throw new Error("The .zip has several programs: choose one and save again.");
+  };
+}
+
+const CAT3 = { game: "Games", app: "Applications", utility: "Utilities", emulator: "Emulators", media: "Multimedia", "save-tool": "Save data tools", plugin: "Plugins" };
+function editItem3ds(it, all) {
+  const isNew = !it; it = it || {};
+  $("#main").innerHTML = `<div class="card"><h2>${isNew ? "Add 3DS app" : "Edit " + esc(it.name)}</h2><form id="tf">
+    <div class="row"><div><label>ID (lowercase letters and hyphens; cannot be changed)</label><input id="t-id" value="${esc(it.id || "")}" ${isNew ? "" : "disabled"} placeholder="my-app"></div>
+      <div><label>App file (.cia)</label><input type="file" id="t-file" accept=".cia">${it.file ? `<span class="muted">Current: ${esc(it.file)}</span>` : ""}</div></div>
+    <p class="muted">Name, author, icon and title ID are read from the .cia; anything you type here is used instead.</p>
+    <div class="row"><div><label>Name</label><input id="t-name" value="${esc(it.name || "")}" maxlength="60"></div>
+      <div><label>Author</label><input id="t-pub" value="${esc(it.publisher || "")}" maxlength="40"></div></div>
+    <div class="row3"><div><label>Category</label><select id="t-cat">${all.categories.map(c => `<option value="${esc(c)}" ${c === it.category ? "selected" : ""}>${esc(CAT3[c] || c)}</option>`).join("")}</select></div>
+      <div><label>Version</label><input id="t-ver" value="${esc(it.version || "")}" placeholder="1.0"></div>
+      <div><label>License</label><input id="t-lic" value="${esc(it.license || "")}" placeholder="MIT, GPL-3.0, etc."></div>
+      <div><label>Download code</label><input id="t-code" maxlength="19" value="${esc(it.code || "")}" placeholder="Optional: 16 letters or numbers, no I, O or Z"></div></div>
+    ${ghForm(it, all)}
+    <label>Website</label><input id="t-url" value="${esc(it.url || "")}" placeholder="https://example.com">
+    <label>Description</label><textarea id="t-desc" maxlength="1500">${esc(it.description || "")}</textarea>
+    <div class="row"><div><label>Icon (optional, square)</label><input type="file" id="t-icon" accept="image/png,image/jpeg">${it.icon ? `<div class="shots"><img class="icon-preview" src="${esc(it.icon)}" alt="Icon"></div>` : ""}</div>
+      <div><label>Banner (optional, 256×128)</label><input type="file" id="t-banner" accept="image/png,image/jpeg">${it.banner ? `<div class="shots"><img src="${esc(it.banner)}" alt="Banner"></div>` : ""}</div></div>
+    <label>Screenshots (up to 4: 400×240, or 400×480 with both screens; replace existing images)</label><input type="file" id="t-shots" accept="image/png,image/jpeg" multiple>
+    <div class="shots">${(it.screens || []).map(s => `<img src="${esc(s)}">`).join("")}</div>
+    <progress id="t-prog" hidden></progress>
+    <p class="flex" style="margin-top:18px"><button class="pri">Save</button><button type="button" id="t-back">Back</button>
+      ${isNew ? "" : `<span style="flex:1"></span><button type="button" class="bad" id="t-del">Remove from store</button>`}</p>
+    <div class="err" id="t-err"></div></form></div>`;
+  $("#t-back").onclick = () => go("items3ds");
+  const gh = ghBind("3ds", it, { publisher: "#t-pub", description: "#t-desc", license: "#t-lic", url: "#t-url", version: "#t-ver" });
+  if (!isNew) $("#t-del").onclick = () => confirm("Remove " + it.name + " from the 3DS store? The file will remain in the files folder.") &&
+    act(async () => { await api("item3ds_del", { id: it.id }); go("items3ds"); }, "App removed");
+  $("#tf").onsubmit = async ev => {
+    ev.preventDefault();
+    const id = isNew ? $("#t-id").value.trim() : it.id, err = $("#t-err"), prog = $("#t-prog");
+    err.textContent = "";
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)) { err.textContent = "ID must use lowercase letters, numbers, and hyphens."; return; }
+    try {
+      const q = { id, new: isNew, name: $("#t-name").value, publisher: $("#t-pub").value, category: $("#t-cat").value, version: $("#t-ver").value,
+        license: $("#t-lic").value, url: $("#t-url").value, description: $("#t-desc").value, code: $("#t-code").value };
+      const f = $("#t-file").files[0];
+      if (f) { prog.hidden = false; const u = await upload(id, "cia", f); q.file = u.file; if (u.icon) q.icon = u.icon;
+        q.name = q.name || u.name; q.publisher = q.publisher || u.publisher; }
+      else {
+        const g = await gh(id, prog);
+        if (g && g.file) { q.file = g.file; q.version = g.version; if (g.icon && !it.icon) q.icon = g.icon; q.name = q.name || g.name; q.publisher = q.publisher || g.publisher; }
+        else if (g) delete q.version;
+        q.github = g ? g.github : null;
+      }
+      if ($("#t-icon").files[0]) q.icon = (await upload(id, "icon", $("#t-icon").files[0])).url;
+      if ($("#t-banner").files[0]) q.banner = (await upload(id, "banner", $("#t-banner").files[0])).url;
+      if ($("#t-shots").files.length) { q.screens = []; for (const s of $("#t-shots").files) q.screens.push((await upload(id, "shot", s)).url); }
+      await api("item3ds_save", q);
+      toast("Saved"); go("items3ds");
+    } catch (e) { prog.hidden = true; if (e.message !== "login") err.textContent = e.message; }
+  };
+}
+
+// ------------------------------------------------------------------ special Miis (3DS)
+// The picture is drawn by Nintendo's Mii Studio website from the numbers of the face; only those are sent.
+const MII_STUDIO = ["beard_color", "beard", "build", "eye_stretch", "eye_color", "eye_turn", "eye_size", "eyes", "eye_apart", "eye_y", "brow_stretch", "brow_color", "brow_turn",
+  "brow_size", "brows", "brow_apart", "brow_y", "skin", "makeup", "face", "wrinkles", "COLOR", "FEMALE", "glasses_color", "glasses_size", "glasses", "glasses_y", "hair_color",
+  "flip_hair", "hair", "height", "mole_size", "mole", "mole_x", "mole_y", "mouth_stretch", "mouth_color", "mouth_size", "mouth", "mouth_y", "mustache_size", "mustache",
+  "mustache_y", "nose_size", "nose", "nose_y"];
+const MII_GROUPS = [["Head", ["face", "skin", "wrinkles", "makeup", "height", "build"]], ["Hair", ["hair", "hair_color", "flip_hair"]],
+  ["Eyes", ["eyes", "eye_color", "eye_size", "eye_stretch", "eye_turn", "eye_apart", "eye_y"]], ["Eyebrows", ["brows", "brow_color", "brow_size", "brow_stretch", "brow_turn", "brow_apart", "brow_y"]],
+  ["Nose", ["nose", "nose_size", "nose_y"]], ["Mouth", ["mouth", "mouth_color", "mouth_size", "mouth_stretch", "mouth_y"]], ["Glasses", ["glasses", "glasses_color", "glasses_size", "glasses_y"]],
+  ["Moustache and beard", ["mustache", "beard", "beard_color", "mustache_size", "mustache_y"]], ["Mole", ["mole", "mole_size", "mole_x", "mole_y"]]];
+const MII_WORDS = { skin: "Skin colour", face: "Shape", wrinkles: "Lines", makeup: "Make-up", build: "Width", hair: "Style", flip_hair: "Mirrored", hair_color: "Colour", mole: "Mole", mustache: "Moustache", beard: "Beard",
+  eyes: "Shape", brows: "Shape", nose: "Shape", mouth: "Shape", glasses: "Shape", mustache_size: "Moustache size", mustache_y: "Moustache height" };
+const miiWord = k => MII_WORDS[k] || ({ color: "Colour", size: "Size", stretch: "Stretch", turn: "Angle", apart: "Separation", y: "Lower", x: "To the side" }[k.split("_").pop()] || "Height");
+function miiPicture(m, j, width, type = "face") {
+  const look = Object.fromEntries(j.face.map(([k, normal]) => [k, normal])); Object.assign(look, m.look);
+  let was = 0, code = "00";
+  for (const k of MII_STUDIO) {
+    let v = k === "COLOR" ? Math.max(0, j.colors.indexOf(m.color)) : k === "FEMALE" ? +!!m.female : look[k];
+    if (["hair_color", "brow_color", "beard_color", "glasses_color"].includes(k) && !v) v = 8;      // that site has more colours than the 3DS
+    else if (k === "glasses_color") v += 13; else if (k === "eye_color") v += 8; else if (k === "mouth_color") v = v < 4 ? v + 19 : 0;
+    was = (7 + (v ^ was)) & 255; code += was.toString(16).padStart(2, "0");
+  }
+  return `https://studio.mii.nintendo.com/miis/image.png?data=${code}&type=${type}&expression=normal&width=${width}&bgColor=FFFFFF00`;
+}
+function editMii(it, all) {
+  const isNew = !it, faces = Object.fromEntries(all.face.map(([k, normal, most]) => [k, { normal, most }]));
+  it = it || { name: "", color: "orange", country: "eShop-U" };
+  const look = {};
+  for (const k in faces) look[k] = (it.look || {})[k] ?? faces[k].normal;
+  const [month, day] = it.birthday || [0, 0];
+  $("#main").innerHTML = `<div class="card"><h2>${isNew ? "Add Mii" : "Edit " + esc(it.name)}</h2><form id="mf" class="mii-edit">
+    <div class="mii-look"><img class="mii-pic" id="m-pic" referrerpolicy="no-referrer" alt="Preview of the face"><img class="mii-pic" id="m-body" referrerpolicy="no-referrer" alt="Preview of the body">
+      <p class="flex" style="justify-content:center"><button type="button" id="m-rand">Random face</button><button type="button" id="m-load">Open Mii file</button></p>
+      <input type="file" id="m-file" accept=".ffsd,.cfsd,.3dsmii" hidden>
+      <p class="muted">Preview drawn by Nintendo's Mii Studio website. The trousers are golden on the 3DS.</p>
+      <p class="muted">You can also make it in <a href="https://mii.nxw.pw" target="_blank" rel="noopener">Mii Creator</a>, download it there as FFSD and open that file here.</p></div>
+    <div><div class="row"><div><label>Name (10 letters)</label><input id="m-name" maxlength="10" value="${esc(it.name)}"></div>
+      <div><label>Message (16 letters)</label><input id="m-hi" maxlength="16" value="${esc(it.greeting || "")}" placeholder="Visit my shop!"></div></div>
+    <div class="row"><div><label>Comes from: region</label><input id="m-reg" maxlength="31" value="${esc(it.region || "")}"></div>
+      <div><label>Comes from: country</label><input id="m-cou" maxlength="31" value="${esc(it.country || "")}"></div></div>
+    <div class="row3"><div><label>Favourite colour</label><select id="m-col">${all.colors.map(c => `<option ${c === it.color ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+      <div><label>Body</label><select id="m-sex"><option value="">Male</option><option value="1" ${it.female ? "selected" : ""}>Female</option></select></div>
+      <div><label>Birthday (day and month, optional)</label><div class="flex" style="flex-wrap:nowrap"><input type="number" id="m-day" min="1" max="31" value="${day || ""}" aria-label="Day"><input type="number" id="m-mon" min="1" max="12" value="${month || ""}" aria-label="Month"></div></div></div>
+    ${MII_GROUPS.map(([title, keys], i) => `<details ${i ? "" : "open"}><summary>${title}</summary><div class="mii-nums">${keys.map(k =>
+      `<div><label for="m-${k}">${miiWord(k)} <output id="o-${k}">${look[k]}</output></label><input type="range" id="m-${k}" data-face="${k}" min="0" max="${faces[k].most}" value="${look[k]}"></div>`).join("")}</div></details>`).join("")}
+    <label class="flex" style="font-size:14px;margin-top:16px"><input type="checkbox" id="m-on" style="width:auto" ${it.off ? "" : "checked"}> Send this Mii</label>
+    <p class="flex" style="margin-top:14px"><button class="pri">Save</button><button type="button" id="m-back">Back</button>
+      ${isNew ? "" : `<span style="flex:1"></span><button type="button" class="bad" id="m-del">Delete</button>`}</p>
+    <div class="err" id="m-err"></div></div></form></div>`;
+  const now = () => ({ id: it.id, name: $("#m-name").value, greeting: $("#m-hi").value, region: $("#m-reg").value, country: $("#m-cou").value, color: $("#m-col").value,
+    female: !!$("#m-sex").value, birthday: [+$("#m-mon").value, +$("#m-day").value], off: !$("#m-on").checked, look: { ...look } });
+  let timer = 0;
+  const draw = wait => { clearTimeout(timer); timer = setTimeout(() => { if (!$("#m-pic")) return; $("#m-pic").src = miiPicture(now(), all, 270); $("#m-body").src = miiPicture(now(), all, 270, "all_body"); }, wait); };
+  const setFace = f => { for (const k in f) if (faces[k]) { look[k] = f[k]; $("#m-" + k).value = f[k]; $("#o-" + k).textContent = f[k]; } draw(0); };
+  document.querySelectorAll("[data-face]").forEach(r => r.oninput = () => { const k = r.dataset.face; look[k] = +r.value; $("#o-" + k).textContent = r.value; draw(250); });
+  $("#m-col").onchange = $("#m-sex").onchange = () => draw(0);
+  $("#m-rand").onclick = () => {
+    const r = n => Math.floor(Math.random() * (n + 1)), f = {};
+    for (const k of ["face", "skin", "hair", "hair_color", "flip_hair", "eyes", "eye_color", "brows", "nose", "mouth"]) f[k] = r(faces[k].most);
+    setFace({ ...f, brow_color: f.hair_color, beard_color: f.hair_color, glasses: r(3) ? 0 : r(faces.glasses.most) });
+  };
+  $("#m-load").onclick = () => $("#m-file").click();
+  $("#m-file").onchange = () => { const f = $("#m-file").files[0]; $("#m-file").value = ""; if (f) act(async () => {
+    if (f.size > 200) throw new Error("That is not a Wii U or 3DS Mii. In the editor, save it as FFSD.");
+    const { mii } = await api("mii3ds_read", { data: btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer()))) });
+    if (!$("#m-name").value) $("#m-name").value = mii.name;
+    $("#m-col").value = mii.color; $("#m-sex").value = mii.female ? "1" : ""; $("#m-mon").value = mii.birthday[0] || ""; $("#m-day").value = mii.birthday[1] || "";
+    setFace(mii.look);
+  }, "Mii opened"); };
+  $("#m-back").onclick = () => go("miis3ds");
+  if (!isNew) $("#m-del").onclick = () => confirm("Delete " + it.name + "? Consoles that already have this Mii keep it.") &&
+    act(async () => { await api("mii3ds_del", { id: it.id }); go("miis3ds"); }, "Mii deleted");
+  $("#mf").onsubmit = async ev => {
+    ev.preventDefault(); $("#m-err").textContent = "";
+    try { await api("mii3ds_save", now()); toast(MODE === "global" ? "Saved. Publish the site to send it" : "Saved"); go("miis3ds"); }
+    catch (e) { if (e.message !== "login") $("#m-err").textContent = e.message; }
+  };
+  draw(0);
 }
 
 function localDateTime(seconds) {

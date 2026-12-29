@@ -21,6 +21,14 @@ reviews, with the look and feel of the original store.
 > Unofficial project, not affiliated with Nintendo. It does not sell or download commercial games;
 > purchases use a simulated balance.
 
+> **This branch (`3ds`) also has eShop-U for Nintendo 3DS, in beta.** Start with the [3DS guide](docs/3DS.md).
+
+| Nintendo 3DS | |
+|---|---|
+| [Guide](docs/3DS.md) | What works, requirements, installation and known limits |
+| [Your own server](docs/OWN_SERVER_3DS.md) | A store on your PC or on the internet: news, programs, themes, Nintendo Zone and special Miis |
+| [Source code](plugin3ds/README.md) | How it is organized, how to build it and how to test it |
+
 ## Screenshots
 
 <p align="center">
@@ -83,6 +91,7 @@ python server/shop_server.py      # the store, on port 80
 
 Then point the console at it in the store, under **Settings → Store server** (or `server=<PC IP>` in
 `sd:/wiiu/eshop-u.ini`, or the plugin menu: L + Down + SELECT). Guide: [docs/OWN_SERVER.md](docs/OWN_SERVER.md).
+For a Nintendo 3DS store, see [docs/OWN_SERVER_3DS.md](docs/OWN_SERVER_3DS.md).
 
 ## Admin portal
 

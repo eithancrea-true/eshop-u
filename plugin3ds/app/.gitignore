@@ -1,0 +1,6 @@
+# build output
+*.3dsx
+*.smdh
+*.cia
+romfs/
+build/
