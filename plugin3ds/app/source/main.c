@@ -676,10 +676,10 @@ static void togglePatch(int i)
     const int s = patchOf(i);
     const char *name = rowName(i);
     if (s == P_MISSING) {
-        if (i == M_APPLET) ask(name, L("Primero abre la eShop y entra una vez en Añadir fondos. Después vuelve aquí.",
-                                       "First open the eShop and enter Add Funds once. Then come back here.",
-                                       "Ouvrez d'abord l'eShop et entrez une fois dans Ajouter des fonds. Revenez ensuite ici.",
-                                       "Primeiro abra a eShop e entre uma vez em Adicionar fundos. Depois volte aqui."));
+        if (i == M_APPLET) ask(name, L("Primero abre la eShop y entra una vez en Añadir fondos. Después vuelve aquí.\n\nSi sale la eShop normal, activa Plugin Loader con L + Abajo + SELECT.",
+                                       "First open the eShop and enter Add Funds once. Then come back here.\n\nIf the normal eShop opens, turn on Plugin Loader with L + Down + SELECT.",
+                                       "Ouvrez d'abord l'eShop et entrez une fois dans Ajouter des fonds. Revenez ensuite ici.\n\nSi l'eShop normal s'ouvre, activez Plugin Loader avec L + Bas + SELECT.",
+                                       "Primeiro abra a eShop e entre uma vez em Adicionar fundos. Depois volte aqui.\n\nSe abrir a eShop normal, ative o Plugin Loader com L + Baixo + SELECT."));
         else if (i == M_ZONE) ask(name, L("Por ahora solo funciona en consolas de América, con el sistema actualizado.", "For now it only works on consoles from the Americas, with the system up to date.",
                                           "Pour l'instant, seulement sur les consoles d'Amérique, système à jour.", "Por enquanto só funciona em consoles das Américas, com o sistema atualizado."));
         else ask(name, L("Necesitas Nintendo Badge Arcade (América) con su actualización 1.3.1.", "You need Nintendo Badge Arcade (Americas) with its 1.3.1 update.",
@@ -1120,6 +1120,9 @@ int main(void)
     findLanguage();
     loadConfig();
     scanTitles();
+    int here = 0;                               // the region: the eShop this console has
+    for (int i = ESHOP_COUNT; i--;) if (eshopInstalled[i]) here = i;
+    appletRegion((u32) strtoull(kEshops[here].tid, NULL, 16));
     scanPlugins();
     scanPatches();
     if (serverErr) say(C_ERR, "%s", L("config.ini no válido: se usa el servidor global.", "Invalid config.ini: using the global server.",

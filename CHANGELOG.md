@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.6.2
+
+### Wii U
+
+- Same as 1.6.1, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: the Theme Shop did not open on consoles from Europe, Australia and Japan ("could not obtain the data"). The server sent every console the Americas' pages and theme packs; now each region gets its own.
+- Fixed: the **Add funds** patch went to the Americas' folder on every console. Now it goes to the one of the console's region.
+- eShop-U Config says to turn on Plugin Loader when the normal eShop opens instead of eShop-U's.
+- Not tried on a real console from Europe or Japan yet: reports are welcome.
+
 ## 1.6.1
 
 ### Wii U

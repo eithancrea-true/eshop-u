@@ -418,7 +418,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             j = store.api('link_' + path.rsplit('/', 1)[1], **({'req': q.get('req', '')} if path.endswith('poll') else {}))
             return self.send_body(200 if j else 502, json.dumps(j or {'ok': 0, 'err': 'net'}, separators=(',', ':')))
         if path.startswith('/p01/'):   # the HOME menu's Theme Shop (SpotPass pages)
-            r = themes3ds.answer(path)
+            r = themes3ds.answer(path, self.headers.get('User-Agent'))
             if r:
                 self.close_connection = True
                 return self.send_body(*r, headers=[('Connection', 'close')])

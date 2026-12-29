@@ -283,12 +283,18 @@ int themesRemove(void)
 
 // ---- the purchase applet -----------------------------------------------------------------------
 #define APPLET_FROM "sdmc:" ESHOPU_APPLET_COPY
-#define APPLET_DIR "sdmc:/luma/titles/000400300000CE02"
+static char appletDir[64] = "sdmc:", appletFile[64] = "sdmc:";     // of this console's region
 static u8 fileA[IPS_MAX], fileB[IPS_MAX];
+
+void appletRegion(u32 eshop)
+{
+    eshopuAppletFile(appletDir + 5, sizeof(appletDir) - 5, eshop, "");
+    eshopuAppletFile(appletFile + 5, sizeof(appletFile) - 5, eshop, "/code.ips");
+}
 
 int appletStatus(const EshopuServer *server)
 {
-    const size_t a = readFile(APPLET_FROM, fileA, IPS_MAX), b = readFile(APPLET_DIR "/code.ips", fileB, IPS_MAX);
+    const size_t a = readFile(APPLET_FROM, fileA, IPS_MAX), b = readFile(appletFile, fileB, IPS_MAX);
     const int made = a < IPS_MAX ? eshopuAppletServer(fileA, a, server) : 0, put = b < IPS_MAX ? eshopuAppletServer(fileB, b, server) : 0;
     if (!b) return made ? P_OFF : P_MISSING;
     if (!put) return P_OTHER;
@@ -300,16 +306,16 @@ int appletInstall(const EshopuServer *server)
     size_t a = readFile(APPLET_FROM, fileA, IPS_MAX);
     int made = a < IPS_MAX ? eshopuAppletServer(fileA, a, server) : 0;
     if (!made) {                       // the plugin's copy is gone: the one in place
-        a = readFile(APPLET_DIR "/code.ips", fileA, IPS_MAX);
+        a = readFile(appletFile, fileA, IPS_MAX);
         made = a < IPS_MAX ? eshopuAppletServer(fileA, a, server) : 0;
         if (!made) return 0;
     } else if (made == 2 && !saveChecked(APPLET_FROM, fileA, a)) return 0;
     mkdir("sdmc:/luma/titles", 0777);
-    mkdir(APPLET_DIR, 0777);
-    return saveChecked(APPLET_DIR "/code.ips", fileA, a);
+    mkdir(appletDir, 0777);
+    return saveChecked(appletFile, fileA, a);
 }
 
-int appletRemove(void) { return remove(APPLET_DIR "/code.ips") == 0; }
+int appletRemove(void) { return remove(appletFile) == 0; }
 
 // ---- Badge Arcade --------------------------------------------------------------------------------
 #define BADGE_FROM "romfs:/badge.ips"

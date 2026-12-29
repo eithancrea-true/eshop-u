@@ -1659,7 +1659,11 @@ static void appletIpsWrite(void)
 static void appletIpsServer(void)
 {
     using namespace CTRPluginFramework;
-    for (const char *path : {ESHOPU_APPLET_FILE, ESHOPU_APPLET_COPY}) {
+    s64 title = 0;                   // Luma3DS: this eShop's title id, which says the region
+    svcGetProcessInfo(&title, CUR_PROCESS_HANDLE, 0x10001);
+    char placed[64];
+    eshopuAppletFile(placed, sizeof(placed), (u32) title, "/code.ips");
+    for (const char *path : {(const char *) placed, ESHOPU_APPLET_COPY}) {
         File f;
         if (File::Open(f, path, File::READ) != 0) continue;
         const u32 size = (u32) f.GetSize();

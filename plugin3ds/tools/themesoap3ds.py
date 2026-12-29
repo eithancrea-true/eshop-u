@@ -31,11 +31,11 @@ import themes3ds
 import wallet3ds
 
 CACHE = os.path.join(themes3ds.FOLDER, '.cache')
-BASE = 0x0004008C00008F00
-PRODUCT = 'CTR-M-EU%dE'            # a pack's product code
+PRODUCT = 'CTR-M-EU%d%s'           # a pack's product code
 LOCK = threading.Lock()
 CHECKED = {}          # address -> (theme id, time) of the last download code accepted
 packs_made = {}
+REGION = {}           # address -> the console's region, for the purchases and codes, which do not say it
 
 
 def theme_files(theme):
@@ -74,33 +74,35 @@ def pack_version(tid, contents):
     return known[key]['version']
 
 
-def packs():
-    """{title id: {tmd, files {content id: data}, contents {index: (id, size)}, themes {index: theme}, version}}"""
+def packs(region=None):
+    """The packs of a region, or of all of them. {title id: {tmd, files {content id: data}, contents {index: (id, size)}, themes {index: theme}, version}}"""
     with LOCK:
         changed = themes3ds.changed()
         if packs_made.get('at') == changed:
-            return packs_made['packs']
+            return {t: p for t, p in packs_made['packs'].items() if region in (None, p['region'])}
         groups, result = {}, {}
         for theme in themes3ds.themes(retired=True):
             groups.setdefault(theme['id'] // 1000000, {})[theme['id'] % 1000000] = theme
         for number, themes in groups.items():
             if not 0 <= number <= 9 or not all(0 < i < 1024 for i in themes):
                 continue
-            tid, code = BASE + number, PRODUCT % number
-            contents = [(0, pack3ds.ncch(tid, pack3ds.index_files(
-                themes, lambda t: themes3ds.rgb565_tiled(themes3ds.picture(t, 'icon.png'))), code))]
-            for index in range(1, max(themes) + 1):   # no gaps: an unused number holds a small filler
-                contents.append((index, pack3ds.ncch(
-                    tid, theme_files(themes[index]) if index in themes else {'empty': b'eShop-U'}, code)))
-            version = pack_version(tid, contents)
-            result[f'{tid:016X}'] = {
-                'version': version, 'held': themes, 'themes': {i: t for i, t in themes.items() if not t.get('retired')}, 'code': code.replace('-', ''),
-                'ticket': 0x0004 << 48 | int(hashlib.sha256(b'eShop-U pack 2 %d' % number).hexdigest(), 16) % (1 << 47),
-                'tmd': pack3ds.tmd(tid, version, contents),
-                'files': {f'{pack3ds.content_id(i, d):08X}': d for i, d in contents},
-                'contents': {i: (pack3ds.content_id(i, d), len(d)) for i, d in contents}}
+            held = {i: theme_files(t) for i, t in themes.items()}
+            icons = {t['id']: themes3ds.rgb565_tiled(themes3ds.picture(t, 'icon.png')) for t in themes.values()}
+            for shop, (base, letter, _) in pack3ds.PACKS.items():      # each region's HOME menu only sees its own
+                tid, code = base + number, PRODUCT % (number, letter)
+                contents = [(0, pack3ds.ncch(tid, pack3ds.index_files(themes, lambda t: icons[t['id']], shop), code))]
+                for index in range(1, max(themes) + 1):   # no gaps: an unused number holds a small filler
+                    contents.append((index, pack3ds.ncch(tid, held.get(index, {'empty': b'eShop-U'}), code)))
+                seed = b'eShop-U pack 2 %d' % number + (b'' if shop == 'USA' else b' ' + shop.encode())
+                version = pack_version(tid, contents)
+                result[f'{tid:016X}'] = {
+                    'region': shop, 'version': version, 'held': themes, 'themes': {i: t for i, t in themes.items() if not t.get('retired')}, 'code': code.replace('-', ''),
+                    'ticket': 0x0004 << 48 | int(hashlib.sha256(seed).hexdigest(), 16) % (1 << 47),
+                    'tmd': pack3ds.tmd(tid, version, contents),
+                    'files': {f'{pack3ds.content_id(i, d):08X}': d for i, d in contents},
+                    'contents': {i: (pack3ds.content_id(i, d), len(d)) for i, d in contents}}
         packs_made.update(at=changed, packs=result)
-        return result
+        return {t: p for t, p in result.items() if region in (None, p['region'])}
 
 
 def tag(name, value):
@@ -125,6 +127,12 @@ def attribute(name, value):
     return '<Attributes>' + tag('Name', name) + tag('Value', value) + '</Attributes>'
 
 
+def region_of(asked):
+    """A shop module's request says its region (Australia's consoles have Europe's HOME menu)."""
+    said = (asked.get('Region') or [''])[0]
+    return 'EUR' if said == 'AUS' else said if said in pack3ds.PACKS else loc.region()
+
+
 def account_status(asked, host, amount):
     country, region = (asked.get('Country') or ['US'])[0], (asked.get('Region') or ['USA'])[0]
     url = 'https://' + host
@@ -132,7 +140,7 @@ def account_status(asked, host, amount):
         '<AccountStatus>R</AccountStatus><Balance>' + tag('Amount', amount) + tag('Currency', loc.currency()) + \
         '</Balance><EulaVersion>0</EulaVersion>' + tag('Country', country) + tag('Region', region) + \
         '<AccountAttributes><Name>LOYALTY_LOGIN_NAME</Name><Value></Value></AccountAttributes>'
-    body += ''.join(tag('TIV', f"{p['ticket']}.0") for p in packs().values())
+    body += ''.join(tag('TIV', f"{p['ticket']}.0") for p in packs(region_of(asked)).values())
     for name, uri in (('ContentPrefixURL', '/ccs/download'), ('UncachedContentPrefixURL', '/ccs/download'),
                       ('SystemContentPrefixURL', '/ccs/download'), ('SystemUncachedContentPrefixURL', '/ccs/download'),
                       ('EcsURL', '/ecs/services/ECommerceSOAP'), ('IasURL', '/ias/services/IdentityAuthenticationSOAP'),
@@ -164,7 +172,7 @@ def list_sets(asked):
     last = CHECKED.get(asked.get('from'), (0, 0))
     if not coded and 'sys.ItemType' in names and time.time() - last[1] < 300:      # only the code screen asks for it
         coded = {last[0]}
-    for tid in (packs() if coded else asked.get('TitleId', [])):
+    for tid in (packs(region_of(asked)) if coded else asked.get('TitleId', [])):
         p = packs().get(tid.upper())
         for index, theme in sorted(p['themes'].items()) if p else []:
             if coded and theme['id'] not in coded:
@@ -212,10 +220,10 @@ def type_code(theme):
     return f"{theme['id']:09d}"
 
 
-def by_code(code):
+def by_code(code, region):
     """(title id, pack, content index, theme) of a download code, or None."""
     code = wallet3ds.clean(code)
-    return next(((tid, p, i, t) for tid, p in packs().items() for i, t in p['themes'].items() if code and theme_code(t) == code), None)
+    return next(((tid, p, i, t) for tid, p in packs(region).items() for i, t in p['themes'].items() if code and theme_code(t) == code), None)
 
 
 def tickets(asked, owned, store):
@@ -282,6 +290,7 @@ def soap(service, body, host, log, shelf, address):
     loc.visit((asked.get('Country') or [''])[0])
     loc.speak((asked.get('Language') or [''])[0].lower())
     asked['from'] = address
+    REGION[address] = region_of(asked)
     device = (asked.get('DeviceId') or [''])[0]
     if service == 'ecs' and device:
         shelf.seen(address, device)
@@ -292,7 +301,7 @@ def soap(service, body, host, log, shelf, address):
                ('cas', 'ListItems'): lambda a: plays3ds.list_items(a, tag, attribute),
                ('nus', 'GetSystemTitleHash'): lambda a: tag('TitleHash', SYSTEM_HASH), ('nus', 'GetSystemUpdate'): lambda a: no_update(a, host), ('ecs', 'GetAccountStatus'): lambda a: account_status(a, host, amount),
                ('ecs', 'AccountListETicketIds'): lambda a: '<ServiceStandbyMode>false</ServiceStandbyMode>' +
-               ''.join(tag('TIV', f"{p['ticket']}.0") for p in packs().values())}
+               ''.join(tag('TIV', f"{p['ticket']}.0") for p in packs(region_of(a)).values())}
     if (service, action) in answers:
         return envelope(service, action, asked, answers[service, action](asked))
     if (service, action) in (('ias', 'SetCountry'), ('ecs', 'GetStandbyMode'), ('ecs', 'DeleteSavedCard')):   # (no card is ever kept here)
@@ -316,7 +325,8 @@ def answer(method, path, body, host, log, shelf, address, session):
         data = p and (p['tmd'] if m.group(2) else p['files'].get(m.group(3).upper()))
         return (200, data, 'application/octet-stream') if data else (404, b'', 'text/plain')
     form = urllib.parse.parse_qs(body.decode('latin-1')) if path.startswith('/ninja/') else {}
-    coded = by_code((form.get('card_number') or [''])[0]) if form else None
+    region = REGION.get(address) or loc.region()
+    coded = by_code((form.get('card_number') or [''])[0], region) if form else None
     if coded and path == '/ninja/ws/redeemable_card/!check':
         tid, p, index, theme = coded
         size = {'title_id': tid, 'content_size': p['contents'][index][1], 'title_version': p['version']}
@@ -330,10 +340,11 @@ def answer(method, path, body, host, log, shelf, address, session):
             ensure_ascii=False), 'application/json'
     m = re.fullmatch(r'/ninja/ws/(\w\w)/title/(\w{16})/aocs/!(?:purchase|redeem)(?:_ctr)?', path)
     if m:
-        # the address names the shop itself (0004000000008F00), so the pack is found by the themes asked for
+        # the address names the shop itself (0004000000008F00; 9800 in Europe), so the pack is found by the themes asked for
+        region = {'8F': 'USA', '98': 'EUR', '82': 'JPN'}.get(m.group(2)[-4:-2].upper(), region)
         asked = {coded[3]['id']} if coded else {
             int(v) for k in ('item_id[]', 'item_id') for x in form.get(k, []) for v in x.split(',') if v.strip().isdigit()}
-        tid, p, got = next(((t, p, sorted(have)) for t, p in packs().items()
+        tid, p, got = next(((t, p, sorted(have)) for t, p in packs(region).items()
                             if (have := asked & {x['id'] for x in p['themes'].values()})), ('', None, []))
         if not p:
             log('  no such theme here')

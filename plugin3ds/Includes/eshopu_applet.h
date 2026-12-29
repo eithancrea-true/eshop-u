@@ -9,7 +9,14 @@
 #include "eshopu_config.h"
 
 #define ESHOPU_APPLET_COPY "/eshopu/themes/applet.ips"                        // made by the plugin
-#define ESHOPU_APPLET_FILE "/luma/titles/000400300000CE02/code.ips"           // in place: Luma3DS applies it
+
+// The applet in each region, by the low title id of that region's eShop (20900 Japan, 22900 Europe and Australia).
+static inline unsigned eshopuAppletLow(unsigned eshop) { return eshop == 0x20900 ? 0xC602 : eshop == 0x22900 ? 0xD602 : 0xCE02; }
+// Where Luma3DS looks for its patch: the folder, then "/code.ips".
+static inline void eshopuAppletFile(char *out, size_t size, unsigned eshop, const char *name)
+{
+    snprintf(out, size, "/luma/titles/00040030%08X%s", eshopuAppletLow(eshop), name);
+}
 
 // 0: not a patch of ours (nothing changes), 1: it was for this server, 2: now it is.
 static inline int eshopuAppletServer(uint8_t *d, size_t n, const EshopuServer *s)

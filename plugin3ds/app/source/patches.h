@@ -12,6 +12,7 @@ int themesInstall(const char *host);               // 1: written; 0: SD error; -
                                                    // -3: the server's address is too long (25 characters at most)
 int themesRemove(void);
 
+void appletRegion(u32 eshop);                       // first of all: low title id of the console's eShop
 int appletStatus(const EshopuServer *server);                // the purchase applet (Mint). Made by the plugin on this console
 int appletInstall(const EshopuServer *server);    // for that server
 int appletRemove(void);

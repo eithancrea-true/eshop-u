@@ -181,24 +181,33 @@ def pack(content, kind, data_id, version, region='USA'):
     return head + crypt(body, stream)
 
 
-def page(kind, name):
+def region(path, agent):
+    """The console's region: a page for another one is not opened ("could not obtain the data"). The HOME menu's name
+    ends in it (11.17.0-50E); else the country in the address."""
+    named = re.search(r'/\d+\.\d+\.\d+-\d+([UEJ])/', agent or '')
+    place = re.search(r'/thm\w+/([A-Z]{2})/', path)
+    return {'U': 'USA', 'E': 'EUR', 'J': 'JPN'}[named.group(1)] if named else loc.region(place and place.group(1))
+
+
+def page(kind, name, shop='USA'):
     """A page of the shop, packed, or None. Drawn once for each version of the themes."""
     at = changed()
     if made.get('at') != at:
         made.clear()
         made['at'] = at
-    if (loc.lang(), kind, name) not in made:
+    key = shop, loc.lang(), kind, name
+    if key not in made:
         theme = next((t for t in themes() if kind == 'thmdtls' and name.isdigit() and t['id'] == int(name)), None)
         row = next((r for r in lists() if kind == 'thmlist' and name == str(r[0])), None)
         if kind == 'thmtop' and name == 'top':
-            made[loc.lang(), kind, name] = pack(top_page(), TOP, TOP_DATA, at)
+            made[key] = pack(top_page(), TOP, TOP_DATA, at, shop)
         elif row:
-            made[loc.lang(), kind, name] = pack(list_page(row[2]), LIST, row[1], at)
+            made[key] = pack(list_page(row[2]), LIST, row[1], at, shop)
         elif theme:
-            made[loc.lang(), kind, name] = pack(details_page(theme), DETAILS, theme['id'], at)
+            made[key] = pack(details_page(theme), DETAILS, theme['id'], at, shop)
         else:
             return None
-    return made[loc.lang(), kind, name]
+    return made[key]
 
 
 def changed():
@@ -209,7 +218,7 @@ def changed():
     return int(max(times))
 
 
-def answer(path):
+def answer(path, agent=None):
     """(status, body, content type) for one of the shop's addresses, or None if it is not one."""
     m = re.fullmatch(r'/p01/filelist/[\w]+/(\w+)', path)
     if m:
@@ -226,7 +235,7 @@ def answer(path):
     loc.speak(spoken and spoken.group(1))
     if not os.path.isfile(STREAM) or not themes():
         return 404, b'', 'text/plain'
-    data = page(kind, name)
+    data = page(kind, name, region(path, agent))
     if not data:
         return 404, b'', 'text/plain'
     return 200, data, 'application/octet-stream'

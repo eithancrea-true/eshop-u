@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Theme packs for the 3DS Theme Shop: the add-on (DLC) title that holds our themes, and its ticket.
 
-A pack (0004008C00008F0N in the USA, N = theme id // 1000000) has content 0, the index with names and icons, and one
+A pack (0004008C00008F0N in the Americas, 980N in Europe and Australia, 820N in Japan; N = theme id // 1000000) has content 0, the index with names and icons, and one
 content per theme (index = theme id % 1000000) with body_LZ.bin and maybe bgm.bcstm. Nothing is encrypted and the
 signatures are empty: Luma3DS allows both, as for any homebrew.
 
@@ -17,7 +17,12 @@ MEDIA = 0x200
 BLOCK_LOG2 = 12
 REGIONS = ("JPN", "USA", "EUR", "AUS", "CHN", "KOR", "TWN")
 LANGUAGES = ("ja", "en", "fr", "de", "it", "es", "zh", "ko", "nl", "pt", "ru", "tw")
-ARCHIVE = ("en", "es", "fr", "pt")   # the USA HOME menu's languages
+# each region's HOME menu: its packs' base, the last letter of their product code and the lists of names it reads
+PACKS = {
+    "USA": (0x0004008C00008F00, "E", {"USA": ("en", "es", "fr", "pt")}),
+    "EUR": (0x0004008C00009800, "P", {"EUR": ("en", "fr", "de", "it", "es", "nl", "pt", "ru"), "AUS": ("en",)}),
+    "JPN": (0x0004008C00008200, "J", {"JPN": ("ja",)}),
+}
 
 
 def certs():
@@ -332,16 +337,18 @@ def _ascii(text, size):
     return data.decode("utf-8", "ignore").encode("utf-8").ljust(size, b"\0")
 
 
-def index_files(themes, icon):
+def index_files(themes, icon, shop="USA"):
     """Content 0: {index: theme} -> the list of names and the icons. Entry N of the list is content N."""
     total = max(themes) + 1
-    meta = bytearray(0x34 + 4 * len(ARCHIVE))
+    lists = PACKS[shop][2]
+    pairs = [(region, lang) for region, langs in lists.items() for lang in langs]
+    meta = bytearray(0x34 + 4 * len(pairs))
     struct.pack_into("<IIIII", meta, 0, 1, total - 1, total, 0x300030, 0xDEADBEEF)
     for r, region in enumerate(REGIONS):
-        struct.pack_into("<HH", meta, 0x14 + 4 * r, *((1, 1) if region == "USA" else (0xFFFF, 0xFFFF)))
-    struct.pack_into("<I", meta, 0x30, len(ARCHIVE))
-    for n, lang in enumerate(ARCHIVE):
-        struct.pack_into("<HH", meta, 0x34 + 4 * n, REGIONS.index("USA"), LANGUAGES.index(lang))
+        struct.pack_into("<HH", meta, 0x14 + 4 * r, *((1, 0 if region == "JPN" else 1) if region in lists else (0xFFFF, 0xFFFF)))
+    struct.pack_into("<I", meta, 0x30, len(pairs))
+    for n, (region, lang) in enumerate(pairs):
+        struct.pack_into("<HH", meta, 0x34 + 4 * n, REGIONS.index(region), LANGUAGES.index(lang))
     rows = struct.pack("<II", 1, total - 1) + _ascii("DummyTitle", 0x40) + _ascii("DummyDescription", 0x80) + bytes(8)
     files = {"MetaDataContentHeader.bin": bytes(meta)}
     for index in range(1, total):
@@ -351,8 +358,8 @@ def index_files(themes, icon):
             continue
         rows += _ascii(theme["name"], 0x40) + _ascii(theme.get("description", ""), 0x80) + struct.pack("<II", index, 1)
         files[f"icons/{index}.icn"] = icon(theme)
-    for lang in ARCHIVE:
-        files[f"ContentInfoArchive_USA_{lang}.bin"] = rows
+    for region, lang in pairs:
+        files[f"ContentInfoArchive_{region}_{lang}.bin"] = rows
     return files
 
 
