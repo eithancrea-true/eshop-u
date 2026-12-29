@@ -18,7 +18,7 @@ Only offer homebrew of your own, or with a license that allows redistribution. N
 
 - A PC with Python 3 and Pillow (`pip install pillow`), always on while the store is in use.
 - `openssl` (included with Git for Windows, in Git Bash; and with Linux and macOS).
-- `eshop-u-3ds-server-v1.6.3.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
+- `eshop-u-3ds-server-v1.6.4.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
 - A 3DS with Luma3DS, Nimbus, the eShop-U plugin and the **eShop-U Config** app.
 
 ## 1. Choose the address
@@ -170,7 +170,7 @@ Only add your own themes, or ones whose author agreed. Never Nintendo's.
 
 ## Badge Arcade
 
-Turn on **Badge Arcade** in eShop-U Config (Americas version 1.3.1). Buying plays also needs the Theme Shop's patch, because it goes through the same shop module; your server charges the simulated balance. Nothing has to be set up on the server.
+Turn on **Badge Arcade** in eShop-U Config (Americas version 1.3.1). It also sets up buying plays, which goes through the console's shop module, with or without the Theme Shop; your server charges the simulated balance. The payment window needs **Add funds**: open it once in the eShop. Restart the console afterwards. Nothing has to be set up on the server.
 
 ## Special Miis
 
@@ -210,6 +210,7 @@ If you use the project's source code instead of the zip, [build the plugin and t
 | The eShop opens but the catalog doesn't load | The `samurai.` name must reach your PC: check the DNS records, or that nip.io works on your network (some routers block names that point to private addresses) |
 | Error 007-2001 | The server took too long to answer. Try again; if it stays, start it with `--accounts ""`, unless you run an accounts server |
 | Error 005-4069 when the eShop opens | The plugin is 1.6.2 or older and the console is not from Mexico: update it in eShop-U Config |
+| Error 005-4270 when buying plays in Badge Arcade | Its purchases are not set up: update eShop-U Config to 1.6.4 or newer, choose **Update** next to Badge Arcade and restart |
 | The store opens without programs | Step 3 has not finished: `plugin3ds/tools/catalog/catalog.json` must exist |
 | A program does not show under **Updates** | Its version number did not change, or the program was added before versions were read: run `build_catalog.py --versions`, or upload your `.cia` again |
 | The Theme Shop does not open | `spotpass.bin` is missing ([Theme Shop](#theme-shop)), or the address has more than 25 characters |

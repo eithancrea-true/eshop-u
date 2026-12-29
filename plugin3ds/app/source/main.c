@@ -212,7 +212,7 @@ static void scanPatches(void)
 {
     themes = themesStatus(server.host);
     applet = appletStatus(&server);
-    badge = badgeStatus(badgeGame);
+    badge = badgeStatus(badgeGame, server.host);
     zone = zoneStatus(zoneVer, zoneHost());
 }
 
@@ -232,7 +232,8 @@ static int isTarget(int i)   // install for every eShop the console has (all thr
 
 // ---- eShop-U server ----------------------------------------------------------------------------
 // GET https://<server>/<path>, or a whole http:// address, into a malloc'ed buffer (NUL-terminated, *len bytes). HTTP status or 0.
-static u32 httpFetch(const char *path, u8 **data, u32 *len, u32 max)
+// extra: more header fields (name, value, name, value, NULL), or NULL.
+static u32 httpFetchWith(const char *path, const char *const *extra, u8 **data, u32 *len, u32 max)
 {
     char url[160];
     if (path[0] == '/') snprintf(url, sizeof(url), "https://%s%s", server.host, path);
@@ -244,6 +245,7 @@ static u32 httpFetch(const char *path, u8 **data, u32 *len, u32 max)
     *len = 0;
     if (!buf) return 0;
     if (R_FAILED(httpcOpenContext(&ctx, HTTPC_METHOD_GET, url, 1))) { free(buf); return 0; }
+    for (; extra && *extra; extra += 2) httpcAddRequestHeaderField(&ctx, extra[0], extra[1]);
     if (R_SUCCEEDED(httpcSetSSLOpt(&ctx, SSLCOPT_DisableVerify)) &&
         R_SUCCEEDED(httpcAddRequestHeaderField(&ctx, "User-Agent", "eShop-U Config/" APP_VERSION)) &&
         R_SUCCEEDED(httpcSetKeepAlive(&ctx, HTTPC_KEEPALIVE_DISABLED)) &&
@@ -268,6 +270,8 @@ static u32 httpFetch(const char *path, u8 **data, u32 *len, u32 max)
     *len = total;
     return status;
 }
+
+static u32 httpFetch(const char *path, u8 **data, u32 *len, u32 max) { return httpFetchWith(path, NULL, data, len, max); }
 
 static u32 httpGet(const char *path, char *out, u32 size)   // a small text answer
 {
@@ -322,10 +326,49 @@ static void askMoved(void)
     newAddress = 1;
 }
 
+// Tells the server which HOME Menu themes are on the SD card. The console's permission for all of them is one ticket,
+// which the server makes from what it knows: one that does not know this console yet would take the older themes away.
+static void tellThemes(void)
+{
+    static const u32 packs[] = {0x00008F00, 0x00009800, 0x00008200};   // Americas, Europe, Japan: ten packs in each
+    AM_ContentInfo *info = calloc(128, sizeof(*info));
+    char *said = malloc(2048), number[24];
+    size_t at = 0;
+    u32 device = 0;
+    s32 failed;
+    if (info && said && R_SUCCEEDED(amInit())) {
+        const Result known = AM_GetDeviceId(&failed, &device);
+        amExit();
+        if (R_SUCCEEDED(known) && device && R_SUCCEEDED(amAppInit())) {
+            for (u32 i = 0; i < 30; i++) {
+                const u64 pack = 0x0004008C00000000ULL | packs[i / 10] | i % 10;
+                u32 count = 0, got = 0;
+                if (R_FAILED(AMAPP_GetNumExistingDLCContentInfos(&count, pack, MEDIATYPE_SD)) || !count) continue;
+                if (R_FAILED(AMAPP_ListExistingDLCContentInfos(&got, info, 0, count < 128 ? count : 128, pack, MEDIATYPE_SD))) continue;
+                if (at < 1980) at += snprintf(said + at, 2048 - at, "%s%016llX:", at ? ";" : "", (unsigned long long) pack);
+                for (u32 j = 0; j < got && j < 128 && at < 2020; j++)
+                    if (info[j].index && info[j].index < 1024) at += snprintf(said + at, 2048 - at, "%u-%08lX,", info[j].index, (unsigned long) info[j].contentId);
+            }
+            amExit();
+        }
+    }
+    if (at) {
+        u8 *answer = NULL;
+        u32 len;
+        snprintf(number, sizeof(number), "%llu", 4ULL << 32 | device);     // as the console's own shop says it
+        const char *extra[] = {"X-EshopU-Console", number, "X-EshopU-Themes", said, NULL};
+        httpFetchWith("/eshopu/themes/have", extra, &answer, &len, 128);
+        free(answer);
+    }
+    free(info);
+    free(said);
+}
+
 static void askServer(void *arg)
 {
     (void) arg;
     askMoved();
+    tellThemes();
     char path[96];
     snprintf(path, sizeof(path), "/eshopu/notices?lang=%s", noticeLanguage());
     if (httpGet("/eshopu/app/version", appAnswer, sizeof(appAnswer)) != 200) appAnswer[0] = 0;
@@ -640,7 +683,19 @@ static void putApplet(void)
 static void putBadge(void)
 {
     if (!badgeInstall()) { sdError(); return; }
-    say(C_OK, "%s", L("Badge Arcade: listo.", "Badge Arcade: ready.", "Badge Arcade : prêt.", "Badge Arcade: pronto."));
+    busy(L("Preparando el parche…", "Preparing the patch…", "Préparation du patch…", "Preparando o patch…"));
+    const int r = badgeShop(server.host);
+    done();
+    if (r == 1) restart = 1;
+    if (r > 0 && (applet == P_OFF || applet == P_OLD)) putApplet();      // the window where the plays are paid
+    if (r > 0 && applet == P_MISSING)
+        say(C_WARN, "%s", L("Para comprar jugadas, abre antes Añadir fondos en la eShop.", "To buy plays, first open Add Funds in the eShop.",
+                            "Pour acheter, ouvrez d'abord Ajouter des fonds dans l'eShop.", "Para comprar, abra antes Adicionar fundos na eShop."));
+    if (r == 1) say(C_OK, "%s", L("Badge Arcade: listo. Reinicia la consola.", "Badge Arcade: ready. Restart the console.",
+                                  "Badge Arcade : prêt. Redémarrez.", "Badge Arcade: pronto. Reinicie o console."));
+    else if (r == 2) say(C_OK, "%s", L("Badge Arcade: listo.", "Badge Arcade: ready.", "Badge Arcade : prêt.", "Badge Arcade: pronto."));
+    else say(C_WARN, "%s", L("Badge Arcade: listo, sin comprar jugadas.", "Badge Arcade: ready, without buying plays.",
+                             "Badge Arcade : prêt, sans acheter de parties.", "Badge Arcade: pronto, sem comprar jogadas."));
 }
 
 static void putZone(void)
@@ -671,6 +726,18 @@ static const char *themesNote(void)
              "que não há atualizações. Você pode remover aqui.");
 }
 
+static const char *badgeNote(void)
+{
+    return L("Sus compras irán a eShop-U, con saldo simulado.\n\nMientras esté puesto, la consola dirá siempre que no hay "
+             "actualizaciones del sistema.",
+             "Its purchases will go to eShop-U, with the simulated balance.\n\nWhile it is on, the console always says there are "
+             "no system updates.",
+             "Ses achats iront vers eShop-U, avec le solde simulé.\n\nTant qu'il est actif, la console dit toujours qu'il n'y a "
+             "pas de mise à jour.",
+             "As compras dele irão para o eShop-U, com saldo simulado.\n\nEnquanto estiver ativo, o console sempre dirá que não "
+             "há atualizações.");
+}
+
 static void togglePatch(int i)
 {
     const int s = patchOf(i);
@@ -688,10 +755,11 @@ static void togglePatch(int i)
     }
     if (s == P_ON) {
         if (!ask(name, L("¿Quitar este parche?", "Remove this patch?", "Retirer ce patch ?", "Remover este patch?"))) return;
-        const int ok = i == M_THEMES ? themesRemove() 
-                       : i == M_APPLET ? appletRemove() : i == M_ZONE ? zoneRemove() : badgeRemove();
+        int shop = 0;
+        const int ok = i == M_THEMES ? themesRemove()
+                       : i == M_APPLET ? appletRemove() : i == M_ZONE ? zoneRemove() : badgeRemove(&shop);
         if (!ok) { sdError(); return; }
-        if (i == M_THEMES || i == M_ZONE) restart = 1;
+        if (i == M_THEMES || i == M_ZONE || shop) restart = 1;
         say(C_TEXT, "%s: %s", name, L("parche quitado.", "patch removed.", "patch retiré.", "patch removido."));
         return;
     }
@@ -711,7 +779,7 @@ static void togglePatch(int i)
         if (!zoneHost()[0]) say(C_WARN, "%s", L("Elige antes el servidor de la Zone.", "Choose the Zone server first.", "Choisissez d'abord le serveur Zone.", "Escolha antes o servidor da Zone."));
         else putZone();
     }
-    else putBadge();
+    else if (themes == P_ON || ask(name, badgeNote())) putBadge();
 }
 
 // ---- actions -------------------------------------------------------------------------------------
@@ -737,7 +805,12 @@ static void serverMoved(void)
     scanPatches();
     if (themes == P_OLD) putThemes();
     if (applet == P_OLD) putApplet();
+    if (badge == P_OLD) putBadge();
     if (zone == P_OLD && zoneHost()[0]) putZone();
+    busy(L("Avisando al servidor de tus temas…", "Telling the server about your themes…",
+           "Envoi de la liste des thèmes au serveur…", "Avisando o servidor sobre seus temas…"));
+    tellThemes();
+    done();
 }
 
 static void useGlobal(void)
@@ -1035,7 +1108,7 @@ static void installAll(void)
     installPlugin(1);
     if (themes != P_ON) putThemes();
     if (applet == P_OFF || applet == P_OLD) putApplet();
-    if (badge == P_OFF) putBadge();
+    if (badge == P_OFF || badge == P_OLD) putBadge();
     if ((zone == P_OFF || zone == P_OLD) && zoneHost()[0]) putZone();
     char build[12];
     if (!appOnHome && jsonString(appAnswer, "build", build, sizeof(build)) && installApp(build))

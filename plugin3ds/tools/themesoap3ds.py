@@ -226,6 +226,19 @@ def by_code(code, region):
     return next(((tid, p, i, t) for tid, p in packs(region).items() for i, t in p['themes'].items() if code and theme_code(t) == code), None)
 
 
+def on_card(said):
+    """The ids of our themes in what a console says it has: "<title id>:<index>-<content id>,..;<title id>:..".
+    The content id comes from the file itself, so a theme of another server with the same number does not count."""
+    ids, known = set(), packs()
+    for tid, rows in re.findall(r'([0-9A-Fa-f]{16}):([0-9A-Fa-f,-]*)', said):
+        p = known.get(tid.upper())
+        for index, content in re.findall(r'(\d{1,4})-([0-9A-Fa-f]{8})\b', rows) if p else []:
+            theme = p['held'].get(int(index))
+            if theme and p['contents'][int(index)][0] == int(content, 16):
+                ids.add(theme['id'])
+    return ids
+
+
 def tickets(asked, owned, store):
     """The pack's ticket: content 0 (names and icons) and the themes this console got. With a theme already in it the
     shop answers 009-1004 (already acquired) instead of downloading it."""

@@ -232,24 +232,50 @@ static int homeOnly(const char *path, int addresses)
     return kept ? saveChecked(path, p.data, p.len) : remove(path) == 0;
 }
 
-int themesStatus(const char *host)
+// The HOME menu's half of the Theme Shop.
+static int homeStatus(const char *host)
 {
-    int home = P_OFF, nim = urlStatus(NIM_PATH, host);
+    int home = P_OFF;
     for (int k = 0; k < 3; k++) {
         char path[64];
         homePath(path, sizeof(path), PROGRAMS[k].low, 1);
         int s = urlStatus(path, host);
         if (s != P_OFF) home = s;
     }
+    return home;
+}
+
+int themesStatus(const char *host)
+{
+    const int home = homeStatus(host), nim = urlStatus(NIM_PATH, host);
     if (home == P_OTHER || nim == P_OTHER) return P_OTHER;
-    return home == nim ? home : P_OLD;
+    return home == P_OFF || home == nim ? home : P_OLD;      // NIM's half alone is Badge Arcade's
+}
+
+static int tooLong(const char *host)
+{
+    for (int p = 0; p < PLACE_COUNT; p++) if (strlen(SCHEME) + strlen(host) > strlen(PLACES[p].from)) return 1;
+    return 0;
+}
+
+// Only NIM's half, for the purchases of other programs. Returns like themesInstall.
+static int shopInstall(const char *host)
+{
+    static Ips nim;
+    if (urlStatus(NIM_PATH, host) == P_OTHER) return -2;
+    if (tooLong(host)) return -3;
+    mkdir("sdmc:/eshopu", 0777);
+    note("w", "eShop-U Config " APP_VERSION " (purchases)\n");
+    if (!makeIps("NIM", host, &nim) || nim.count != NIM_TOTAL) return -1;
+    mkdir("sdmc:/luma/sysmodules", 0777);
+    return saveChecked(NIM_PATH, nim.data, nim.len);
 }
 
 int themesInstall(const char *host)
 {
     static Ips home, nim;
     if (themesStatus(host) == P_OTHER) return -2;
-    for (int p = 0; p < PLACE_COUNT; p++) if (strlen(SCHEME) + strlen(host) > strlen(PLACES[p].from)) return -3;
+    if (tooLong(host)) return -3;
     mkdir("sdmc:/eshopu", 0777);
     note("w", "eShop-U Config " APP_VERSION "\n");
     const u32 low = makeIps("HOME", host, &home), found = makeIps("NIM", host, &nim);
@@ -268,10 +294,12 @@ int themesInstall(const char *host)
     return 0;
 }
 
+static int badgeOurs(void);
+
 int themesRemove(void)
 {
     int ok = 1;
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < (badgeOurs() ? 3 : 4); k++) {       // Badge Arcade goes on using NIM's
         char path[64];
         if (k < 3) homePath(path, sizeof(path), PROGRAMS[k].low, 1);
         else snprintf(path, sizeof(path), NIM_PATH);
@@ -321,15 +349,25 @@ int appletRemove(void) { return remove(appletFile) == 0; }
 #define BADGE_FROM "romfs:/badge.ips"
 #define BADGE_DIR "sdmc:/luma/titles/0004000000153500"
 
-int badgeStatus(int installed)
+static int badgeOurs(void)
 {
     const size_t a = readFile(BADGE_FROM, fileA, IPS_MAX), b = readFile(BADGE_DIR "/code.ips", fileB, IPS_MAX);
-    if (b) return a == b && !memcmp(fileA, fileB, a) ? P_ON : P_OTHER;
-    return installed && a ? P_OFF : P_MISSING;
+    return a && a == b && !memcmp(fileA, fileB, a);
 }
+
+int badgeStatus(int installed, const char *host)
+{
+    const int shop = urlStatus(NIM_PATH, host);
+    if (badgeOurs()) return shop == P_ON || shop == P_OTHER || tooLong(host) ? P_ON : P_OLD;   // P_OLD: its purchases are missing
+    if (readFile(BADGE_DIR "/code.ips", fileB, 1)) return P_OTHER;
+    return installed && readFile(BADGE_FROM, fileA, 1) ? P_OFF : P_MISSING;
+}
+
+int badgeShop(const char *host) { return urlStatus(NIM_PATH, host) == P_ON ? 2 : shopInstall(host); }
 
 int badgeInstall(void)
 {
+    if (badgeOurs()) return 1;
     const size_t a = readFile(BADGE_FROM, fileA, IPS_MAX);
     if (!isIps(fileA, a)) return 0;
     mkdir("sdmc:/luma/titles", 0777);
@@ -341,7 +379,13 @@ int badgeInstall(void)
     return saveChecked(BADGE_DIR "/code.ips", fileA, a);
 }
 
-int badgeRemove(void) { return remove(BADGE_DIR "/code.ips") == 0; }
+int badgeRemove(int *shop)
+{
+    const int nim = urlStatus(NIM_PATH, "-");
+    if (remove(BADGE_DIR "/code.ips")) return 0;
+    *shop = (nim == P_OLD || nim == P_ON) && homeStatus("-") == P_OFF;    // the Theme Shop goes on using NIM's
+    return !*shop || remove(NIM_PATH) == 0;
+}
 
 // ---- Nintendo Zone -----------------------------------------------------------------------------
 // Two parts: the app's (any Wi-Fi network, our server, the page without a connection) and the HOME menu's (it does not

@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.6.4
+
+### Wii U
+
+- Same as 1.6.3, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: HOME Menu themes could disappear, and had to be downloaded again, after changing servers. eShop-U Config now tells the server which ones are on the SD card.
+- Fixed: Badge Arcade stopped with **error 005-4270** when buying plays with the Theme Shop turned off. Turning on Badge Arcade now also sets up its purchases, without touching the HOME Menu. If you already had it, choose **Update** next to Badge Arcade in eShop-U Config and restart.
+- The 3DS server keeps a daily copy of its data and uses it if the file is damaged.
+
 ## 1.6.3
 
 ### Wii U

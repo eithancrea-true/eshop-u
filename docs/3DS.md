@@ -92,7 +92,7 @@ A program that fails is tried up to five times. The list is in `sd:/eshopu/later
 
 ### System updates
 
-While the Theme Shop patch is on, the console always says that there are no system updates. Remove the patch in eShop-U Config to look for them.
+While Theme Shop or Badge Arcade is on, the console always says that there are no system updates. Turn both off in eShop-U Config to look for them.
 
 ### If the console does not start after installing the patches
 
@@ -105,6 +105,7 @@ Nothing is written to the console's NAND memory. Turn it off, put the SD card in
 - Reviews show your Mii's name and picture, never your account's number.
 - eShop-U Config installs updates only with eShop-U's signature. A server cannot change them.
 - `sd:/luma/titles/000400300000CE02/code.ips` (`D602` in Europe, `C602` in Japan) and `sd:/eshopu/themes/applet.ips` identify your console to eShop-U. Never share them.
+- eShop-U Config tells the server which eShop-U themes are on your SD card, with the console number the Theme Shop already uses, so that you keep them when you change servers. The number is kept only as a keyed hash.
 - On an own server, its owner can see what your console asks for. Only use servers of people you trust.
 
 ## Credits

@@ -51,11 +51,7 @@ class Store:
         self.accounts_url = accounts_url.rstrip('/')
         self.lock, self.changes = threading.Lock(), 0
         self.installed = {}      # console/account -> title ids it said it has (reviews)
-        try:
-            with open(DATA, encoding='utf-8') as f:
-                self.d = json.load(f)
-        except (OSError, ValueError):
-            self.d = {}
+        self.d, self.copied = self.load(), 0
         for k in ('sessions', 'wish', 'owned', 'votes', 'wallet', 'themes', 'theme_sessions', 'theme_who', 'cia'):
             self.d.setdefault(k, {})
         for k in ('codes', 'devices', 'names'):   # older dev data
@@ -79,11 +75,28 @@ class Store:
                 self.d[k] = {new(a): new(b) for a, b in rows.items()}
         self.save()
 
+    def load(self):
+        """The saved data, or yesterday's copy if it cannot be read: starting empty takes the consoles' themes away."""
+        for path in (DATA, DATA + '.bak'):
+            try:
+                with open(path, encoding='utf-8') as f:
+                    d = json.load(f)
+                if isinstance(d, dict):
+                    return d
+            except (OSError, ValueError):
+                pass
+            if os.path.exists(path):
+                os.replace(path, path + '.broken')
+        return {}
+
     def save(self):
-        tmp = DATA + '.tmp'
-        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:   # only this program reads it
-            json.dump(self.d, f, indent=1)
-        os.replace(tmp, DATA)
+        for path in (DATA, DATA + '.bak') if time.time() - self.copied > 24 * 3600 else (DATA,):
+            tmp = path + '.tmp'
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:   # only this program reads it
+                json.dump(self.d, f, indent=1)
+            os.replace(tmp, path)
+            if path != DATA:
+                self.copied = time.time()
 
     def sent(self, tid):
         """One more download of an own program (only the number is kept)."""
@@ -241,6 +254,18 @@ class Shelf:
             self.store.save()
         return True
 
+    def have(self, device, ids):
+        """The themes on the console's SD card, as eShop-U Config says them: one that comes from another server keeps them.
+        Returns (how many this server did not know, whether it knew the console)."""
+        key = self.key(device)
+        with self.store.lock:
+            old = set(self.store.d['themes'].get(key, []))
+            new = set(ids) - old
+            if new:
+                self.store.d['themes'][key] = sorted(old | new)
+                self.store.save()
+            return len(new), bool(old) or key in self.store.d['theme_who']
+
 
 def item_of(catalog, cid):
     """3DS eShop content id (14 digits) -> eShop-U store item id, shared with the Wii U store ('3ds:<slug>')."""
@@ -273,7 +298,7 @@ def log(line):
 
 
 SIGNED = {'/eshopu/plugin3ds/eshopu.3gx.sig': sign3ds.PLUGIN, '/eshopu/app/eshopu-config.cia.sig': sign3ds.APP}
-PRIVATE = ('cookie', 'authorization', 'x-nintendo-tin')   # never logged: they say which console or account it is
+PRIVATE = ('cookie', 'authorization', 'x-nintendo-tin', 'x-eshopu-console')   # never logged: they say which console or account it is
 
 
 def plugin_version():
@@ -425,6 +450,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_body(200 if j['ok'] else 404, json.dumps(j, separators=(',', ':')))
         if path == '/eshopu/app/eshopu-config.cia':
             return self.send_file(selfapp3ds.CIA)
+        if path == '/eshopu/themes/have':   # eShop-U Config: the HOME Menu themes on the console's SD card
+            device, ids = self.headers.get('X-EshopU-Console') or '', themesoap3ds.on_card(self.headers.get('X-EshopU-Themes') or '')
+            if not re.fullmatch(r'[1-9]\d{9,19}', device):
+                return self.send_body(400, '{"ok":0}')
+            new, known = self.server.shelf.have(device, ids) if ids else (0, False)
+            log(f'  themes on the card: {len(ids)}, new here: {new}' + (', known console' if known else ''))
+            return self.send_body(200, json.dumps({'ok': 1, 'new': new}))
         if path == '/eshopu/miis':          # special Miis for StreetPass Mii Plaza
             return self.send_body(200, miis3ds.answer(self.server.stores), 'application/octet-stream')
         if path == '/eshopu/server':        # the global server's new address, signed by its owner (Includes/eshopu_moved.h)
