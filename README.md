@@ -21,7 +21,7 @@ reviews, with the look and feel of the original store.
 > Unofficial project, not affiliated with Nintendo. It does not sell or download commercial games;
 > purchases use a simulated balance.
 
-> **This branch (`3ds`) also has eShop-U for Nintendo 3DS, in beta.** Start with the [3DS guide](docs/3DS.md).
+> **eShop-U is also for Nintendo 3DS, in beta.** Start with the [3DS guide](docs/3DS.md).
 
 | Nintendo 3DS | |
 |---|---|
