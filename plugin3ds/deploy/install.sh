@@ -38,7 +38,7 @@ Wants=network-online.target
 [Service]
 User=eshopu
 Environment=ESHOPU_DATA=$DATA/data.json ESHOPU_LOG= PYTHONDONTWRITEBYTECODE=1
-ExecStart=/usr/bin/python3 -u $APP/plugin3ds/tools/dev_server.py $role --host $host --port 443 --cert $DATA/cert --accounts \"$ACCOUNTS\" $stores
+ExecStart=/usr/bin/python3 -u $APP/plugin3ds/tools/dev_server.py $role --host $host --port 443 --cert $DATA/cert --accounts "$ACCOUNTS" $stores
 Restart=always
 RestartSec=3
 AmbientCapabilities=CAP_NET_BIND_SERVICE
