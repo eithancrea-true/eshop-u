@@ -18,7 +18,7 @@ Only offer homebrew of your own, or with a license that allows redistribution. N
 
 - A PC with Python 3 and Pillow (`pip install pillow`), always on while the store is in use.
 - `openssl` (included with Git for Windows, in Git Bash; and with Linux and macOS).
-- `eshop-u-3ds-server-v1.6.2.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
+- `eshop-u-3ds-server-v1.6.3.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
 - A 3DS with Luma3DS, Nimbus, the eShop-U plugin and the **eShop-U Config** app.
 
 ## 1. Choose the address
@@ -209,6 +209,7 @@ If you use the project's source code instead of the zip, [build the plugin and t
 | Nothing appears in the server's window | The address in eShop-U Config, the firewall, and that the PC and the console are on the same network |
 | The eShop opens but the catalog doesn't load | The `samurai.` name must reach your PC: check the DNS records, or that nip.io works on your network (some routers block names that point to private addresses) |
 | Error 007-2001 | The server took too long to answer. Try again; if it stays, start it with `--accounts ""`, unless you run an accounts server |
+| Error 005-4069 when the eShop opens | The plugin is 1.6.2 or older and the console is not from Mexico: update it in eShop-U Config |
 | The store opens without programs | Step 3 has not finished: `plugin3ds/tools/catalog/catalog.json` must exist |
 | A program does not show under **Updates** | Its version number did not change, or the program was added before versions were read: run `build_catalog.py --versions`, or upload your `.cia` again |
 | The Theme Shop does not open | `spotpass.bin` is missing ([Theme Shop](#theme-shop)), or the address has more than 25 characters |

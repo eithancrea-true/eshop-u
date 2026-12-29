@@ -188,8 +188,8 @@ const VIEWS = {
     }
     $("#main").innerHTML = `<div class="card"><h2>${esc(j.title)}</h2>
       ${j.notice ? `<p><span class="pill">Active notice</span> ${esc(j.notice)}</p>` : ""}
-      <div class="tiles">${tile(j.users, "users")}${tile(j.today, "active today")}${tile(j.banned, "blocked")}
-      ${tile(j.visits, "recorded visits")}${tile(j.apps, "apps")}${tile(j.downloads, "downloads")}${tile(j.reviews, "reviews")}${tile(j.news, "news")}${tile(j.drafts, "news drafts")}</div></div>
+      <div class="tiles">${tile(j.users, "Wii U users")}${tile(j.today, "Wii U active today")}${tile(j.users3ds, "3DS consoles")}${tile(j.today3ds, "3DS active today")}${tile(j.banned, "blocked")}
+      ${tile(j.visits + j.visits3ds, "recorded visits")}${tile(j.apps, "apps")}${tile(j.downloads, "downloads")}${tile(j.reviews, "reviews")}${tile(j.news, "news")}${tile(j.drafts, "news drafts")}</div></div>
       <div class="card"><h3>Most downloaded files</h3>${j.popular.length ? `<table><tr><th>File</th><th>Downloads</th></tr>${j.popular.map(([file, count]) => `<tr><td>${esc(file)}</td><td>${esc(count)}</td></tr>`).join("")}</table>` : `<p class="muted">No downloads yet.</p>`}</div>
       <div class="card"><h3>Recent downloads</h3>${j.log.length ? `<table><tr><th>When</th><th>File</th><th>Console</th></tr>
       ${j.log.map(l => `<tr><td>${when(l.t)}</td><td>${esc(l.file)}</td><td>${esc(l.ip)}</td></tr>`).join("")}</table>` : `<p class="muted">No downloads yet.</p>`}</div>`;
@@ -197,7 +197,7 @@ const VIEWS = {
 
   async users() {
     const j = await api("users");
-    $("#main").innerHTML = `<div class="card"><h2>Users (${j.users.length})</h2>
+    $("#main").innerHTML = `<div class="card"><h2>Wii U users (${j.users.length})</h2>
       <p class="muted">Each console that opens the store. Blocking prevents a user from using the store or writing reviews.</p>
       ${j.users.length ? `<table><tr><th>User</th><th>Console</th><th>Visits</th><th>Last seen</th><th>Status</th><th></th></tr>
       ${j.users.map(u => `<tr><td><b>${esc(u.name || u.user || "Unnamed")}</b><br><span class="muted">${esc(u.user || "")}${u.pid ? " · PID " + esc(u.pid) : ""}</span></td>
@@ -205,7 +205,12 @@ const VIEWS = {
         <td>${when(u.last)}<br><span class="muted">since ${when(u.first)}</span></td>
         <td>${u.banned ? `<span class="pill bad">Blocked${u.ban_ip ? " (IP)" : ""}</span>${u.ban_reason ? `<br><span class="muted">${esc(u.ban_reason)}</span>` : ""}` : `<span class="pill ok">Active</span>`}</td>
         <td class="flex">${u.banned ? `<button data-unban="${esc(u.key)}">Unblock</button>` : `<button class="bad" data-ban="${esc(u.key)}">Block</button>`}
-          <button data-del="${esc(u.key)}">Forget</button></td></tr>`).join("")}</table>` : `<p class="muted">No one has opened the store yet.</p>`}</div>`;
+          <button data-del="${esc(u.key)}">Forget</button></td></tr>`).join("")}</table>` : `<p class="muted">No one has opened the store yet.</p>`}</div>
+      <div class="card"><h2>3DS consoles (${j.consoles3ds.length})</h2>
+      <p class="muted">Consoles that opened the eShop or the Theme Shop with your 3DS server on this PC. The name is the one in System Settings; it arrives with plugin 1.6.3 or newer.</p>
+      ${j.consoles3ds.length ? `<table><tr><th>Name</th><th>Country</th><th>Plugin</th><th>Visits</th><th>Last seen</th></tr>
+      ${j.consoles3ds.map(c => `<tr><td><b>${esc(c.name || "Unnamed")}</b></td><td>${esc(c.country || "?")}</td><td>${esc(c.version || "?")}</td><td>${esc(c.visits || 0)}</td>
+        <td>${when(c.last)}<br><span class="muted">since ${when(c.first)}</span></td></tr>`).join("")}</table>` : `<p class="muted">No 3DS has opened the store yet.</p>`}</div>`;
     document.querySelectorAll("[data-ban]").forEach(b => b.onclick = () => {
       const reason = prompt("Reason (optional; the user will see it):", "");
       if (reason === null) return;

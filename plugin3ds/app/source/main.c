@@ -776,6 +776,13 @@ static void useCustom(void)
     serverMoved();
 }
 
+// Did the owner of eShop-U sign this file? The server only passes the signature on: it cannot make one.
+static int ownerSigned(const char *path, const char *kind, const char *number, const uint8_t *sha)
+{
+    char text[ESHOPU_MOVED_MAX];
+    return httpGet(path, text, sizeof(text)) == 200 && eshopuFileSigned(text, kind, number, sha);
+}
+
 // Install or update the plugin: the newest of the copy inside this app and the server's.
 static void installPlugin(int all)
 {
@@ -806,8 +813,14 @@ static void installPlugin(int all)
         busy(L("Descargando el plugin…", "Downloading the plugin…",
                 "Téléchargement du plugin…", "Baixando o plugin…"));
         st = httpFetch("/eshopu/plugin3ds/" PLUGIN_NAME, &data, &len, PLUGIN_MAX);
+        uint8_t sha[32];
+        if (st == 200 && data) eshopuSha256(data, len, sha);
+        const int ours = st == 200 && data && versionOf(data, len) == serverVer &&
+                         ownerSigned("/eshopu/plugin3ds/" PLUGIN_NAME ".sig", "plugin", verText(serverVer), sha);
         done();
-        if (st != 200 || versionOf(data, len) != serverVer) {
+        if (st == 200 && !ours) say(C_WARN, "%s", L("Esa versión no lleva la firma de eShop-U.", "That version does not have eShop-U's signature.",
+                "Cette version n'a pas la signature d'eShop-U.", "Essa versão não tem a assinatura do eShop-U."));
+        if (!ours) {
             say(C_WARN, "%s", L("La descarga falló; se usa la copia de la app.", "Download failed; using the app's copy.",
                 "Échec du téléchargement ; copie de l'app utilisée.", "O download falhou; usando a cópia do app."));
             free(data);
@@ -856,8 +869,12 @@ static void installPlugin(int all)
 
 // ---- this app ------------------------------------------------------------------------------------
 // Downloads the server's .cia of this app and installs it on the SD card, like FBI does. 1 when it worked.
-static int installApp(void)
+static int installApp(const char *build)
 {
+    EshopuSha sum;
+    uint8_t sha[32];
+    int foreign = 0;
+    eshopuShaStart(&sum);
     char url[160], line[64];
     snprintf(url, sizeof(url), "https://%s/eshopu/app/eshopu-config.cia", server.host);
     httpcContext ctx;
@@ -881,6 +898,7 @@ static int installApp(void)
                 u32 got = 0, written = 0;
                 more = httpcDownloadData(&ctx, buf, 0x10000, &got);
                 if (got) rc = FSFILE_Write(cia, &written, done, buf, got, 0);
+                eshopuShaAdd(&sum, buf, got);
                 done += got;
                 snprintf(line, sizeof(line), "%s %lu %%", L("Instalando la app…", "Installing the app…", "Installation de l'app…", "Instalando o app…"),
                          (unsigned long) (done / (size / 100 + 1)));
@@ -888,6 +906,8 @@ static int installApp(void)
                 render();
             }
             if (R_SUCCEEDED(rc) && (R_FAILED(more) || done != size)) rc = -1;
+            eshopuShaEnd(&sum, sha);
+            if (R_SUCCEEDED(rc) && !ownerSigned("/eshopu/app/eshopu-config.cia.sig", "app", build, sha)) { foreign = 1; rc = -1; }     // cancelled below
             if (cia) {
                 if (R_SUCCEEDED(rc)) rc = AM_FinishCiaInstall(cia);
                 else AM_CancelCIAInstall(cia);
@@ -898,6 +918,11 @@ static int installApp(void)
     }
     free(buf);
     busyText = NULL;
+    if (foreign) {
+        say(C_ERR, "%s", L("No se instaló: no lleva la firma de eShop-U.", "Not installed: it does not have eShop-U's signature.",
+                           "Non installée : sans la signature d'eShop-U.", "Não instalado: sem a assinatura do eShop-U."));
+        return 0;
+    }
     if (R_FAILED(rc)) {
         say(C_ERR, "%s (%08lX)", L("No se pudo instalar la app.", "Could not install the app.", "Installation de l'app impossible.",
                                    "Não foi possível instalar o app."), (unsigned long) rc);
@@ -920,7 +945,7 @@ static int offerUpdate(void)
              "Há uma versão nova do eShop-U Config: %s (você tem a %s).\n\nAtualizar agora? O app abrirá de novo."), ver, APP_VERSION);
     if (!ask(L("Actualización", "Update", "Mise à jour", "Atualização"), body)) return 0;
     romfsExit();                      // it is a file of the app that is about to be replaced
-    if (!installApp()) { romfsInit(); return 0; }
+    if (!installApp(build)) { romfsInit(); return 0; }
     aptSetChainloader(APP_TITLE, MEDIATYPE_SD);
     return 1;
 }
@@ -1012,7 +1037,8 @@ static void installAll(void)
     if (applet == P_OFF || applet == P_OLD) putApplet();
     if (badge == P_OFF) putBadge();
     if ((zone == P_OFF || zone == P_OLD) && zoneHost()[0]) putZone();
-    if (!appOnHome && appAnswer[0] && installApp())
+    char build[12];
+    if (!appOnHome && jsonString(appAnswer, "build", build, sizeof(build)) && installApp(build))
         say(C_OK, "%s", L("eShop-U Config está en el menú HOME.", "eShop-U Config is on the HOME Menu.", "eShop-U Config est dans le menu HOME.", "eShop-U Config está no menu HOME."));
     scanPatches();
     if (applet == P_MISSING)

@@ -39,6 +39,8 @@ USERS = os.path.join(CACHE, "users.json")
 STATS = os.path.join(CACHE, "stats.json")
 ADMIN = os.path.join(CACHE, "admin.json")
 REVIEWS = os.path.join(CACHE, "reviews.json")
+# What the 3DS server (plugin3ds/tools/dev_server.py) keeps, when it runs on this same PC: only read here
+DATA_3DS = os.environ.get("ESHOPU_DATA") or os.path.join(BASE, "plugin3ds", "tools", "dev_data.json")
 NEWS_DRAFTS_NAME = "news_drafts.json"
 ACCOUNTS = os.path.join(CACHE, "mii", "accounts.json")
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin.html")
@@ -317,10 +319,12 @@ def api_overview(q):
     st = read_json(STATS, {})
     revs = read_json(REVIEWS, {})
     c = catalog()
+    ds = consoles_3ds() if MODE != "global" else []
     downloads = st.get("downloads", {})
     popular = sorted(downloads.items(), key=lambda entry: entry[1], reverse=True)[:5]
     return {"ok": 1, "users": len(users), "today": sum(1 for u in users.values() if now - u.get("last", 0) < 86400),
             "banned": sum(1 for u in users.values() if u.get("banned")),
+            "users3ds": len(ds), "today3ds": sum(1 for d in ds if now - d.get("last", 0) < 86400), "visits3ds": sum(d.get("visits", 0) for d in ds),
             "downloads": sum(downloads.values()), "reviews": sum(len(v) for v in revs.values()),
             "apps": len(c["items"]), "news": len(c["news"]), "title": c["title"], "notice": c.get("notice", ""),
             "telop3ds": c.get("telop3ds", ""), "apps3ds": len(c.get("items3ds", [])),
@@ -334,6 +338,12 @@ def api_overview(q):
             "log": st.get("log", [])[:30]}
 
 
+def consoles_3ds():
+    """The 3DS consoles that used this store: name, country, plugin version, visits and dates (visits3ds.py)."""
+    rows = read_json(DATA_3DS, {}).get("consoles", {}).values()
+    return sorted(rows, key=lambda c: c.get("last", 0), reverse=True)
+
+
 def api_users(q):
     users = read_json(USERS, {})
     revs = read_json(REVIEWS, {})
@@ -343,7 +353,7 @@ def api_users(q):
         u["reviews"] = sum(1 for r in revs.values() for rk in r if rk == k)
         out.append(u)
     out.sort(key=lambda u: u.get("last", 0), reverse=True)
-    return {"ok": 1, "users": out}
+    return {"ok": 1, "users": out, "consoles3ds": consoles_3ds()}
 
 
 def api_ban(q):

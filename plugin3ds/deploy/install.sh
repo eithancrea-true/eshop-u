@@ -48,6 +48,24 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RemoveIPC=yes
+UMask=0077
 ReadWritePaths=$DATA $APP/plugin3ds/tools/themes
 MemoryMax=700M
 TasksMax=256
@@ -55,6 +73,11 @@ TasksMax=256
 [Install]
 WantedBy=multi-user.target
 UNIT
+chmod 700 "$DATA"; [ ! -e "$DATA/data.json" ] || chmod 600 "$DATA/data.json"
+# The logs say what the consoles asked for (addresses cut, no names): two weeks are enough.
+mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nMaxRetentionSec=14day\nSystemMaxUse=300M\n' > /etc/systemd/journald.conf.d/eshop-u.conf
+systemctl restart systemd-journald
 # A copy of the consoles' data and the certificate every day, kept for two weeks (only root can read them).
 cat > /usr/local/sbin/eshop-u-3ds-backup <<BACKUP
 #!/bin/bash

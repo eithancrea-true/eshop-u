@@ -446,6 +446,9 @@ class ShopHandler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
+    def list_directory(self, path):   # the files of a folder are not told
+        self.send_error(404)
+
     def do_HEAD(self):
         path = urlsplit(self.path).path
         if path.startswith("/ninja/wayback/"):

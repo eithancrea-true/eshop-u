@@ -1,5 +1,6 @@
 build/
 *.3gx
+*.sig
 *.elf
 *.romfs
 release/

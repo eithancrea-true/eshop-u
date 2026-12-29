@@ -1,5 +1,25 @@
 # Release notes
 
+## 1.6.3
+
+### Wii U
+
+- Same as 1.6.2, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: the eShop stopped with **error 005-4069** on every console whose country was not Mexico. The plugin told the eShop that the account was from there; now it uses the console's own country.
+- eShop-U Config installs updates only with eShop-U's signature, so a server cannot send another program in their place.
+- The admin portal counts the 3DS consoles, with their name, country and plugin version. See [Privacy](docs/3DS.md#privacy).
+- Fixed: 1.6.2's plugin said that it was 1.6.1, and could announce an update that was already installed.
+
+### Privacy and security
+
+- Reviews no longer carry the account number (PID) of who wrote them.
+- The reviews server keeps IP addresses only as a keyed hash, and the 3DS server keeps the consoles' numbers the same way. Its logs cut the addresses and last two weeks.
+- The 3DS server's installer gives its service fewer permissions.
+- Your own server's address no longer lists the files of its folders.
+
 ## 1.6.2
 
 ### Wii U

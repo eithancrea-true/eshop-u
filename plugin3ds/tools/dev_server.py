@@ -26,8 +26,10 @@ import plays3ds                  # noqa: E402  (Badge Arcade's plays)
 import miis3ds
 import notices3ds
 import selfapp3ds
+import sign3ds
 import dsi3ds                    # noqa: E402  (DS programs as .cia)
 import wallet3ds                 # noqa: E402  (simulated balance, download codes)
+import visits3ds                 # noqa: E402  (which consoles come, for the admin panel)
 LOG = os.environ.get('ESHOPU_LOG', os.path.join(HERE, 'requests.log'))   # empty: no log file
 SAMURAI_CDN = 'https://samurai-ctr.cdn.nintendo.net'
 DATA = os.environ.get('ESHOPU_DATA') or os.path.join(HERE, 'dev_data.json')   # sessions and wish lists of unlinked consoles (local test data, gitignored)
@@ -58,10 +60,28 @@ class Store:
             self.d.setdefault(k, {})
         for k in ('codes', 'devices', 'names'):   # older dev data
             self.d.pop(k, None)
+        self.hide_numbers()
+
+    def hidden(self, device):
+        """A console's own number as it is kept: a keyed hash. The number itself is never written."""
+        if 'device_key' not in self.d:
+            self.d['device_key'] = secrets.token_hex(32)
+        return 'dev:' + hmac.new(bytes.fromhex(self.d['device_key']), device.encode(), 'sha256').hexdigest()[:32]
+
+    def hide_numbers(self):
+        """Data of older versions had the numbers as they are."""
+        raw = re.compile(r'dev:([0-9A-F]{16}-[0-9A-F]{16})')
+        new = lambda x: self.hidden(raw.fullmatch(x).group(1)) if isinstance(x, str) and raw.fullmatch(x) else x
+        if not raw.search(json.dumps(self.d)):
+            return
+        for k, rows in list(self.d.items()):
+            if isinstance(rows, dict):
+                self.d[k] = {new(a): new(b) for a, b in rows.items()}
+        self.save()
 
     def save(self):
         tmp = DATA + '.tmp'
-        with open(tmp, 'w', encoding='utf-8') as f:
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:   # only this program reads it
             json.dump(self.d, f, indent=1)
         os.replace(tmp, DATA)
 
@@ -71,7 +91,7 @@ class Store:
             self.d['cia'][tid] = self.d['cia'].get(tid, 0) + 1
             self.save()
 
-    def api(self, what, **q):
+    def api(self, what, /, **q):
         """GET the eShop-U accounts server; its JSON answer, or None."""
         if not self.accounts_url:
             return None
@@ -92,8 +112,9 @@ class Store:
         with self.lock:
             sid = secrets.token_hex(16)
             self.d['sessions'][sid] = who
-            for old in list(self.d['sessions'])[:-20000]:     # the oldest ones
+            for old in list(self.d['sessions'])[:-3000]:     # the oldest ones: a session lasts while the eShop is open
                 del self.d['sessions'][old]
+                self.d['theme_sessions'].pop(old, None)
             self.save()
             return sid
 
@@ -241,6 +262,8 @@ def log(line):
     line = re.sub(r'(eshopu[012](?::|%3[Aa]))[0-9a-f]+', r'\1***', line)   # never the consoles' identities
     line = re.sub(r'(?i)([?&](?:code|card|number|pin)[^=&]*=)[^&\s]+', r'\1***', line)     # nor codes typed there
     line = re.sub(r'(?i)([?&](?:device_?id|account_?id)=)[^&\s\']+', r'\1***', line)   # nor the console's numbers
+    line = re.sub(r'\b(\d{1,3}\.\d{1,3})\.\d{1,3}\.\d{1,3}\b(?!:\d)', r'\1.x.x', line)   # nor whole addresses
+    line = re.sub(r'(?i)([?&](?:s|req|name|pid)=)[^&\s\']+', r'\1***', line)
     stamp = datetime.datetime.now().strftime('%H:%M:%S')
     print(f'[{stamp}] {line}', flush=True)
     if not LOG:
@@ -249,6 +272,7 @@ def log(line):
         f.write(f'[{stamp}] {line}\n')
 
 
+SIGNED = {'/eshopu/plugin3ds/eshopu.3gx.sig': sign3ds.PLUGIN, '/eshopu/app/eshopu-config.cia.sig': sign3ds.APP}
 PRIVATE = ('cookie', 'authorization', 'x-nintendo-tin')   # never logged: they say which console or account it is
 
 
@@ -393,6 +417,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_body(200, data, 'application/octet-stream')
             return self.send_body(200, json.dumps({'ok': 1, 'version': plugin_version(), 'series': plugin_series(),
                                                    'size': len(data)}, separators=(',', ':')))
+        if path in SIGNED:                   # the owner's signature of each update (tools/sign3ds.py)
+            sig = sign3ds.kept(SIGNED[path])
+            return self.send_body(200 if sig else 404, sig or json.dumps({'ok': 0, 'err': 'none'}), 'text/plain; charset=utf-8')
         if path == '/eshopu/app/version':    # eShop-U Config: its own updates
             j = selfapp3ds.answer()
             return self.send_body(200 if j['ok'] else 404, json.dumps(j, separators=(',', ':')))
@@ -406,6 +433,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_body(200, self.server.catalog.versions(), 'application/octet-stream')
         if path == '/eshopu/downloads':       # the owner's programs: how many times each was sent (admin panel)
             return self.send_body(200, json.dumps({'downloads': store.d['cia']}))
+        if path == '/eshopu/hello':           # the plugin, when the eShop opens: this console's name for the admin panel
+            who = store.token(q.get('u', ''))
+            if not who:
+                return self.send_body(400, json.dumps({'ok': 0, 'err': 'user'}))
+            who = self.server.visits.recent(self.client_address[0]) or who      # the session it has just opened
+            self.visit('name', who, name=q.get('name', ''), version=q.get('v', ''))
+            return self.send_body(200, '{"ok":1}')
         if path == '/eshopu/notices':
             return self.send_body(200, notices3ds.answer(q, self.server.catalog, self.server.stores, plugin_version(), plugin_series()), 'text/plain; charset=utf-8')
         if path == '/eshopu/link/unlink':   # eShop-U Config app: this console unlinks itself -> { ok }
@@ -421,6 +455,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             r = themes3ds.answer(path, self.headers.get('User-Agent'))
             if r:
                 self.close_connection = True
+                if r[0] == 200:
+                    self.visit('themes')
                 return self.send_body(*r, headers=[('Connection', 'close')])
         if path.startswith('/m/'):   # an archived trailer
             return self.send_video(os.path.basename(path))
@@ -460,6 +496,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         m = re.match(r'^/ninja/ws/\w+/title/(\d{14})/!purchase$', path)
         if ans is not None and m:   # remember the download for the history menus
             store.add_owned(self.who(store), int(m.group(1)))
+            self.visit('download', self.who(store), item_of(self.server.catalog, m.group(1)))
+        m = re.match(r'^/samurai/ws/\w+/title/(\d{14})/?$', path)
+        if ans is not None and m:
+            self.visit('title', item=item_of(self.server.catalog, m.group(1)))
+        if ans is not None and path.startswith('/samurai/ws/') and qs.get('freeword'):    # not what was searched
+            self.visit('search')
         m = re.match(r'^/ninja/ws/\w+/title/\d{14}/(!purchase|prepurchase_info)$', path)
         if ans is not None and m:   # everything is free: the balance stays as it was
             r = ans['transaction_result' if m.group(1) == '!purchase' else 'prepurchase_info']
@@ -583,7 +625,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     # ---- the eShop's user session and wish list (per eShop-U account) ----
     def console_id(self):
         dev = re.search(r'/([0-9A-F]{16}-[0-9A-F]{16})-', self.headers.get('User-Agent') or '')
-        return 'dev:' + (dev.group(1) if dev else 'unknown')
+        return self.server.store.hidden(dev.group(1)) if dev else 'dev:unknown'
+
+    def visit(self, what, who=None, item='', **more):
+        try:
+            self.server.visits.seen(self.client_address[0], what, who, item, **more)
+        except Exception as e:  # noqa: BLE001 - only statistics: the console gets its answer
+            log(f'  visits: {type(e).__name__}')
 
     def session_id(self):
         m = re.search(r'JSESSIONID=([0-9a-f]{32})', self.headers.get('Cookie') or '')
@@ -605,6 +653,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             who = who or self.console_id()
             log(f'  session: { {"s": "linked account", "p": "network account", "c": "console id"}.get(who.split(":")[0], "not linked")}')
             sid = store.open_session(who)
+            self.visit('open', who)
             device = urllib.parse.parse_qs(body.decode('latin-1')).get('device_id')
             if device:
                 self.server.shelf.opened(sid, device[0], who)
@@ -743,6 +792,7 @@ def main():
     srv.store = Store(a.accounts)
     srv.shelf = Shelf(srv.store)
     srv.store.wallets = wallet3ds.Wallets(srv.store)
+    srv.visits = visits3ds.Visits(srv.store, lambda: locale3ds.country() if locale3ds.known() else '', a.is_global and bool(a.accounts), log)     # only the global server tells the global panel
     srv.stores = Stores(stores)
     srv.catalog = Catalog(srv.stores)
     srv.catalog.reviews = Reviews(srv.store)

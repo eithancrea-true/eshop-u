@@ -13,5 +13,6 @@ make DEFINES="$DEFINES" "$@"
 # The HOME menu banner is kept made (cia/banner.bnr); bannertool only makes it again after a change in art/:
 #   bannertool makebanner -ci art/banner.cgfx -a art/banner.wav -o cia/banner.bnr
 python3 mkcia.py
+python3 -B ../tools/sign3ds.py       # the owner's signature: without it the app does not take them from a server
 ls -la eshopu-config.cia
 ls -la eshopu-config.3dsx

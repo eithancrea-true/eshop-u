@@ -101,6 +101,9 @@ Nothing is written to the console's NAND memory. Turn it off, put the SD card in
 ## Privacy
 
 - Reviews, wish list, balance and history are kept on the server you use, tied to your console or its network account.
+- The server's owner sees which consoles come: the name in System Settings, the country, the plugin's version and when. Your IP address, serial number and account number are not in that list. A console not seen for a year is removed. To use another name, change it in **System Settings > Other Settings > Profile**.
+- Reviews show your Mii's name and picture, never your account's number.
+- eShop-U Config installs updates only with eShop-U's signature. A server cannot change them.
 - `sd:/luma/titles/000400300000CE02/code.ips` (`D602` in Europe, `C602` in Japan) and `sd:/eshopu/themes/applet.ips` identify your console to eShop-U. Never share them.
 - On an own server, its owner can see what your console asks for. Only use servers of people you trust.
 

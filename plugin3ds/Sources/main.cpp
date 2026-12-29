@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.6.1"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.6.3"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)
@@ -113,11 +113,33 @@ static void patchWrapper(const char *what, const u32 *pattern, u32 count, u32 he
     if (!n) dbg("eShopU: %s NOT FOUND", what);
 }
 
+// The country chosen in System Settings ("GB"). The accounts we make up must be from there: when they are from another
+// one, the eShop tries to move the account to the console's country, NIM cannot, and it stops with 005-4069.
+static const char *homeCountry(void)
+{
+#ifdef ESHOPU_TEST_COUNTRY
+    return ESHOPU_TEST_COUNTRY;
+#endif
+    static char name[3];
+    if (name[0]) return name;
+    u8 block[4] = {0};
+    u16 code = 0;
+    if (R_SUCCEEDED(cfguInit())) {
+        if (R_SUCCEEDED(CFGU_GetConfigInfoBlk2(sizeof(block), 0x000B0000, block))) CFGU_GetCountryCodeString(block[3], &code);
+        cfguExit();
+    }
+    const char a = (char) (code & 0xFF), b = (char) (code >> 8);
+    if (a < 'A' || a > 'Z' || b < 'A' || b > 'Z') return "US";
+    name[1] = b;
+    name[0] = a;
+    return name;
+}
+
 // nim:s 0x57 (header 0x00570082): the eShop asks NIM for the console's eShop account status (an ECS
 // GetAccountStatus-like SOAP call). NIM parses the answer into the caller's buffer and returns a
 // pointer to the parsed object. What the eShop reads from it (see the caller near 0x0022B5E4):
 //   +0x00 char* numeric text (converted to a number)   +0x04 char* account status: "R" or "T"
-//   +0x14 char* short text (8 bytes copied)            +0x24 u32 error code: must be 0
+//   +0x14 char* the account's country                   +0x24 u32 error code: must be 0
 // Emulators don't implement the call, so we answer it ourselves: a registered account, no error.
 extern "C" Result eshopuNim57(u32 *out, u32 bufAddr, void *buf, u32 size)
 {
@@ -129,7 +151,7 @@ extern "C" Result eshopuNim57(u32 *out, u32 bufAddr, void *buf, u32 size)
     strcpy(text + 0x00, "");     // empty
     strcpy(text + 0x04, "0");    // numeric
     strcpy(text + 0x08, "R");    // registered
-    strcpy(text + 0x0C, "MX");   // short text
+    strcpy(text + 0x0C, homeCountry());
     for (int i = 0; i < 9; i++) obj[i] = (u32) (text + 0x00);
     obj[0] = (u32) (text + 0x04);
     obj[1] = (u32) (text + 0x08);
@@ -283,7 +305,7 @@ extern "C" Result eshopuGetAccountInfo(u32 slot, void *buf, u32 size, u32 block)
     memset(buf, 0, size);
     switch (block) {
     case 0x08: strncpy((char *) buf, "eShopUTest", size); break;           // account ID (network account)
-    case 0x0B: strncpy((char *) buf, "MX", size); break;                   // country
+    case 0x0B: strncpy((char *) buf, homeCountry(), size); break;          // country
     case 0x0C: if (size >= 4) *(u32 *) buf = kTestPrincipalId; break;      // principal ID (= Friends)
     default: break;
     }
@@ -1526,10 +1548,31 @@ static void miisAsk(void)
     }
 }
 
+// This console's name (System Settings) for the admin panel of the server it uses. The server keeps it with a hash.
+static void helloSay(void)
+{
+    static char url[256], answer[32];
+    u8 block[0x1C] = {0}, name[40] = {0};
+    if (R_FAILED(cfguInit())) return;
+    const Result rc = CFGU_GetConfigInfoBlk2(sizeof(block), 0x000A0000, block);     // 10 letters, UTF-16
+    cfguExit();
+    if (R_SUCCEEDED(rc)) utf16_to_utf8(name, (const u16 *) block, sizeof(name) - 1);
+    char me[48];
+    if (tokenText[0]) strcpy(me, tokenText);
+    else snprintf(me, sizeof(me), "eshopu0:%s", deviceId());      // no network account: the eShop did not ask for a token
+    int n = snprintf(url, sizeof(url), "https://%s/eshopu/hello?v=" PLUGIN_VERSION "&u=%.7s%%3A%s&name=", eshopuNinjaHost(), me, me + 8);
+    for (const u8 *p = name; *p && n + 4 < (int) sizeof(url); p++) n += snprintf(url + n, sizeof(url) - n, "%%%02X", *p);
+    while (dlPause) svcSleepThread(20000000LL);
+    newsBusy = true;
+    httpGetText(url, answer, sizeof(answer));
+    newsBusy = false;
+}
+
 static void eshopuNoticesThread(void *)
 {
     svcSleepThread(15000000000LL);   // the eShop is loading: its own requests go first
     movedAsk();
+    helloSay();
     noticesAsk("");
     miisAsk();
 }
@@ -2132,7 +2175,7 @@ namespace CTRPluginFramework
         osd("eShop-U: plugin v" PLUGIN_VERSION);
         if (eshopuServerErr > 0) osd(T("eShop-U: invalid config.ini, using the global server", "eShop-U: config.ini no valido, se usa el servidor global"));
         else if (eshopuServer.custom) osd(std::string(T("eShop-U: own server ", "eShop-U: servidor propio ")) + eshopuServer.host);
-        if (options.notices || options.miis || !eshopuServer.custom) pluginThreadCreate(eshopuNoticesThread, nullptr, 0x4000, 0x31, -2, true);
+        pluginThreadCreate(eshopuNoticesThread, nullptr, 0x4000, 0x31, -2, true);
         dbg("eShopU: main running");
         shopColors();
         if (!linkLoaded) loadLink();
