@@ -18,8 +18,7 @@ Only offer homebrew of your own, or with a license that allows redistribution. N
 
 - A PC with Python 3 and Pillow (`pip install pillow`), always on while the store is in use.
 - `openssl` (included with Git for Windows, in Git Bash; and with Linux and macOS).
-- The project folder, with `server/`, `shop/` and `plugin3ds/`.
-- The plugin and **eShop-U Config** [built](../plugin3ds/README.md#build) in the project folder, so that your server can offer their updates. The rest works without them.
+- `eshop-u-3ds-server-v1.6.0.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
 - A 3DS with Luma3DS, Nimbus, the eShop-U plugin and the **eShop-U Config** app.
 
 ## 1. Choose the address
@@ -155,7 +154,7 @@ The HOME Menu's Theme Shop takes its lists from your server and its downloads th
 
 The shop's pages must be packed the way the console expects. That needs one file, `plugin3ds/tools/themes/spotpass.bin`, made once by a 3DS of yours. No key is read:
 
-1. Build the test program with `plugin3ds/themes/build.sh` and copy `eshopu-temas.3dsx` to `sd:/3ds/`.
+1. Copy `plugin3ds/themes/eshopu-temas.3dsx` to `sd:/3ds/`.
 2. Open it on the console and press **A**.
 3. Copy `sd:/eshopu/themes/spotpass.bin` to `plugin3ds/tools/themes/` and restart the server. **Keep that file private.**
 
@@ -187,6 +186,21 @@ The plugin leaves them in the Plaza when somebody opens the eShop with your serv
 - Anybody can turn them off, or receive them at once, under **Special Miis** in eShop-U Config.
 - The panel's preview is drawn by Nintendo's Mii Studio website: it needs internet, and only the numbers of the face are sent. Everything else works without it.
 - Use your own characters.
+
+## Updating
+
+Download the new zip and extract it to another folder. Then copy these from the old one, over the new files:
+
+| What | Where |
+|---|---|
+| Your news, programs and Miis | `shop/` and `shop_cache/` |
+| The certificate | `plugin3ds/tools/my-cert/` |
+| Accounts, lists, balance and reviews | `plugin3ds/tools/dev_data.json` |
+| The Theme Shop's file and your own themes | `plugin3ds/tools/themes/spotpass.bin` and your folders in `plugin3ds/tools/themes/` |
+
+Run step 3 again to get the catalog.
+
+If you use the project's source code instead of the zip, [build the plugin and the app](../plugin3ds/README.md#build) first, so that your server can offer their updates.
 
 ## If something fails
 

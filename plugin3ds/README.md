@@ -61,7 +61,7 @@ All of eShop-U shares one version number. For a new release, change it in `PLUGI
 
 The betas before 1.6.0 had higher numbers, so the plugin's header marks its series: 0 for them, 1 since 1.6.0. Any version of series 1 is newer than those of series 0.
 
-Attach `eshopu-config.cia`, `eshopu-config.3dsx` and `eshopu.3gx` to every GitHub release, with those same names: the QR code in the guide always opens the latest one.
+Attach `eshopu-config.cia`, `eshopu-config.3dsx` and `eshopu.3gx` to every GitHub release, with those same names: the QR code in the guide always opens the latest one. The server's zip is made with `python scripts/package_server_3ds.py`.
 
 Released Luma3DS versions only load the `3GX$0002` format, and recent versions of `3gxtool` write `0003`. The Makefile changes the header.
 
