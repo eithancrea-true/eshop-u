@@ -262,6 +262,15 @@ def plugin_version():
     return f'{v >> 24}.{(v >> 16) & 255}.{(v >> 8) & 255}'
 
 
+def plugin_series():
+    """1 since 1.6.0, 0 for the betas before it, up to 1.8.1 (app/source/main.c, versionOf)."""
+    try:
+        with open(os.path.join(HERE, '..', 'plugin3ds-release.3gx'), 'rb') as f:
+            return str(f.read(9)[8])
+    except (OSError, IndexError):
+        return '0'
+
+
 def unnamed(agent):
     """The User-Agent without the console's own numbers, for the log."""
     return re.sub(r'/[0-9A-F]{16}-[0-9A-F]{8,}[0-9A-F-]*', '/(console)', agent or '', flags=re.I)
@@ -382,11 +391,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 data = f.read()
             if path.endswith('.3gx'):
                 return self.send_body(200, data, 'application/octet-stream')
-            return self.send_body(200, json.dumps({'ok': 1, 'version': plugin_version(),
+            return self.send_body(200, json.dumps({'ok': 1, 'version': plugin_version(), 'series': plugin_series(),
                                                    'size': len(data)}, separators=(',', ':')))
         if path == '/eshopu/app/version':    # eShop-U Config: its own updates
-            v = selfapp3ds.version()
-            return self.send_body(200 if v else 404, json.dumps({'ok': 1, 'version': v} if v else {'ok': 0, 'err': 'none'}, separators=(',', ':')))
+            j = selfapp3ds.answer()
+            return self.send_body(200 if j['ok'] else 404, json.dumps(j, separators=(',', ':')))
         if path == '/eshopu/app/eshopu-config.cia':
             return self.send_file(selfapp3ds.CIA)
         if path == '/eshopu/miis':          # special Miis for StreetPass Mii Plaza
@@ -398,7 +407,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == '/eshopu/downloads':       # the owner's programs: how many times each was sent (admin panel)
             return self.send_body(200, json.dumps({'downloads': store.d['cia']}))
         if path == '/eshopu/notices':
-            return self.send_body(200, notices3ds.answer(q, self.server.catalog, self.server.stores, plugin_version()), 'text/plain; charset=utf-8')
+            return self.send_body(200, notices3ds.answer(q, self.server.catalog, self.server.stores, plugin_version(), plugin_series()), 'text/plain; charset=utf-8')
         if path == '/eshopu/link/unlink':   # eShop-U Config app: this console unlinks itself -> { ok }
             s = q.get('s', '')
             if not re.fullmatch(r'[0-9a-f]{32}', s):

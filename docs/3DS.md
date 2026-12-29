@@ -26,7 +26,7 @@ No commercial game is sold, downloaded or unlocked.
 
 ## Install
 
-Download from the [3DS release](https://github.com/eithancrea-true/eshop-u/releases/tag/3ds-v1.8.1):
+Download from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest):
 
 | File | For |
 |---|---|
@@ -40,7 +40,9 @@ In FBI, open **Remote Install → Scan QR Code** and point the camera at this co
 
 <img src="screenshots/qr-eshopu-config.png" alt="QR code to install eShop-U Config with FBI" width="225">
 
-It installs `eshopu-config.cia` 1.10.1 from GitHub. The app then offers its own new versions.
+It installs the latest `eshopu-config.cia` from GitHub. The app then offers its own new versions.
+
+If you had an earlier beta (up to 1.8.1 or 1.10.1), 1.6.0 is newer: the numbers were changed to match the Wii U's. The app may announce it as 1.10.2.
 
 ### With the app
 

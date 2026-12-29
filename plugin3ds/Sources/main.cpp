@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.8.1"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.6.0"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)
@@ -1463,7 +1463,7 @@ static void noticesAsk(const char *what)
     static char url[192], answer[2048], seen[ESHOPU_NOTICES_SEEN];
     if (!options.notices) return;
     LightLock_Lock(&noticesLock);
-    snprintf(url, sizeof(url), "https://%s/eshopu/notices?lang=%s&plugin=" PLUGIN_VERSION "%s", eshopuNinjaHost(), noticeLanguage(), what);
+    snprintf(url, sizeof(url), "https://%s/eshopu/notices?lang=%s&plugin=" PLUGIN_VERSION "&series=1%s", eshopuNinjaHost(), noticeLanguage(), what);
     while (dlPause) svcSleepThread(20000000LL);
     newsBusy = true;
     const u32 status = httpGetText(url, answer, sizeof(answer));
@@ -2114,7 +2114,7 @@ namespace CTRPluginFramework
 
     int main(void)
     {
-        PluginMenu *menu = new PluginMenu("eShop-U", 1, 7, 0, "eShop-U for Nintendo 3DS");
+        PluginMenu *menu = new PluginMenu("eShop-U", 1, 6, 0, "eShop-U for Nintendo 3DS");
         menu->ShowWelcomeMessage(false);
         // Not with the eShop's frames: the "add funds" screen opens while it draws none. This loop then never
         // rests by itself, and the eShop would get no CPU time: loopRest does it.

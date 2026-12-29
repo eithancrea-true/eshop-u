@@ -26,10 +26,24 @@ def title_version(path=CIA):
         return 0
 
 
-def version():
-    """The app's version as x.y.z, or '' when there is none."""
+def old_version():
+    """The .cia's version number as x.y.z: what the app compared before 1.6.0 (up to 1.10.1)."""
     v = title_version()
     return f'{v >> 10}.{v >> 4 & 63}.{v & 15}' if v else ''
+
+
+def version():
+    """The app's version as x.y.z, or '' when there is none."""
+    try:
+        with open(os.path.join(APP, 'eshopu-config.version')) as f:
+            return f.read().strip()
+    except OSError:
+        return old_version()
+
+
+def answer():
+    """/eshopu/app/version. "version" is for the apps before 1.6.0; the others show "name" and compare "build"."""
+    return {'ok': 1, 'version': old_version(), 'name': version(), 'build': str(title_version())} if stamp() else {'ok': 0, 'err': 'none'}
 
 
 def stamp():

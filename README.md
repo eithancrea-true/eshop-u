@@ -25,7 +25,7 @@ reviews, with the look and feel of the original store.
 
 | Nintendo 3DS | |
 |---|---|
-| [Download](https://github.com/eithancrea-true/eshop-u/releases/tag/3ds-v1.8.1) | eShop-U Config (`.cia`, `.3dsx`) and the plugin (`.3gx`) |
+| [Download](https://github.com/eithancrea-true/eshop-u/releases/latest) | eShop-U Config (`.cia`, `.3dsx`) and the plugin (`.3gx`) |
 | [Guide](docs/3DS.md) | What works, requirements, installation and known limits |
 | [Your own server](docs/OWN_SERVER_3DS.md) | A store on your PC or on the internet: news, programs, themes, Nintendo Zone and special Miis |
 | [Source code](plugin3ds/README.md) | How it is organized, how to build it and how to test it |
@@ -60,7 +60,7 @@ reviews, with the look and feel of the original store.
 - **Default store** at `http://eshop-u.surge.sh`, ready with no setup, plus global apps and news for every user.
 - **Your own server** with an **admin portal**: users, blocks, apps, news, reviews, and a store notice.
 
-Current plugin release: **1.5.9**. See [the release notes](CHANGELOG.md) for changes in this version.
+Current plugin release: **1.6.0**. See [the release notes](CHANGELOG.md) for changes in this version.
 
 ## Requirements
 
@@ -68,7 +68,7 @@ Current plugin release: **1.5.9**. See [the release notes](CHANGELOG.md) for cha
 
 That's all: no PC, no Python and no server of your own. The plugin already comes with a default store.
 
-For a ready-to-run PC server, download `eshop-u-server-v1.5.9.zip` from [Releases](https://github.com/eithancrea-true/eshop-u/releases), extract it, and run `python server/shop_server.py` from the extracted folder.
+For a ready-to-run PC server, download `eshop-u-server-v1.6.0.zip` from [Releases](https://github.com/eithancrea-true/eshop-u/releases), extract it, and run `python server/shop_server.py` from the extracted folder.
 
 ## Install
 

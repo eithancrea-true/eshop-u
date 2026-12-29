@@ -18,6 +18,7 @@
 
 #ifndef APP_VERSION
 #define APP_VERSION "1.0.0"
+#define APP_BUILD 0
 #endif
 #define SD(path) "sdmc:" path
 #define PLUGIN_NAME "eshopu.3gx"
@@ -127,11 +128,15 @@ static int saveConfig(const EshopuServer *s)
 }
 
 // ---- plugin files ------------------------------------------------------------------------------
-// A .3gx starts with "3GX$" and its version at +8: (major << 24) | (minor << 16) | (revision << 8).
+// A .3gx starts with "3GX$" and its version at +8: (major << 24) | (minor << 16) | (revision << 8) | series.
+// Series 1 began when all of eShop-U took the same version number (1.6.0). The betas before it (up to 1.8.1, series 0)
+// are older whatever their number says: here series 1 has the highest bit on, so that versions compare as numbers.
+#define SERIES1 0x80000000u
 static u32 versionOf(const u8 *head, size_t len)
 {
     if (len < 12 || memcmp(head, "3GX$", 4) != 0) return 0;
     u32 v = head[8] | (head[9] << 8) | (head[10] << 16) | ((u32) head[11] << 24);
+    if (v & 0xFF) return (v & ~0xFFu) | SERIES1;
     return v ? v : 1;   // a real plugin with version 0.0.0 still counts as present
 }
 
@@ -150,7 +155,7 @@ static const char *verText(u32 v)
     static char buf[4][16];
     static int i;
     i = (i + 1) & 3;
-    snprintf(buf[i], sizeof(buf[i]), "%lu.%lu.%lu", (unsigned long) (v >> 24), (unsigned long) ((v >> 16) & 0xFF),
+    snprintf(buf[i], sizeof(buf[i]), "%lu.%lu.%lu", (unsigned long) ((v >> 24) & 0x7F), (unsigned long) ((v >> 16) & 0xFF),
              (unsigned long) ((v >> 8) & 0xFF));
     return buf[i];
 }
@@ -780,6 +785,7 @@ static void installPlugin(int all)
     u32 st = httpGet("/eshopu/plugin3ds/version", answer, sizeof(answer));
     done();
     serverVer = (st == 200 && jsonString(answer, "version", ver, sizeof(ver))) ? parseVersion(ver) : 0;
+    if (serverVer && jsonString(answer, "series", ver, sizeof(ver)) && ver[0] == '1') serverVer |= SERIES1;
     int fromServer = serverVer > bundledVer;
     u32 best = fromServer ? serverVer : bundledVer, inst = installedVer();
     if (!best) { say(C_ERR, "%s", L("No hay plugin en la app ni en el servidor.", "No plugin in the app or on the server.",
@@ -904,9 +910,10 @@ static int installApp(void)
 // The server's app is newer? Offer it. 1: installed, and this copy has to close.
 static int offerUpdate(void)
 {
-    char ver[24], body[200];
+    char ver[24], build[12], body[200];
     offered = 1;
-    if (envIsHomebrew() || !jsonString(appAnswer, "version", ver, sizeof(ver)) || parseVersion(ver) <= parseVersion(APP_VERSION)) return 0;
+    if (envIsHomebrew() || !jsonString(appAnswer, "name", ver, sizeof(ver)) || !jsonString(appAnswer, "build", build, sizeof(build))
+        || atoi(build) <= APP_BUILD) return 0;
     snprintf(body, sizeof(body), L("Hay una versión nueva de eShop-U Config: %s (tienes la %s).\n\n¿Actualizar ahora? La app se volverá a abrir.",
              "A new version of eShop-U Config is out: %s (you have %s).\n\nUpdate now? The app will open again.",
              "Nouvelle version d'eShop-U Config : %s (vous avez la %s).\n\nMettre à jour ? L'app se rouvrira.",

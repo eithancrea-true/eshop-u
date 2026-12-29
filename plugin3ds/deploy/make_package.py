@@ -52,6 +52,7 @@ def main():
     rows += [(os.path.join(P3, 'tools', 'make_cert.sh'), 'plugin3ds/tools/make_cert.sh'),
              (os.path.join(P3, 'plugin3ds-release.3gx'), 'plugin3ds/plugin3ds-release.3gx'),
              (os.path.join(P3, 'app', 'eshopu-config.cia'), 'plugin3ds/app/eshopu-config.cia'),
+             (os.path.join(P3, 'app', 'eshopu-config.version'), 'plugin3ds/app/eshopu-config.version'),
              (os.path.join(P3, 'app', 'cia', 'base.bin'), 'plugin3ds/app/cia/base.bin'),
              *((os.path.join(HERE, n), n) for n in ('install.sh', 'Dockerfile', 'start.sh', 'duckdns.py'))]
     rows += [(os.path.join(P3, 'nzone', n), 'plugin3ds/nzone/' + n) for n in ('zone3ds.py', 'zonepeers.py')]

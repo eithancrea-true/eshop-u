@@ -93,9 +93,8 @@ def app_files():
     return out
 
 
-def version():
-    a, b, c = map(int, re.search(r'APP_VERSION \?= (\d+)\.(\d+)\.(\d+)', read('Makefile').decode()).groups())
-    return a << 10 | b << 4 | c
+def setting(name):
+    return re.search(name + r' \?= ([\d.]+)', read('Makefile').decode()).group(1)
 
 
 def ncch(head):
@@ -137,7 +136,7 @@ def main():
         return make_base(sys.argv[2])
     head, certs, ticket, tmd, start, meta = load_base()
     content = ncch(start)
-    struct.pack_into('>H', tmd, 0x1DC, version())
+    struct.pack_into('>H', tmd, 0x1DC, int(setting('APP_BUILD')))
     chunk = 0x140 + 0xC4 + 0x24 * 64                           # the one content's record
     # Its own id for each build: the console refuses an update (C8E083FC, already exists) that repeats the installed one.
     tmd[chunk:chunk + 4] = sha(content)[:4]
@@ -152,7 +151,9 @@ def main():
     out = pad(bytes(head), 64) + pad(bytes(certs), 64) + pad(bytes(ticket), 64) + pad(bytes(tmd), 64) + pad(content, 64) + bytes(meta)
     with open(os.path.join(HERE, 'eshopu-config.cia'), 'wb') as f:
         f.write(out)
-    print(f'eshopu-config.cia: {len(out)} bytes, title version {version()}')
+    with open(os.path.join(HERE, 'eshopu-config.version'), 'w') as f:      # for the server (tools/selfapp3ds.py)
+        f.write(setting('APP_VERSION'))
+    print(f"eshopu-config.cia: {len(out)} bytes, version {setting('APP_VERSION')}, build {setting('APP_BUILD')}")
 
 
 if __name__ == '__main__':

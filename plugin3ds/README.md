@@ -57,7 +57,11 @@ The global server's address is built into both. To use yours as the default:
 DEFINES='-DESHOPU_NINJA_HOST=\"store.example.com\" -DESHOPU_SAMURAI_URL=\"https://samurai.store.example.com\" -DESHOPU_CCIF_URL=\"https://ccif.store.example.com\"' plugin3ds/app/build.sh
 ```
 
-Version numbers are in three places: `PLUGIN_VERSION` in `Sources/main.cpp`, `plugin3ds.plgInfo`, and `APP_VERSION` in `app/Makefile`.
+All of eShop-U shares one version number. For a new release, change it in `PLUGIN_VERSION` in `Sources/main.cpp`, `plugin3ds.plgInfo` and `APP_VERSION` in `app/Makefile` (and `ESHOPU_VERSION` in `src/config.h` for the Wii U). **Also add one to `APP_BUILD`** in `app/Makefile`: it is the `.cia`'s own number, and consoles refuse a lower or equal one.
+
+The betas before 1.6.0 had higher numbers, so the plugin's header marks its series: 0 for them, 1 since 1.6.0. Any version of series 1 is newer than those of series 0.
+
+Attach `eshopu-config.cia`, `eshopu-config.3dsx` and `eshopu.3gx` to every GitHub release, with those same names: the QR code in the guide always opens the latest one.
 
 Released Luma3DS versions only load the `3GX$0002` format, and recent versions of `3gxtool` write `0003`. The Makefile changes the header.
 

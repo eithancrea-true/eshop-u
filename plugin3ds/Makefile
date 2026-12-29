@@ -145,6 +145,8 @@ $(basename $(OUTPUT)).elf : $(OFILES)
 # 3gxtool 1.4 writes the "0003" format, which released Luma3DS (13.5) refuses as "Outdated plugin loader".
 # Without a built-in RomFS it only differs from "0002" in the header: the magic and the header size.
 	$(if $(ROMFS),,@printf 2 | dd of=$@ bs=1 seek=7 conv=notrunc status=none && printf '\000\000' | dd of=$@ bs=1 seek=12 conv=notrunc status=none)
+# The version's lowest byte is the series (app/source/main.c, versionOf): 1 since 1.6.0.
+	@printf '\001' | dd of=$@ bs=1 seek=8 conv=notrunc status=none
 
 -include $(DEPENDS)
 

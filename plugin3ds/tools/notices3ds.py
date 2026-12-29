@@ -29,8 +29,8 @@ def line(key, title, text):
     return f'{key}|{flat(title)[:31]}|{flat(text)[:380]}\n'
 
 
-def answer(q, catalog, stores, plugin):
-    """q: the query; plugin: the version the server has."""
+def answer(q, catalog, stores, plugin, series='0'):
+    """q: the query; plugin, series: the version the server has."""
     done = catalog.title_name(q.get('done', ''))
     if q.get('done'):
         # the same program again another day is another notification
@@ -40,7 +40,7 @@ def answer(q, catalog, stores, plugin):
         return line(f'm{datetime.datetime.now():%y%m%d%H%M}', t('Plaza Mii de StreetPass'), t('Te espera un Mii especial. ¡Ve a conocerlo!') if q['miis'] == '1'
                     else t('Te esperan {} Miis especiales. ¡Ve a conocerlos!').format(q['miis'][:2]))
     rows = []
-    if q.get('plugin') and number(q['plugin']) < number(plugin):
+    if q.get('plugin') and (q.get('series', '0'), number(q['plugin'])) < (series, number(plugin)):
         rows.append(line('v' + plugin, t('Actualización de eShop-U'), t('Ya está la versión {}. Ábrela desde eShop-U Config.').format(plugin)))
     for n in stores.news(lang())['news']['news_entry'][:2]:
         if recent(n['date']):

@@ -6,12 +6,15 @@ TARGET   := eshopu-config
 APP_NAME := eShop-U Config
 APP_DESC := Sets up eShop-U: plugin, patches and server
 APP_AUTH := eShop-U
-APP_VERSION ?= 1.10.1
+APP_VERSION ?= 1.6.0
+# The .cia's own version number. It only goes up, one more in each release: consoles refuse a lower or equal one.
+# (Before 1.6.0 it was made from APP_VERSION, and the last one, 1.10.1, was 1185.)
+APP_BUILD ?= 1186
 include $(DEVKITARM)/3ds_rules
 
 ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS  := -Wall -Wextra -O2 -mword-relocations -ffunction-sections -fdata-sections $(ARCH) -D__3DS__ \
-           -I$(CTRULIB)/include -I../Includes -DAPP_VERSION=\"$(APP_VERSION)\" $(DEFINES)
+           -I$(CTRULIB)/include -I../Includes -DAPP_VERSION=\"$(APP_VERSION)\" -DAPP_BUILD=$(APP_BUILD) $(DEFINES)
 LDFLAGS := -specs=3dsx.specs $(ARCH) -L$(CTRULIB)/lib -Wl,--gc-sections
 PLUGIN  := ../plugin3ds-release.3gx
 
