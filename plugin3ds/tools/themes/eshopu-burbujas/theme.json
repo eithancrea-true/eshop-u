@@ -1,0 +1,15 @@
+{
+ "id": 9000018,
+ "name": "Burbujas",
+ "author": "eShop-U",
+ "description": "Un mar sin fin que se mueve contigo. Cambia los colores del menú.",
+ "music": "",
+ "scroll": "slow",
+ "colors": {
+  "dark": "#0a4a78",
+  "main": "#1592b4",
+  "light": "#7fe0e4",
+  "text": "#ffffff",
+  "paper": "#e2f7f8"
+ }
+}

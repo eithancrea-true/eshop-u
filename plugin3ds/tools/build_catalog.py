@@ -1,0 +1,282 @@
+"""Build the eShop-U catalogue for the genuine Nintendo 3DS eShop from Universal-DB.
+
+Universal-DB (https://db.universal-team.net) is the 3DS homebrew catalogue that Universal-Updater, the
+eShop-U 3DS store page and the Wii U store's 3DS section already use. Only titles with a .cia download
+are listed for now: the eShop installs them to the HOME Menu (the plugin downloads the CIA and installs
+it with AM, like FBI). Each title keeps its own title ID (from its CIA's unique ID). Of the DS and DSi programs only
+the ones chosen in DS are listed.
+
+    python tools/build_catalog.py [--out tools/catalog] [--no-images] [--ds | --versions]
+        --ds: only read the DS ones again; --versions: only what each CIA says of itself (title id and version)
+
+Writes OUT/catalog.json and OUT/i/<slug>-icon.jpg / -banner.jpg (the eShop shows JPEG pictures).
+Needs Pillow for the pictures.
+"""
+import argparse, io, json, os, re, struct, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+import dsi3ds
+
+DB = 'https://db.universal-team.net/data/full.json'
+UA = {'User-Agent': 'eShop-U catalogue builder'}
+SKIP = {'firm', 'exploit'}
+# Universal-DB category -> eShop-U directory (id, Spanish name; the eShop asks in the console's language)
+CATEGORIES = [
+    ('game', 2, 'Juegos', 'Juegos homebrew para Nintendo 3DS.'),
+    ('app', 3, 'Aplicaciones', 'Aplicaciones para tu Nintendo 3DS.'),
+    ('utility', 4, 'Utilidades', 'Herramientas y utilidades.'),
+    ('emulator', 5, 'Emuladores', 'Emuladores de otras consolas.'),
+    ('media', 6, 'Multimedia', 'Música, video y fotos.'),
+    ('save-tool', 7, 'Gestión de datos', 'Copias de seguridad y gestión de datos guardados.'),
+    ('plugin', 8, 'Plugins', 'Plugins y complementos.'),
+    ('ds', 9, 'DS y DSi', 'Homebrew de Nintendo DS y DSi. Se instala en la memoria de la consola.'),
+]
+# DS and DSi programs: Universal-DB slug -> file and its 4 letter code; this server wraps them in a .cia (dsi3ds.py).
+# They need a DSi part, a free licence, no pictures of commercial games, and to work without files next to them (NitroFS is not found in a program started from the HOME Menu). Codes that start
+# with 9 are ours: no Nintendo program has them.
+DS = {
+    'wordle-ds': ('WordleDS.dsi', 'KWRA'),
+    'parkinrampage': ('ParkingRampage.nds', '9PRA'),
+    'pistol-pong-ds': ('Pistol-Pong-DS.nds', '9PPA'),
+    'tic-tac-ds': ('tic-tac-ds.nds', '9TTA'),
+    'dsi-camera': ('dsi-camera.nds', '9CMA'),
+    'ds-micpassthrough': ('ds-micpassthrough.nds', '9MPA'),
+}
+BASE_ID = 50010000000000          # eShop content ids (14 digits): BASE_ID + the CIA's unique id
+DS_BASE_ID = 50020000000000       # the same for DS programs, with their code as a number
+B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+
+def fetch(url, timeout=60):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read()
+
+
+def plain(text, limit):
+    """Universal-DB descriptions are Markdown; the eShop shows plain text."""
+    t = re.sub(r'!\[[^\]]*\]\([^)]*\)', '', text or '')
+    t = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', t)
+    t = re.sub(r'<[^>]+>', '', t)
+    t = re.sub(r'[#*_`>]+', '', t)
+    t = re.sub(r'\n{3,}', '\n\n', t).strip()
+    return t[:limit].rstrip() + ('…' if len(t) > limit else '')
+
+
+def product_code(uid):
+    s = ''
+    for _ in range(4):
+        s, uid = B32[uid % 32] + s, uid // 32
+    return 'CTR-N-' + s
+
+
+def common(x, name, f):
+    return {
+        'slug': x['slug'],
+        'name': (x.get('title') or x['slug'])[:60],
+        'author': (x.get('author') or 'Homebrew')[:40],
+        'description': plain(x.get('long_description') or x.get('description'), 1500)
+                       or plain(x.get('description'), 1500),
+        'categories': [c for c in x.get('categories') or [] if c in {k for k, *_ in CATEGORIES}],
+        'version': x.get('version') or '',
+        'updated': (x.get('updated') or x.get('created') or '')[:10],
+        'created': (x.get('created') or '')[:10],
+        'stars': x.get('stars') or 0,
+        'license': x.get('license_name') or '',
+        'source': x.get('source') or '',
+        'cia': f['url'], 'cia_name': name, 'size': f.get('size') or 0,
+        'icon_src': x.get('icon') or '', 'banner_src': x.get('image') or '',
+        'shot_src': [s['url'] for s in x.get('screenshots') or []
+                     if isinstance(s, dict) and str(s.get('url', '')).startswith('https://')][:4],
+    }
+
+
+def build_ds(raw):
+    items = []
+    for x in raw:
+        name, code = DS.get(x.get('slug')) or ('', '')
+        f = (x.get('downloads') or {}).get(name)
+        if not name:
+            continue
+        if not isinstance(f, dict) or not str(f.get('url', '')).startswith('https://'):
+            print(f"  {x['slug']}: no {name} any more", file=sys.stderr)
+            continue
+        it = common(x, name, f)
+        it.update({'id': DS_BASE_ID + (dsi3ds.title_id(code) & 0xFFFFFFFF), 'title_id': '%016X' % dsi3ds.title_id(code),
+                   'product_code': 'TWL-N-' + code, 'categories': ['ds'] + it['categories'],
+                   'ds_code': code, 'size': dsi3ds.cia_size(it['size'])})
+        items.append(it)
+    return items
+
+
+def build(raw):
+    items, seen = [], set()
+    for x in raw:
+        if '3ds' not in [str(s).lower() for s in x.get('systems') or []]:
+            continue
+        if SKIP & set(x.get('categories') or []) or not x.get('slug'):
+            continue
+        cias = [(n, f) for n, f in (x.get('downloads') or {}).items()
+                if n.lower().endswith('.cia') and isinstance(f, dict) and str(f.get('url', '')).startswith('https://')]
+        uids = [u for u in x.get('unique_ids') or [] if isinstance(u, int) and 0 < u < 0x100000]
+        if not cias or not uids or uids[0] in seen:
+            continue
+        uid = uids[0]
+        seen.add(uid)
+        name, f = cias[0]
+        items.append({
+            'id': BASE_ID + uid,
+            'title_id': '%016X' % (0x0004000000000000 | (uid << 8)),
+            'product_code': product_code(uid), **common(x, name, f),
+        })
+    items.sort(key=lambda it: -it['stars'])
+    return items
+
+
+def cia_title(url):
+    """(title id, title version) of a CIA, reading only the start of the file."""
+    def part(at, n):
+        head = dict(UA, Range=f'bytes={at}-{at + n - 1}')
+        with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=25) as r:
+            if at and r.status != 206:
+                raise OSError('the server sends no parts')
+            return r.read(n)
+    pad = lambda n: (n + 63) & ~63
+    certs, ticket = struct.unpack_from('<II', part(0, 32), 8)
+    tmd = part(pad(0x2020) + pad(certs) + pad(ticket), 0x300)
+    body = 4 + {0x10003: 0x23C, 0x10004: 0x13C, 0x10005: 0x7C}[struct.unpack_from('>I', tmd)[0]]
+    return struct.unpack_from('>Q', tmd, body + 0x4C)[0], struct.unpack_from('>H', tmd, body + 0x9C)[0]
+
+
+def versions(items):
+    """title_version, for the eShop's "Updates". And the CIA's own title id where Universal-DB's list has another one:
+    the eShop looks for the program by it once installed."""
+    def one(it):
+        try:
+            return cia_title(it['cia'])
+        except Exception as e:  # noqa: BLE001 - one file less with a version
+            print(f"  {it['slug']}: {e}", file=sys.stderr)
+    todo = [it for it in items if 'ds' not in it['categories']]
+    with ThreadPoolExecutor(12) as pool:
+        got = list(pool.map(one, todo))
+    ids, tids = {it['id'] for it in items}, {it['title_id'] for it in items}
+    for it, r in zip(todo, got):
+        if not r:
+            continue
+        it['title_version'] = r[1]
+        tid, cid = '%016X' % r[0], BASE_ID + (r[0] >> 8 & 0xFFFFFF)
+        if tid == it['title_id'] or r[0] >> 32 != 0x00040000 or tid in tids or (cid != it['id'] and cid in ids):
+            continue
+        print(f"  {it['slug']}: {it['title_id']} -> {tid}")
+        ids.add(cid)
+        tids.add(tid)
+        it.update({'id': cid, 'title_id': tid, 'product_code': product_code(r[0] >> 8 & 0xFFFFFF)})
+
+
+def picture(src, out, size, mode):
+    """Download a picture and save it as JPEG. mode 'icon': square, 'banner': fit inside size."""
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(fetch(src, 30)))
+        im.seek(0)
+        frames = getattr(im, 'n_frames', 1)
+        if frames > 1 and im.convert('RGB').getcolors(4):     # it starts empty: the frame with the most in it
+            def colours(k):
+                im.seek(k)
+                return len(im.convert('RGB').getcolors(1 << 24))
+            im.seek(max(range(min(frames, 60)), key=colours))
+        im = im.convert('RGBA')
+        bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(bg, im).convert('RGB')
+        if mode == 'icon':
+            # 48x48 like a 3DS icon: the download screen draws other sizes garbled
+            im = im.resize(size, Image.NEAREST if im.width == 48 else Image.LANCZOS)
+        else:
+            im.thumbnail(size, Image.LANCZOS)
+        im.save(out, 'JPEG', quality=88)
+        return True
+    except Exception as e:
+        print(f'  picture {src}: {e}', file=sys.stderr)
+        return False
+
+
+def screenshot(src, out_upper, out_lower):
+    """A 3DS screenshot (top screen above the bottom one, or the top one alone) -> 400x240 / 320x240 JPEGs."""
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(fetch(src, 30)))
+        im.seek(0)
+        im = im.convert('RGB')
+        w, h = im.size
+        lower = None
+        if w * 2 == h or (w, h) == (400, 480):        # both screens, top above bottom
+            upper = im.crop((0, 0, w, h // 2))
+            lower = im.crop((w // 10, h // 2, w - w // 10, h))
+        elif w * 3 == h * 2:                          # a DS's two screens, 4:3 each
+            upper = Image.new('RGB', (400, 240))
+            upper.paste(im.crop((0, 0, w, h // 2)).resize((320, 240), Image.LANCZOS), (40, 0))
+            lower = im.crop((0, h // 2, w, h))
+        else:
+            upper = im
+        upper = upper.resize((400, 240), Image.LANCZOS)
+        upper.save(out_upper, 'JPEG', quality=88)
+        if lower is not None:
+            lower.resize((320, 240), Image.LANCZOS).save(out_lower, 'JPEG', quality=88)
+        return lower is not None
+    except Exception as e:
+        print(f'  screenshot {src}: {e}', file=sys.stderr)
+        return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog'))
+    ap.add_argument('--no-images', action='store_true')
+    ap.add_argument('--ds', action='store_true', help='keep the 3DS programs as they are')
+    ap.add_argument('--versions', action='store_true', help='only read the CIAs again')
+    a = ap.parse_args()
+    if a.versions:
+        path = os.path.join(a.out, 'catalog.json')
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        versions(d['items'])
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        return
+    os.makedirs(os.path.join(a.out, 'i'), exist_ok=True)
+    print('Universal-DB…')
+    raw, kept = json.loads(fetch(DB)), []
+    items = build_ds(raw)
+    print(f'{len(items)} DS titles')
+    if a.ds:
+        with open(os.path.join(a.out, 'catalog.json'), encoding='utf-8') as f:
+            kept = [it for it in json.load(f)['items'] if 'ds' not in it['categories']]
+    else:
+        items += build(raw)
+        print(f'{len(items)} titles in all')
+    if not a.no_images:
+        def pics(it):
+            ok_i = it['icon_src'] and picture(it['icon_src'], os.path.join(a.out, 'i', it['slug'] + '-icon.jpg'), (48, 48), 'icon')
+            ok_b = it['banner_src'] and picture(it['banner_src'], os.path.join(a.out, 'i', it['slug'] + '-banner.jpg'), (400, 240), 'banner')
+            it['icon'] = it['slug'] + '-icon.jpg' if ok_i else ''
+            it['banner'] = it['slug'] + '-banner.jpg' if ok_b else ''
+            it['shots'] = []
+            for n, src in enumerate(it['shot_src']):
+                up, lo = f"{it['slug']}-s{n}u.jpg", f"{it['slug']}-s{n}l.jpg"
+                r = screenshot(src, os.path.join(a.out, 'i', up), os.path.join(a.out, 'i', lo))
+                if r is not None:
+                    it['shots'].append({'upper': up, 'lower': lo if r else ''})
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(pics, items))
+    if not a.ds:
+        versions(items)
+    items = sorted(kept + items, key=lambda it: -it['stars'])
+    cats = [{'key': k, 'id': i, 'name': n, 'description': d, 'count': sum(k in it['categories'] for it in items)}
+            for k, i, n, d in CATEGORIES]
+    with open(os.path.join(a.out, 'catalog.json'), 'w', encoding='utf-8') as f:
+        json.dump({'v': 1, 'at': int(time.time()), 'source': 'Universal-DB (db.universal-team.net)',
+                   'categories': cats, 'items': items}, f, ensure_ascii=False, indent=1)
+    print('done:', os.path.join(a.out, 'catalog.json'))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

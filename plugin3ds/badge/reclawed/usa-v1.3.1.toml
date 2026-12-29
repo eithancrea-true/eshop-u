@@ -1,0 +1,656 @@
+# Badge Arcade Reclawed - patch definition
+#
+# Target: Nintendo Badge Arcade USA v1.3.1
+#   base title   0004000000153500
+#   update title 0004000E00153500 (its .code is the one that runs)
+#
+# Port of eur-v1.3.1.toml. The USA code is the EUR code with one function
+# (hall entry, EUR 0x2D62AC) 0x10 bytes shorter: addresses up to 0x2D6298 are
+# the same, later text addresses are 0x10 lower, the hall hook moved to
+# 0x2D6394, and ro/data/bss (all pointers used by the caves) are unchanged.
+# Every site was compared against the EUR code with its surrounding
+# instructions; see docs/ for what each patch does.
+#
+# Addresses are virtual addresses in the decompressed .code (text base 0x100000).
+# `original` is optional; when present, `build_ips.py --check` verifies it against
+# your own dumped code before writing anything.
+#
+# `asm` may reference variables from [vars] as ${name}. Values can be overridden on
+# the command line:  python3 tools/build_ips.py --set plays=25
+#
+
+[meta]
+name      = "Badge Arcade Reclawed"
+region    = "USA"            # used to name build/<region>/ and the release zip
+version   = "1.3.1"
+title_id  = "0004000000153500"
+code_base = 0x100000
+# Exactly which code this patch is for, so the installer app can match it to
+# the game on the console: "update" (the update title runs) or "base" (no
+# update installed), and that title's version as the system reports it.
+code_title   = "update"       # 0004000E00153500
+code_version = 5136           # v1.3.1
+
+[vars]
+plays       = 10           # free plays per crane visit (1-255)
+
+# ---------------------------------------------------------------------------
+# Title screen: boot without the network
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x33D3B8
+original    = "mov r0, #0x5"
+asm         = "mov r0, #0x26"
+description = "Title state 0x04: after save-data load go to LoadingData (0x26), not ConnectingNetwork (0x05)"
+
+[[patch]]
+address     = 0x33F870
+original    = "mov r0, #0x2b"
+asm         = "mov r0, #0x33"
+description = "Title state 0x28: after local load go to WritingData (0x33), not the NEX download (0x2B)"
+
+[[patch]]
+address     = 0x2D6394
+original    = "ldr r0, [r8]"
+asm         = "bl #0x3d7a2c"
+description = "Hall entry, before the new-player check: load saved badges if the title didn't (cave)"
+
+[[patch]]
+address     = 0x33F7BC
+original    = "push {r4, r5, r6, lr}"
+asm         = "b #0x3d7a24"
+description = "Title state 0x28 handler entry: load saved badges first (cave), whichever way the state exits"
+
+[[patch]]
+address     = 0x34110C
+original    = "beq #0x34115c"
+asm         = "nop"
+description = "Title state 0x34: never enter DataSalvage (it needs the server)"
+
+[[patch]]
+address     = 0x3413FC
+original    = "mov r0, #0x37"
+asm         = "mov r0, #0x39"
+description = "Title state 0x36: skip the NEX upload of recovery plays, go to final setup (0x39)"
+
+[[patch]]
+address     = 0x3412DC
+original    = "mov r0, #0x5"
+asm         = "mov r0, #0x39"
+description = "Title state 0x27: local-data validation goes to final setup instead of connecting"
+
+# ---------------------------------------------------------------------------
+# Hall: pretend the NEX login succeeded
+# sb = &gGameData (0x42BE68). The hall logic only runs when the network mode at
+# +0x71A04 is 2, so set it, then jump to the "login OK" branch (state 0x4B).
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x2EFB60
+asm         = """
+    ldr r0, [sb]
+    add r0, r0, #0x71000
+    mov r1, #2
+    str r1, [r0, #0xa04]
+    b #0x2efdbc
+"""
+description = "Hall state 0x44: set network mode = 2 and jump to the connection-success branch"
+
+# ---------------------------------------------------------------------------
+# Cranes: free plays (game variable 0x0C = Bonus_FreePlaySum)
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x2DFD1C
+original    = "bl #0x25a20c"
+asm         = "mov r0, #${plays}"
+description = "Crane entry: Bonus_FreePlaySum check reads as ${plays}"
+
+[[patch]]
+address     = 0x2DFD38
+original    = "bl #0x25a20c"
+asm         = "mov r0, #${plays}"
+description = "Crane entry: Bonus_FreePlaySum value used for the session = ${plays}"
+
+# ---------------------------------------------------------------------------
+# Server request status -> success (0 = pending, 1 = success, else error)
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x304E78
+original    = "bl #0x253798"
+asm         = "mov r0, #1"
+description = "Practice Catcher start request (type 0x81)"
+
+[[patch]]
+address     = 0x2E1480
+original    = "bl #0x253798"
+asm         = "bl #0x3d7a28"
+description = "Crane end-of-session save (type 0x61 / 0x800): export won badges to HOME, pending until written (cave)"
+
+[[patch]]
+address     = 0x312590
+original    = "bl #0x253798"
+asm         = "bl #0x3d7a28"
+description = "Tutorial crane (first play) end-of-session save (type 0x261 / 0x800): same as 0x2E1480"
+
+[[patch]]
+address     = 0x305630
+original    = "bl #0x253798"
+asm         = "mov r0, #1"
+description = "Practice Catcher result save (type 0x101)"
+
+# ---------------------------------------------------------------------------
+# HOME badge box
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x25163C
+original    = "push {r4, r5, r6, lr}"
+asm         = "b #0x3d7a30"
+description = "Jump to the HOME badge box (Y in the badge book): reload the HOME badge data first (cave)"
+
+# ---------------------------------------------------------------------------
+# Settings block, filled in by the installer app
+#
+# One patch for every console: the installer finds this block by its magic
+# ("RCLW" "CFG1") and writes the values for the console it installs on, before
+# saving code.ips (installer/source/ipscfg.h). As built, the block holds no
+# date and selects the built-in machines: the only setting that works on any
+# console. The installer switches it to the console's SpotPass week whenever
+# boss.sarc is usable.
+#   +0x00  "RCLW" "CFG1"   magic and format
+#   +0x08  anchor          first day of the SpotPass week, ms since 2000-01-01 (u64)
+#   +0x10  catalog mode    0 = SpotPass week (boss.sarc), 1 = built-in catalog
+# It lives in the zero padding at the end of .rodata (read-only, not code).
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x4237A0
+require_empty = true
+asm         = """
+    .word 0x574c4352          @ "RCLW"
+    .word 0x31474643          @ "CFG1"
+    .word 0                   @ anchor, low word  } set by the installer
+    .word 0                   @ anchor, high word }
+    .word 1                   @ catalog mode: built-in until the installer sets it
+"""
+description = "Settings block: no anchor, built-in machines (the installer writes the console's values)"
+
+# ---------------------------------------------------------------------------
+# Catalog mode 1: play the built-in machines, ignore boss.sarc
+#
+# Title state 0x26 (LoadingData) runs five jobs in order; status words at
+# scene +0x3FC/+0x400/+0x404/+0x408/+0x40C (0 idle, 1 running, 2 done, else
+# the SD-card error, state 0x1D). Each job's callback sets its own word:
+#   job 1 (+0x3FC) opens boss.sarc and allbadge.sarc in extdata as archives
+#         0 and 1; fails with 3 when they are missing
+#   job 2 (+0x400) main schedule, from archive 0 (empty if it isn't open)
+#   job 3 (+0x404) default schedule, from the RomFS
+#   job 4 (+0x408) prize catalog
+#   job 5 (+0x40C) SpotPass message flows named in the main schedule; fails
+#         with 3 when there are none
+# In mode 1 jobs 1 and 5 are marked done before they start. The game then
+# runs on its RomFS schedule and built-in catalog pc.sarc, as it does with no
+# SpotPass data; without allbadge.sarc the collection viewer may miss badges
+# that only came with SpotPass data. Mode 0 leaves everything as it was.
+# The hook replaces the first status read, so it runs on every frame of the
+# state; it only touches a status that is still 0.
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x33F5FC
+original    = "ldr r0, [r4, #0x3fc]"
+asm         = "bl #0x153bc0"
+description = "LoadingData: in catalog mode 1, skip the two boss.sarc jobs (dead-function cave)"
+
+[[patch]]
+address     = 0x153BC0
+dead_code   = { size = 1280, sha256 = "8bbfebe68ca8d0b53f9907b4ec3d3e3e343a5f6b23a9f2173683e17040a12731" }
+asm         = """
+    ldr r0, p_cfg
+    ldr r0, [r0, #0x10]       @ catalog mode
+    cmp r0, #1
+    bne done
+    ldr r0, [r4, #0x3fc]      @ job 1: open boss.sarc / allbadge.sarc
+    cmp r0, #0
+    moveq r0, #2
+    streq r0, [r4, #0x3fc]
+    ldr r0, [r4, #0x40c]      @ job 5: SpotPass message flows
+    cmp r0, #0
+    moveq r0, #2
+    streq r0, [r4, #0x40c]
+done:
+    ldr r0, [r4, #0x3fc]      @ replaced instruction
+    bx lr
+p_cfg: .word 0x4237a0         @ settings block
+"""
+description = "Catalog-mode cave (over an unused SDK worker function, 1,280 B)"
+
+# ---------------------------------------------------------------------------
+# Clock remap
+# 0x2B0300 reads the RTC as ms since 2000-01-01. Its final store is redirected to
+# a cave in the .text padding that folds the time into the cached week:
+#   t' = ANCHOR + ((t - ANCHOR) mod WEEK)   (keeps weekday and time of day)
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x2B034C
+original    = "strd r0, r1, [r4]"
+asm         = "b #0x3d79b0"
+description = "Root clock 0x2B0300: redirect final store to the remap cave"
+
+[[patch]]
+address     = 0x3D79B0
+require_empty = true
+asm         = """
+    ldr ip, p_cfg
+    ldr r2, [ip, #8]         @ ANCHOR from the settings block
+    ldr r3, [ip, #12]
+    subs r0, r0, r2          @ d = t - ANCHOR (64-bit)
+    sbc r1, r1, r3
+    ldr ip, week
+neg:                         @ while d < 0: d += WEEK
+    cmp r1, #0
+    bge pos
+    adds r0, r0, ip
+    adc r1, r1, #0
+    b neg
+pos:                         @ while d >= WEEK: d -= WEEK
+    cmp r1, #0
+    bne sub_
+    cmp r0, ip
+    blo done
+sub_:
+    subs r0, r0, ip
+    sbc r1, r1, #0
+    b pos
+done:                        @ t' = ANCHOR + d, then the original epilogue
+    adds r0, r0, r2
+    adc r1, r1, r3
+    strd r0, r1, [r4]
+    add sp, sp, #0x14
+    pop {r4, r5, pc}
+p_cfg:  .word 0x4237a0        @ settings block
+week:   .word ${week_ms}
+"""
+description = "Clock remap cave (in .text padding), anchor from the settings block"
+
+# ---------------------------------------------------------------------------
+# Local persistence of won badges
+#
+# Online, the server kept one signed progress blob: counters plus the own-badge
+# list (MessagePack: PrizeNodes / PrizeCounts / OwnedBookPages) and an HMAC.
+# The game builds it with 0x24A63C(game, &buf, &len) and, at boot, parsed the
+# downloaded copy with 0x239E78(game, buf, len).
+#
+# Offline we keep that blob in a file in the game's own extdata:
+#   save: every time the save manager writes "savedata" (call at 0x2CDDB4),
+#         build the blob with 0x24A63C and write [len][blob] to extdata:/reclawed
+#   load: title state 0x28 (where the NEX download used to start) reads the
+#         file and hands it to 0x239E78; states 0x33/0x35 then export to HOME
+#
+# Details that matter (found on hardware):
+# - The game writes savedata at boot before state 0x28. Saving then would
+#   overwrite the file with an empty list, so saves are skipped until the load
+#   has run (flag in the unused tail of the .bss page, 0x4CBFF0, zero at boot).
+# - Extdata files have a fixed size and blocks never written fail to read back,
+#   so the whole file (0x49000 bytes) is written every time.
+# - The blob lives at gGameData+0x418 (the upload buffer). The word before it
+#   is borrowed for the length header and restored right after.
+# - File helpers are the game's own, as used for "savedata" by 0x2CE850:
+#   0x25B6EC(archives, 2) extdata archive, 0x270EC4 open, 0x2727F0 read,
+#   0x270DC8 write, 0x272908 close, 0x25B09C create, 0x25E12C/0x25DFD8 guard.
+# - A missing or damaged file fails the HMAC check in 0x239E78 and is ignored.
+# ---------------------------------------------------------------------------
+
+[[patch]]
+address     = 0x2CDDB4
+original    = "bl #0x2ce850"
+asm         = "bl #0x3d7a20"
+description = "Save manager: after writing savedata, also save the progress blob"
+
+[[patch]]
+address     = 0x3D7A20
+require_empty = true
+asm         = """
+    b save_hook               @ 0x3D7A20, from 0x2CDDB4
+    b state28_hook            @ 0x3D7A24, from 0x33F7BC
+    b export_hook             @ 0x3D7A28, from 0x2E1480 / 0x312590
+    b hall_hook               @ 0x3D7A2C, from 0x2D6394
+    b badgebox_hook           @ 0x3D7A30, from 0x25163C
+
+@ --- "open the HOME badge box" (0x25163C: jump to HOME with "ASHP",3; Y in
+@ the badge book and the in-game box). Badges exported after a crane session
+@ only showed up there after the in-game badge box had been opened once; that
+@ box opens with a synchronous pass over BADGE: (0x2F2200: remount, reloading
+@ the registry from the SD, commit, unmount). Run the same pass, with no
+@ badges to check, right before the jump. Skipped while an export is running
+@ (exporter [mgr+0x3C] +0xC8). -------------------------------------------------
+badgebox_hook:
+    push {r0, r1, r2, r3, ip, lr}
+    ldr r0, p_badgemgr
+    ldr r0, [r0]
+    cmp r0, #0
+    beq bb_out
+    ldr r1, [r0, #0x3c]
+    ldrb r1, [r1, #0xc8]
+    cmp r1, #0
+    bne bb_out
+    mov r1, #0
+    mov r2, #0
+    mov r3, #0
+    bl #0x2f2200
+bb_out:
+    pop {r0, r1, r2, r3, ip, lr}
+    push {r4, r5, r6, lr}      @ replaced instruction
+    b #0x251640
+
+@ --- crane end of session: the real status function 0x253798 exported the
+@ prizes to HOME (0x2412F4(badgeMgr, 0)) once the server answered. We skip the
+@ server and run that export ourselves. The crane polls this every frame
+@ (0 = pending, 1 = success), so stay "pending" until the export is done:
+@ it runs as a chain of tasks, and pressing HOME while it's still running
+@ aborts it (exporter +0xC9, set by 0x3065B8) before the badge registry is
+@ written, so the badges never reached the HOME Menu. Exporter = [mgr+0x3C]:
+@ +0xC8 busy, +0xC9 aborted, +0xCA error. Capped, so it can't hang. ---------
+export_hook:
+    push {r4, lr}
+    ldr r4, p_export
+    ldr r0, [r4]
+    cmp r0, #0
+    bne e_wait
+    ldr r0, p_badgemgr         @ first poll: start the export
+    ldr r0, [r0]
+    cmp r0, #0
+    beq e_done
+    mov r1, #0
+    bl #0x2412f4
+    bl mark_owner              @ after the tutorial: no longer a new player
+    mov r0, #1
+    str r0, [r4]               @ export started, polls counted from 1
+e_pending:
+    mov r0, #0                 @ request status: pending
+    pop {r4, pc}
+e_wait:
+    add r0, r0, #1
+    str r0, [r4]
+    ldr r1, export_cap
+    cmp r0, r1
+    bhs e_done                 @ taking too long: let it finish in the background
+    ldr r0, p_badgemgr
+    ldr r0, [r0]
+    ldr r0, [r0, #0x3c]        @ exporter
+    ldrb r1, [r0, #0xc9]
+    ldrb r2, [r0, #0xca]
+    orrs r1, r1, r2
+    bne e_done                 @ aborted or failed: same as before this fix
+    ldrb r1, [r0, #0xc8]
+    cmp r1, #0
+    bne e_pending              @ still exporting
+e_done:
+    mov r0, #0
+    str r0, [r4]
+    mov r0, #1                 @ request status: success
+    pop {r4, pc}
+
+@ --- network mode 0 means "new player": the hall then replays the tutorial.
+@ Online, the download handlers (0x33FC00, 0x30EB84) set it to 2 once the
+@ own-badge list is not empty. Do the same after a load and after a session.
+mark_owner:
+    push {r4, lr}
+    ldr r4, p_game
+    ldr r4, [r4]
+    cmp r4, #0
+    beq m_out
+    add r4, r4, #0x71000
+    ldr r0, [r4, #0xa54]
+    cmp r0, #0
+    beq m_out
+    bl #0x239e44               @ total count of owned badges
+    cmp r0, #0
+    beq m_out
+    ldrb r0, [r4, #0xa04]
+    cmp r0, #0
+    moveq r0, #2
+    streq r0, [r4, #0xa04]
+m_out:
+    pop {r4, pc}
+
+@ --- replaces "bl 0x2CE850" (savedata writer) ------------------------------
+save_hook:
+    push {r4, lr}
+    bl #0x2ce850
+    mov r4, r0                 @ keep the writer's result
+    sub sp, sp, #8
+    ldr r0, p_flag
+    ldr r0, [r0]
+    cmp r0, #0
+    beq h_out                  @ boot load not done yet: don't overwrite the file
+    ldr r0, p_game
+    ldr r0, [r0]
+    cmp r0, #0
+    beq h_out
+    mov r1, #0
+    str r1, [sp]
+    str r1, [sp, #4]
+    mov r1, sp
+    add r2, sp, #4
+    bl #0x24a63c               @ [sp] = blob, [sp+4] = len
+    cmp r0, #0
+    beq h_out
+    ldr r0, [sp]
+    ldr r1, [sp, #4]
+    bl save_blob
+h_out:
+    add sp, sp, #8
+    mov r0, r4
+    pop {r4, pc}
+
+@ --- boot load, run once, from whichever hook comes first:
+@ - title state 0x28 entry (0x33F7BC): the usual path, before the HOME export
+@   of states 0x33/0x35;
+@ - hall entry (0x2D6394), right before the "new player" check: on some saves
+@   LoadingData exits through state 0x27 straight to 0x39 and never reaches 0x28.
+state28_hook:
+    push {r0, r1, r2, r3, ip, lr}
+    bl load_once
+    pop {r0, r1, r2, r3, ip, lr}
+    push {r4, r5, r6, lr}      @ replaced instruction
+    b #0x33f7c0
+
+hall_hook:                     @ called with bl from 0x2D6394
+    push {r0, r1, r2, r3, ip, lr}
+    bl load_once
+    pop {r0, r1, r2, r3, ip, lr}
+    ldr r0, [r8]               @ replaced instruction
+    bx lr
+
+load_once:
+    push {r4, lr}
+    ldr r0, p_flag
+    ldr r0, [r0]
+    cmp r0, #0
+    bne lo_out                 @ already loaded this boot
+    ldr r0, p_game
+    ldr r0, [r0]
+    cmp r0, #0
+    beq lo_out
+    add r0, r0, #0x400
+    add r0, r0, #0x18
+    bl load_blob
+    bl mark_owner
+    ldr r1, p_flag
+    mov r0, #1
+    str r0, [r1]               @ saves may now overwrite the file
+lo_out:
+    pop {r4, pc}
+
+@ --- save_blob / load_blob share one frame layout (same as 0x2CE850) -----
+@ [sp] [sp+4] stack args, [sp+8..0x37] file handle, [sp+0x38] guard,
+@ [sp+0x40] path {vtable, name}, [sp+0x50] byte count; r6 archive, r7 file
+
+save_blob:                     @ r0 = blob, r1 = len
+    push {r4, r5, r6, r7, r8, lr}
+    sub sp, sp, #0x58
+    mov r4, r0
+    mov r5, r1
+    ldr r0, max_len
+    cmp r5, r0
+    bhi s_out
+    cmp r5, #0x24
+    blo s_out
+    add r0, sp, #0x38
+    bl #0x25e12c               @ guard on (mounts extdata if needed)
+    bl prep
+    mov r0, r6
+    add r1, sp, #8
+    add r2, sp, #0x40
+    mov r3, #1
+    mov ip, #0
+    str ip, [sp]
+    bl #0x270ec4               @ open for write
+    movs r7, r0
+    bne s_write
+    ldr r0, p_names
+    ldr r0, [r0]
+    adr r1, fname
+    ldr r2, file_size
+    mov r3, #0
+    bl #0x25b09c               @ create (fixed size)
+    cmp r0, #0
+    beq s_done
+    mov r0, r6
+    add r1, sp, #8
+    add r2, sp, #0x40
+    mov r3, #1
+    mov ip, #0
+    str ip, [sp]
+    bl #0x270ec4
+    movs r7, r0
+    beq s_done
+s_write:
+    ldr r8, [r4, #-4]          @ borrow the word before the blob
+    str r5, [r4, #-4]          @ header = len
+    ldr r0, file_size          @ write the whole file, never leave unwritten blocks
+    str r0, [sp]
+    mov r0, #0
+    str r0, [sp, #4]
+    mov r0, r7
+    add r1, sp, #0x50
+    add r2, sp, #8
+    sub r3, r4, #4
+    bl #0x270dc8
+    str r8, [r4, #-4]          @ give the word back
+    mov r0, r7
+    add r1, sp, #8
+    bl #0x272908               @ close
+s_done:
+    bl finish
+s_out:
+    add sp, sp, #0x58
+    pop {r4, r5, r6, r7, r8, pc}
+
+load_blob:                     @ r0 = buffer (gGameData+0x418)
+    push {r4, r5, r6, r7, r8, lr}
+    sub sp, sp, #0x58
+    mov r4, r0
+    mov r5, #0                 @ len, 0 = nothing to parse
+    add r0, sp, #0x38
+    bl #0x25e12c
+    bl prep
+    mov r0, r6
+    add r1, sp, #8
+    add r2, sp, #0x40
+    mov r3, #0
+    str r3, [sp]
+    bl #0x270ec4               @ open for read
+    movs r7, r0
+    beq l_done
+    ldr r8, [r4, #-4]
+    ldr r0, file_size
+    str r0, [sp]
+    mov r0, #0
+    str r0, [sp, #4]
+    str r0, [sp, #0x50]
+    mov r0, r7
+    add r1, sp, #0x50
+    add r2, sp, #8
+    sub r3, r4, #4
+    bl #0x2727f0               @ read the whole file
+    cmp r0, #0
+    beq l_close
+    ldr r0, [sp, #0x50]
+    ldr r1, file_size
+    cmp r0, r1
+    ldreq r5, [r4, #-4]        @ len from header
+l_close:
+    str r8, [r4, #-4]
+    mov r0, r7
+    add r1, sp, #8
+    bl #0x272908
+l_done:
+    bl finish
+    ldr r0, max_len
+    cmp r5, r0
+    bhi l_out
+    cmp r5, #0x24
+    blo l_out
+    ldr r0, p_game
+    ldr r0, [r0]
+    mov r1, r4
+    mov r2, r5
+    bl #0x239e78               @ parse: HMAC check, counters, own-badge list
+l_out:
+    add sp, sp, #0x58
+    pop {r4, r5, r6, r7, r8, pc}
+
+@ shared: archive + empty file handle + path, in the caller's frame
+prep:
+    push {r0, lr}              @ caller's sp+N is sp+N+8 here
+    ldr r0, p_archives
+    ldr r0, [r0]
+    mov r1, #2
+    bl #0x25b6ec
+    mov r6, r0
+    ldr r0, p_handle_vt
+    str r0, [sp, #0x10]
+    mov r0, #0
+    add r1, sp, #0x14
+    mov r2, #11
+p_zero:
+    str r0, [r1], #4
+    subs r2, r2, #1
+    bne p_zero
+    ldr r0, p_path_vt
+    str r0, [sp, #0x48]
+    adr r0, fname
+    str r0, [sp, #0x4c]
+    pop {r0, pc}
+
+@ shared: handle destructor + guard off (as at the end of 0x2CE850)
+finish:
+    push {r0, lr}
+    ldr r0, [sp, #0x18]
+    cmp r0, #0
+    addne r1, sp, #0x10
+    blne #0x272908
+    add r0, sp, #0x40
+    bl #0x25dfd8
+    pop {r0, pc}
+
+p_game:      .word 0x42be68
+p_badgemgr:  .word 0x42be3c
+p_archives:  .word 0x450790
+p_names:     .word 0x42c140     @ [0] = save manager
+p_handle_vt: .word 0x40ec74
+p_path_vt:   .word 0x40f598
+p_flag:      .word 0x4cbff0     @ free word after .bss (same page, zero at boot)
+p_export:    .word 0x4cbfec     @ export_hook: 0 = idle, else polls since the export started
+export_cap:  .word 3600         @ ~1-2 minutes of polls
+file_size:   .word 0x49000      @ read lands in gGameData+0x414..0x49414 (upload buffer)
+max_len:     .word 0x48ffc
+fname:       .word 0x6c636572, 0x64657761, 0     @ "reclawed"
+"""
+description = "Badge persistence cave: save/load the progress blob to extdata:/reclawed"

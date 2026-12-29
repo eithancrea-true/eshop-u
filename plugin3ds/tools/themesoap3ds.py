@@ -1,0 +1,348 @@
+"""eShop-U's answers to the 3DS system's shop module (NIM) for the Theme Shop: catalogue, tickets and downloads.
+
+  POST /ecs/services/ECommerceSOAP   GetAccountStatus (where everything else is), ticket list, tickets
+  POST /cas/services/CatalogingSOAP  ListTitlesEx (packs), ListContentSetsEx (themes), GetContentSizes
+  POST /ias/services/...             only SetCountry is acknowledged
+  POST /nus/services/NetUpdateSOAP   "is there a system update?": always no (see no_update)
+  GET  /ccs/download/<title>/<file>  the packs' files (built from tools/themes/, see themepack3ds.py)
+  POST /ninja/ws/<country>/title/<title>/aocs/!purchase_ctr   "buying" (all themes are free)
+
+Requests that would change the account a console has registered (Register, Unregister...) are refused on purpose.
+Requests carry console identities: only their action and shop fields are logged, and nothing of them is kept.
+Answer formats from shopdeck (Aftendo, GPL-2.0) and BadgeCade's Theme Shop (GPL-2.0-or-later).
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import struct
+import threading
+import time
+import urllib.parse
+import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
+
+import locale3ds as loc
+import themepack3ds as pack3ds
+import plays3ds
+import themebody3ds
+import themes3ds
+import wallet3ds
+
+CACHE = os.path.join(themes3ds.FOLDER, '.cache')
+BASE = 0x0004008C00008F00
+PRODUCT = 'CTR-M-EU%dE'            # a pack's product code
+LOCK = threading.Lock()
+CHECKED = {}          # address -> (theme id, time) of the last download code accepted
+packs_made = {}
+
+
+def theme_files(theme):
+    """{'body_LZ.bin': ..., 'bgm.bcstm': ...}: the theme's own files, or made from its two pictures."""
+    files = {}
+    for name in ('body_LZ.bin', 'bgm.bcstm'):
+        path = os.path.join(theme['path'], name)
+        if os.path.isfile(path):
+            with open(path, 'rb') as f:
+                files[name] = f.read()
+    if 'body_LZ.bin' not in files:
+        body = themebody3ds.body(theme)
+        cached = os.path.join(CACHE, hashlib.sha256(body).hexdigest()[:32] + '.lz')
+        if not os.path.isfile(cached):                     # packing takes some seconds
+            os.makedirs(CACHE, exist_ok=True)
+            with open(cached + '.tmp', 'wb') as f:
+                f.write(pack3ds.lz11_compress(body))
+            os.replace(cached + '.tmp', cached)
+        with open(cached, 'rb') as f:
+            files['body_LZ.bin'] = f.read()
+    return files
+
+
+def pack_version(tid, contents):
+    """A pack's version: one more each time what is in it changes (kept in tools/themes/versions.json)."""
+    path, known = os.path.join(themes3ds.FOLDER, 'versions.json'), {}
+    if os.path.isfile(path):
+        with open(path, encoding='utf-8') as f:
+            known = json.load(f)
+    key, now = f'{tid:016X}', hashlib.sha256(b''.join(hashlib.sha256(d).digest() for _, d in contents)).hexdigest()
+    if known.get(key, {}).get('sum') != now:
+        known[key] = {'version': known.get(key, {}).get('version', 0) + 1, 'sum': now}
+        with open(path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(known, f, indent=1)
+        os.replace(path + '.tmp', path)
+    return known[key]['version']
+
+
+def packs():
+    """{title id: {tmd, files {content id: data}, contents {index: (id, size)}, themes {index: theme}, version}}"""
+    with LOCK:
+        changed = themes3ds.changed()
+        if packs_made.get('at') == changed:
+            return packs_made['packs']
+        groups, result = {}, {}
+        for theme in themes3ds.themes(retired=True):
+            groups.setdefault(theme['id'] // 1000000, {})[theme['id'] % 1000000] = theme
+        for number, themes in groups.items():
+            if not 0 <= number <= 9 or not all(0 < i < 1024 for i in themes):
+                continue
+            tid, code = BASE + number, PRODUCT % number
+            contents = [(0, pack3ds.ncch(tid, pack3ds.index_files(
+                themes, lambda t: themes3ds.rgb565_tiled(themes3ds.picture(t, 'icon.png'))), code))]
+            for index in range(1, max(themes) + 1):   # no gaps: an unused number holds a small filler
+                contents.append((index, pack3ds.ncch(
+                    tid, theme_files(themes[index]) if index in themes else {'empty': b'eShop-U'}, code)))
+            version = pack_version(tid, contents)
+            result[f'{tid:016X}'] = {
+                'version': version, 'held': themes, 'themes': {i: t for i, t in themes.items() if not t.get('retired')}, 'code': code.replace('-', ''),
+                'ticket': 0x0004 << 48 | int(hashlib.sha256(b'eShop-U pack 2 %d' % number).hexdigest(), 16) % (1 << 47),
+                'tmd': pack3ds.tmd(tid, version, contents),
+                'files': {f'{pack3ds.content_id(i, d):08X}': d for i, d in contents},
+                'contents': {i: (pack3ds.content_id(i, d), len(d)) for i, d in contents}}
+        packs_made.update(at=changed, packs=result)
+        return result
+
+
+def tag(name, value):
+    return f'<{name}>{escape(str(value))}</{name}>'
+
+
+def envelope(service, action, asked, body='', error=0, message=''):
+    first = lambda k: (asked.get(k) or [''])[0]
+    return ('<?xml version="1.0" encoding="utf-8"?><soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" '
+            'xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><soapenv:Body>'
+            f'<{action}Response xmlns="urn:{service}.wsapi.broadon.com"><Version>2.0</Version>' + tag('DeviceId', first('DeviceId')) +
+            tag('MessageId', first('MessageId')) + tag('TimeStamp', int(time.time() * 1000)) + tag('ErrorCode', error) +
+            (tag('ErrorMessage', message) if message else '') + body + f'</{action}Response></soapenv:Body></soapenv:Envelope>')
+
+
+def price(item, currency, limit, amount=0):
+    return ('<Prices>' + tag('ItemId', item) + '<Price>' + tag('Amount', amount) + tag('Currency', currency) + '</Price><Limits>' +
+            tag('Limits', limit) + '<LimitKind>PR</LimitKind></Limits><LicenseKind>PERMANENT</LicenseKind></Prices>')
+
+
+def attribute(name, value):
+    return '<Attributes>' + tag('Name', name) + tag('Value', value) + '</Attributes>'
+
+
+def account_status(asked, host, amount):
+    country, region = (asked.get('Country') or ['US'])[0], (asked.get('Region') or ['USA'])[0]
+    url = 'https://' + host
+    body = '<ServiceStandbyMode>false</ServiceStandbyMode>' + tag('AccountId', (asked.get('AccountId') or ['0'])[0]) + \
+        '<AccountStatus>R</AccountStatus><Balance>' + tag('Amount', amount) + tag('Currency', loc.currency()) + \
+        '</Balance><EulaVersion>0</EulaVersion>' + tag('Country', country) + tag('Region', region) + \
+        '<AccountAttributes><Name>LOYALTY_LOGIN_NAME</Name><Value></Value></AccountAttributes>'
+    body += ''.join(tag('TIV', f"{p['ticket']}.0") for p in packs().values())
+    for name, uri in (('ContentPrefixURL', '/ccs/download'), ('UncachedContentPrefixURL', '/ccs/download'),
+                      ('SystemContentPrefixURL', '/ccs/download'), ('SystemUncachedContentPrefixURL', '/ccs/download'),
+                      ('EcsURL', '/ecs/services/ECommerceSOAP'), ('IasURL', '/ias/services/IdentityAuthenticationSOAP'),
+                      ('CasURL', '/cas/services/CatalogingSOAP')):
+        body += '<ServiceURLs>' + tag('Name', name) + tag('URI', url + uri) + '</ServiceURLs>'
+    # the shop asks first whether the system is up to date: see no_update()
+    body += '<ServiceURLs>' + tag('Name', 'NusURL') + tag('URI', url + '/nus/services/NetUpdateSOAP') + '</ServiceURLs>'
+    return body + '<IVSSyncFlag>false</IVSSyncFlag><CountryAttribits>15</CountryAttribits>'
+
+
+def list_titles(asked):
+    currency = loc.currency()
+    found = [(t.upper(), packs()[t.upper()]) for t in asked.get('TitleId', []) if t.upper() in packs()]
+    body = tag('ListResultTotalSize', len(found))
+    for tid, p in found:
+        body += '<Titles>' + tag('TitleId', tid) + attribute('MaxUserFileSize', sum(s for _, s in p['contents'].values())) + \
+            attribute('Version', p['version']) + price(int(tid[-2:], 16) + 1, currency, 1) + '</Titles>'
+    return body
+
+
+def list_sets(asked):
+    """The themes. With a download code the console looks for the code's kind (type_code) instead of a theme: it wants
+    just that theme, of the type DATA_ITEM and with a price in GUNIT (what a code pays with), or it says 009-1204."""
+    currency = loc.currency()
+    names = asked.get('Attributes', [])
+    rows = []
+    texts = {v for k, part in asked.items() if k != 'from' for x in part for v in (x.values() if isinstance(x, dict) else [x])}
+    coded = {t['id'] for p in packs().values() for t in p['themes'].values() if type_code(t) in texts}
+    last = CHECKED.get(asked.get('from'), (0, 0))
+    if not coded and 'sys.ItemType' in names and time.time() - last[1] < 300:      # only the code screen asks for it
+        coded = {last[0]}
+    for tid in (packs() if coded else asked.get('TitleId', [])):
+        p = packs().get(tid.upper())
+        for index, theme in sorted(p['themes'].items()) if p else []:
+            if coded and theme['id'] not in coded:
+                continue
+            values = {'sys.ItemType': 'DATA_ITEM',
+                      'PUBLISHER_NAME': theme['author'], 'ITEM_CODE': f"{theme['id']:08d}", 'TitleVersion': p['version'],
+                      'sys.ItemCode': f"{p['code']}{index:08d}", 'sys.AllowContentOverlap': 'N',
+                      'NewSince': int(os.path.getmtime(os.path.join(theme['path'], 'theme.json'))) * 1000,
+                      'NA_FORMAT_VERSION': 1, 'MaxUserFileSize': p['contents'][index][1]}
+            wanted = {'ITEM_CODE': values['ITEM_CODE'], 'sys.ItemCode': values['sys.ItemCode']}
+            if any(f.get('FilterType') == '==' and f.get('Name') in wanted and wanted[f['Name']] != f.get('Value')
+                   for f in asked.get('filters', [])):
+                continue
+            body = '<Contents>' + tag('TitleId', tid.upper()) + '<Contents><TitleIncluded>true</TitleIncluded>' + \
+                tag('ContentIndex', index) + '</Contents>'
+            for name in names:
+                lang = name[-2:].lower() if name[-2:].lower() in loc.LANGS else None      # NA_NAME_ES...
+                value = loc.t(theme['name'], lang) if name.startswith('NA_NAME_') else index if name.startswith('NA_ICON_INDEX_') else \
+                    loc.t(theme.get('description') or theme['name'], lang) if name.startswith('NA_DESCRIPTION_SHORT_') else \
+                    loc.t('Tema gratuito de eShop-U', lang) if name.startswith('NA_DISCLAIMER_') else values.get(name)
+                if value is not None:
+                    body += attribute(name, value)
+            # no age rating: ESRB and the others never rated these themes, so none is claimed
+            rows.append(body + (price(theme['id'], 'GUNIT', 0, 1) if coded else price(theme['id'], currency, 0)) + '</Contents>')
+    start, many = int((asked.get('ListResultOffset') or ['0'])[0]), int((asked.get('ListResultLimit') or ['200'])[0])
+    return tag('ListResultTotalSize', len(rows)) + ''.join(rows[start:start + many])
+
+
+def content_sizes(asked):
+    p = packs().get((asked.get('TitleId') or [''])[0].upper())
+    if not p:
+        return ''
+    indexes = [int(i) for part in asked.get('ContentIndex', []) for i in part.split(',') if i.strip().isdigit()]
+    return ''.join(tag('ContentSize', '%08X,%d,%d' % (p['contents'][i][0], i, p['contents'][i][1])) for i in indexes if i in p['contents']) + \
+        tag('TMDSize', len(p['tmd'])) + tag('MaxContentIndex', max(p['contents']))
+
+
+def theme_code(theme):
+    """The theme's download code: always the same, made like the programs'. The website shows it (site_themes.py)."""
+    return wallet3ds.auto_code(f"theme {theme['id']:08d}")
+
+
+def type_code(theme):
+    """What the console asks the catalogue for after a code is accepted: it only takes nine characters."""
+    return f"{theme['id']:09d}"
+
+
+def by_code(code):
+    """(title id, pack, content index, theme) of a download code, or None."""
+    code = wallet3ds.clean(code)
+    return next(((tid, p, i, t) for tid, p in packs().items() for i, t in p['themes'].items() if code and theme_code(t) == code), None)
+
+
+def tickets(asked, owned, store):
+    """The pack's ticket: content 0 (names and icons) and the themes this console got. With a theme already in it the
+    shop answers 009-1004 (already acquired) instead of downloading it."""
+    body = '<ServiceStandbyMode>false</ServiceStandbyMode>'
+    chain = pack3ds.certs()
+    for number in asked.get('TicketId', []):
+        for tid, p in packs().items():
+            if number == str(p['ticket']):
+                data = pack3ds.ticket(int(tid, 16), p['ticket'], [0, *(i for i, t in p['held'].items() if t['id'] in owned)])
+                body += tag('ETickets', base64.b64encode(data).decode())
+        played = plays3ds.bought(store, number)
+        body += tag('ETickets', played) if played else ''
+    return body + tag('Certs', base64.b64encode(chain['ca']).decode()) + tag('Certs', base64.b64encode(chain['xs']).decode())
+
+
+def taxes(asked):
+    """The buy window's tax line: themes are free and Badge Arcade's plays cost play money, without tax.
+    A zero is written "0" (the shop stops on "0.00")."""
+    country = (asked.get('Country') or ['US'])[0]
+    cost = {i: loc.plain(plays3ds.price(i)) for i in asked.get('Items', [])}
+    total = loc.plain(sum(plays3ds.price(i) for i in asked.get('Items', [])))
+    items = ''.join('<ItemTaxes>' + tag('ItemId', i) + '<TaxCategory>DD</TaxCategory><TotalTax>0</TotalTax>' +
+                    tag('PreTaxAmount', cost[i]) + tag('AfterTaxAmount', cost[i]) +
+                    '<Taxes><TaxType>VAT</TaxType><TaxAmount>0</TaxAmount><TaxRate>0.0</TaxRate></Taxes><Discounts>0</Discounts></ItemTaxes>'
+                    for i in asked.get('Items', []))
+    return '<ServiceStandbyMode>false</ServiceStandbyMode><LocationTaxes><TaxLocationId>71662</TaxLocationId>' + tag('Description', country) + \
+        items + '<TaxGrandTotal>0</TaxGrandTotal>' + tag('PreTaxGrandTotal', total) + tag('AfterTaxGrandTotal', total) + \
+        '<DiscountsTotal>0</DiscountsTotal>' + tag('Currency', loc.currency()) + '<TaxExcluded>true</TaxExcluded></LocationTaxes>'
+
+
+def money(asked, amount):
+    return '<ServiceStandbyMode>false</ServiceStandbyMode><Balance>' + tag('Amount', amount) + tag('Currency', loc.currency()) + '</Balance>'
+
+
+SYSTEM_HASH = hashlib.md5(b'eShop-U: no system update').hexdigest().upper()   # any fixed value: only compared with itself
+
+
+def no_update(asked, host):
+    """The Theme Shop stops unless the system update check answers. Ours always says "up to date": it repeats one title
+    and version from the console's own list. No system file, ticket or newer version is ever offered."""
+    own = next(t for t in asked.get('filters', []) if (t.get('TitleId') or '').isdigit() and (t.get('Version') or '').isdigit())
+    url = f'https://{host}/ccs/download'
+    return tag('ContentPrefixURL', url) + tag('UncachedContentPrefixURL', url) + '<TitleVersion>' + \
+        tag('TitleId', f"{int(own['TitleId']):016X}") + tag('Version', own['Version']) + \
+        '<FsSize>0</FsSize><TicketSize>848</TicketSize><TMDSize>0</TMDSize></TitleVersion><UploadAuditData>0</UploadAuditData>' + \
+        tag('TitleHash', SYSTEM_HASH)
+
+
+def soap(service, body, host, log, shelf, address):
+    root = ET.fromstring(body)
+    call = next(e for e in root if e.tag.endswith('Body'))[0]
+    action, asked = call.tag.rsplit('}', 1)[-1], {}
+    for e in call:
+        name = e.tag.rsplit('}', 1)[-1]
+        if len(e):
+            asked.setdefault('filters', []).append({c.tag.rsplit('}', 1)[-1]: c.text for c in e})
+        else:
+            asked.setdefault(name, []).append(e.text or '')
+    shown = {'titles': len(asked.get('filters', []))} if service == 'nus' else {k: v for k, v in asked.items() if k in ('TitleId', 'ContentIndex', 'Attributes', 'filters', 'Country', 'Region', 'ApplicationId',
+                                                    'ListResultLimit', 'ListResultOffset')}
+    log(f'  {service} {action} {json.dumps(shown)} fields {sorted(asked)}')
+    loc.visit((asked.get('Country') or [''])[0])
+    loc.speak((asked.get('Language') or [''])[0].lower())
+    asked['from'] = address
+    device = (asked.get('DeviceId') or [''])[0]
+    if service == 'ecs' and device:
+        shelf.seen(address, device)
+    amount = shelf.balance(device) if device else 0      # play money, whole
+    answers = {('cas', 'ListTitlesEx'): list_titles, ('cas', 'ListContentSetsEx'): list_sets, ('cas', 'GetContentSizes'): content_sizes,
+               ('ecs', 'AccountGetETickets'): lambda a: tickets(a, shelf.owned(device), shelf.store), ('ecs', 'GetTaxes'): taxes, ('ecs', 'AccountCheckBalance'): lambda a: money(a, amount),
+               ('ecs', 'CurrencyAccountsCheckBalance'): lambda a: money(a, amount),
+               ('cas', 'ListItems'): lambda a: plays3ds.list_items(a, tag, attribute),
+               ('nus', 'GetSystemTitleHash'): lambda a: tag('TitleHash', SYSTEM_HASH), ('nus', 'GetSystemUpdate'): lambda a: no_update(a, host), ('ecs', 'GetAccountStatus'): lambda a: account_status(a, host, amount),
+               ('ecs', 'AccountListETicketIds'): lambda a: '<ServiceStandbyMode>false</ServiceStandbyMode>' +
+               ''.join(tag('TIV', f"{p['ticket']}.0") for p in packs().values())}
+    if (service, action) in answers:
+        return envelope(service, action, asked, answers[service, action](asked))
+    if (service, action) in (('ias', 'SetCountry'), ('ecs', 'GetStandbyMode'), ('ecs', 'DeleteSavedCard')):   # (no card is ever kept here)
+        return envelope(service, action, asked, '<ServiceStandbyMode>false</ServiceStandbyMode>')
+    log(f'  {service} {action}: not answered on purpose or not known yet')
+    return envelope(service, action, asked, error=1, message='eShop-U: not available')
+
+
+def answer(method, path, body, host, log, shelf, address, session):
+    """(status, body, content type) for one of the system's shop addresses, or None if it is not one."""
+    m = re.fullmatch(r'/(ecs|cas|ias|nus)/services/\w+', path)
+    if m and method == 'POST':
+        try:
+            return 200, soap(m.group(1), body, host, log, shelf, address), 'text/xml; charset=utf-8'
+        except (ET.ParseError, StopIteration, IndexError, ValueError) as e:
+            log(f'  {m.group(1)}: bad request ({type(e).__name__})')
+            return 400, '', 'text/plain'
+    m = re.fullmatch(r'/ccs/download/(\w{16})/(?:(tmd)(?:\.\d+)?|(\w{8}))', path)
+    if m:
+        p = packs().get(m.group(1).upper())
+        data = p and (p['tmd'] if m.group(2) else p['files'].get(m.group(3).upper()))
+        return (200, data, 'application/octet-stream') if data else (404, b'', 'text/plain')
+    form = urllib.parse.parse_qs(body.decode('latin-1')) if path.startswith('/ninja/') else {}
+    coded = by_code((form.get('card_number') or [''])[0]) if form else None
+    if coded and path == '/ninja/ws/redeemable_card/!check':
+        tid, p, index, theme = coded
+        size = {'title_id': tid, 'content_size': p['contents'][index][1], 'title_version': p['version']}
+        CHECKED[address] = theme['id'], time.time()
+        log(f"  code of the theme {theme['id']}")
+        return 200, json.dumps({'redeemable_card': {
+            'number': form['card_number'][0], 'type_code': type_code(theme), 'reference_title_id': tid, 'title_ec_info': size, 'aoc_ec_info': size,
+            'contents': {'content': [{'aoc': {
+                'id': theme['id'], 'name': loc.t(theme['name']), 'title_id': tid, 'data_title_id': tid, 'item_id': theme['id'],
+                'item_code': f"{theme['id']:08d}", 'content_indexes': {'content_index': [index], 'variation': int(tid[-2:], 16)}}}]}}},
+            ensure_ascii=False), 'application/json'
+    m = re.fullmatch(r'/ninja/ws/(\w\w)/title/(\w{16})/aocs/!(?:purchase|redeem)(?:_ctr)?', path)
+    if m:
+        # the address names the shop itself (0004000000008F00), so the pack is found by the themes asked for
+        asked = {coded[3]['id']} if coded else {
+            int(v) for k in ('item_id[]', 'item_id') for x in form.get(k, []) for v in x.split(',') if v.strip().isdigit()}
+        tid, p, got = next(((t, p, sorted(have)) for t, p in packs().items()
+                            if (have := asked & {x['id'] for x in p['themes'].values()})), ('', None, []))
+        if not p:
+            log('  no such theme here')
+            return 404, json.dumps({'error': {'code': '2404', 'message': loc.t('eShop-U: tema no encontrado')}}), 'application/json'
+        kept = shelf.add(session, address, got)
+        log(f'  themes got: {got}' + ('' if kept else ', but the console is not known: not in its ticket'))
+        if not kept:
+            return 400, json.dumps({'error': {'code': '3010', 'message': loc.t('eShop-U: vuelve a abrir la Tienda de Temas')}}), 'application/json'
+        return 200, json.dumps({'transaction_results': {'transaction_result': [{
+            'transaction_id': 1, 'title_id': tid, 'ticket_id': p['ticket'], 'integrated_account': True,
+            'post_balance': loc.money(0)}]}}), 'application/json'
+    return None

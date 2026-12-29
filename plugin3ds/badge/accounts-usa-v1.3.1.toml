@@ -1,0 +1,44 @@
+# eShop-U addition to Reclawed's USA v1.3.1 patch: any account (Nintendo, Pretendo) or none.
+# The three places come from badge-arcade-offline by GrouchoGlasses42 and Badge Arcade Pretendo Bridge by
+# PaulLuisDerwort (MIT), which know them for the EUR game. USA has the same code: the same addresses up to
+# 0x2D6298 and 0x10 less after it (see reclawed/usa-v1.3.1.toml).
+
+[[patch]]
+address     = 0x3434DC        # EUR 0x3434EC
+asm         = "b #0x3d7f00"
+description = "Title state 0x02 (is there a network account?): go on to the save data (0x04) in any case"
+
+[[patch]]
+address     = 0x290654
+asm         = "b #0x3d7f20"
+description = "Account's persistent id: 1 when there is no account, because the game does not save with 0"
+
+[[patch]]
+address     = 0x2CD6CC
+asm         = """
+    mov r0, #1
+    bx lr
+"""
+description = "Save data made with another account: accept it (the next save notes the account in use)"
+
+[[patch]]
+address     = 0x3D7F00        # the end of .text's padding, after Reclawed's own caves
+asm         = """
+    mov r1, #0
+    strb r1, [r0, #0x1c0]
+    strb r1, [r0, #0x1c2]
+    mov r1, #4
+    str r1, [r0, #0x1bc]
+    mov r0, r1
+    bx lr
+    nop
+    push {r4, lr}             @ 0x3D7F20
+    bl original
+    cmp r0, #0
+    moveq r0, #1
+    pop {r4, pc}
+original:
+    push {r3, r4, r5, r6, r7, lr}   @ the instruction replaced at 0x290654
+    b #0x290658
+"""
+description = "Both caves"

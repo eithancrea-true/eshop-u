@@ -18,6 +18,7 @@ Requests to the API carry the session token in the X-Admin header (not a cookie)
 page in the browser cannot act as the admin.
 """
 
+import base64
 import hashlib
 import hmac
 import json
@@ -26,6 +27,9 @@ import re
 import secrets
 import threading
 import time
+
+import cia3ds
+import mii3ds
 
 BASE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SHOP = os.path.join(BASE, "shop")
@@ -50,6 +54,7 @@ MAX_UPLOAD = 512 * 1024 * 1024
 SESSION_TTL = 12 * 3600
 
 lock = threading.RLock()
+NET_API = {}           # calls that go out to the internet (server/github_updates.py)
 sessions = {}          # token -> expiry
 fails = {}             # ip -> [count, first failure time]
 
@@ -228,6 +233,8 @@ def handle(h, method):
             return send(h, {"ok": 1, "token": new_session()})
         if not valid(h.headers.get("X-Admin")):
             return send(h, {"ok": 0, "err": "login"}, 401)
+        if what in NET_API:    # they ask GitHub: without the lock, so the store keeps working meanwhile
+            return send(h, NET_API[what](q))
         fn = API.get(what)
         if not fn:
             return send(h, {"ok": 0, "err": "unknown"}, 404)
@@ -247,12 +254,12 @@ def send(h, obj, code=200):
 
 
 def upload(h):
-    """Raw body upload: /admin/api/upload?id=<item>&kind=file|icon|banner|shot&name=<file name>."""
+    """Raw body upload: /admin/api/upload?id=<item>&kind=file|cia|icon|banner|shot&name=<file name>."""
     from urllib.parse import parse_qs, urlsplit
     q = {k: v[0] for k, v in parse_qs(urlsplit(h.path).query).items()}
     item, kind, name = q.get("id", ""), q.get("kind", ""), os.path.basename(q.get("name", ""))
     n = int(h.headers.get("Content-Length") or 0)
-    if not ID_RE.match(item) or kind not in ("file", "icon", "banner", "shot") or not FILE_RE.match(name):
+    if not ID_RE.match(item) or kind not in ("file", "cia", "icon", "banner", "shot") or not FILE_RE.match(name):
         return send(h, {"ok": 0, "err": "Invalid file name (use only letters, numbers, . _ -)."}, 400)
     if n <= 0 or n > MAX_UPLOAD:
         return send(h, {"ok": 0, "err": "Invalid file size."}, 413)
@@ -260,6 +267,10 @@ def upload(h):
     if kind == "file":
         if ext not in DEST_EXT["apps"] + DEST_EXT["plugins"]:
             return send(h, {"ok": 0, "err": "Only .wuhb, .rpx, or .wps files are allowed."}, 400)
+        folder, url = os.path.join(SHOP, "files"), "/files/" + name
+    elif kind == "cia":
+        if ext != ".cia":
+            return send(h, {"ok": 0, "err": "Only .cia files are allowed."}, 400)
         folder, url = os.path.join(SHOP, "files"), "/files/" + name
     else:
         if ext not in IMG_EXT:
@@ -279,8 +290,21 @@ def upload(h):
     if left:
         os.remove(target + ".part")
         return send(h, {"ok": 0, "err": "Upload incomplete."}, 400)
-    os.replace(target + ".part", target)
     out = {"ok": 1, "url": url, "size": n}
+    if kind == "cia":      # name, author, icon and title id come from the file itself
+        try:
+            info = cia3ds.read(target + ".part")
+        except ValueError as e:
+            os.remove(target + ".part")
+            return send(h, {"ok": 0, "err": str(e)}, 400)
+        icon = info.pop("icon_png")
+        if icon:
+            os.makedirs(os.path.join(SHOP, "img", item), exist_ok=True)
+            with open(os.path.join(SHOP, "img", item, "icon3ds.png"), "wb") as f:
+                f.write(icon)
+            info["icon"] = "/img/%s/icon3ds.png" % item
+        out.update(info, file=name)
+    os.replace(target + ".part", target)
     if kind == "file":
         out.update({"file": name, "sha256": sha.hexdigest(), "dest": "plugins" if ext == ".wps" else "apps"})
     return send(h, out)
@@ -299,7 +323,8 @@ def api_overview(q):
             "banned": sum(1 for u in users.values() if u.get("banned")),
             "downloads": sum(downloads.values()), "reviews": sum(len(v) for v in revs.values()),
             "apps": len(c["items"]), "news": len(c["news"]), "title": c["title"], "notice": c.get("notice", ""),
-            "visits": sum(u.get("visits", 0) for u in users.values()),
+            "telop3ds": c.get("telop3ds", ""), "apps3ds": len(c.get("items3ds", [])),
+            "visits": sum(u.get("visits", 0) for u in users.values()), "since": st.get("since", ""),
             "featured": len(c.get("featured", [])), "categories": len(c.get("categories", [])),
             "drafts": len(read_json(os.path.join(CACHE, NEWS_DRAFTS_NAME), [])), "popular": popular,
             "notice_color": c.get("notice_color", "#e05a00"),
@@ -338,6 +363,22 @@ def api_user_del(q):
     write_json(USERS, users)
 
 
+def follow(it, q):
+    """The GitHub project whose releases keep this app up to date (server/github_updates.py)."""
+    if "github" in q:
+        import github_updates
+        conf = github_updates.clean(q["github"])
+        if conf:
+            it["github"] = conf
+        else:
+            it.pop("github", None)
+
+
+def github_state(kind, items):
+    s = read_json(os.path.join(CACHE, "github.json"), {})
+    return {i["id"]: s.get(kind + ":" + i["id"], {}) for i in items if i.get("github")}
+
+
 def clean_item(q, old):
     it = dict(old)
     for k, lim in (("name", 80), ("publisher", 60), ("description", 4000), ("genre", 40), ("category", 40),
@@ -372,6 +413,7 @@ def clean_item(q, old):
                 it.pop(k, None)
     if "screens" in q:
         it["screens"] = [s for s in q["screens"] if isinstance(s, str) and s.startswith("/img/")][:8]
+    follow(it, q)
     d = q.get("download")
     if isinstance(d, dict) and d.get("file"):
         if not FILE_RE.match(d["file"]) or not os.path.exists(os.path.join(SHOP, "files", d["file"])):
@@ -381,7 +423,8 @@ def clean_item(q, old):
         size = os.path.getsize(os.path.join(SHOP, "files", d["file"]))
         nd = {"url": "/files/" + d["file"], "file": d["file"], "dest": dest, "size": size,
               "sha256": str(d.get("sha256") or (old.get("download") or {}).get("sha256", ""))}
-        if not re.match(r"^[0-9a-f]{64}$", nd["sha256"]):
+        # An app that follows GitHub may have changed since the form was opened: always look at the file.
+        if it.get("github") or not re.match(r"^[0-9a-f]{64}$", nd["sha256"]):
             nd["sha256"] = hashlib.sha256(open(os.path.join(SHOP, "files", d["file"]), "rb").read()).hexdigest()
         if d.get("ver"):
             nd["ver"] = str(d["ver"])[:20]
@@ -393,7 +436,7 @@ def clean_item(q, old):
 def api_items(q):
     c = catalog()
     return {"ok": 1, "items": c["items"], "stats": read_json(STATS, {}).get("downloads", {}),
-            "categories": c.get("categories", []), "featured": c.get("featured", [])}
+            "categories": c.get("categories", []), "featured": c.get("featured", []), "github": github_state("wiiu", c["items"])}
 
 
 def api_item_save(q):
@@ -467,6 +510,85 @@ def api_featured_move(q):
     if not 0 <= other < len(featured):
         raise ValueError("App is already at the end of the featured list.")
     featured[index], featured[other] = featured[other], featured[index]
+    write_json(CATALOG, c)
+
+
+# ---- Nintendo 3DS apps (catalog.json "items3ds"): shown by the 3DS eShop, never by the Wii U store
+CATEGORIES_3DS = ("game", "app", "utility", "emulator", "media", "save-tool", "plugin")
+
+
+def api_items3ds(q):
+    items = catalog().get("items3ds", [])
+    return {"ok": 1, "items": items, "stats": read_json(STATS, {}).get("downloads", {}), "categories": CATEGORIES_3DS, "github": github_state("3ds", items)}
+
+
+def api_item3ds_save(q):
+    c = catalog()
+    items = c.setdefault("items3ds", [])
+    iid = str(q.get("id", ""))
+    if not ID_RE.match(iid):
+        raise ValueError("ID must use lowercase letters, numbers, and hyphens (e.g. my-app).")
+    old = next((i for i in items if i.get("id") == iid), None)
+    if q.get("new") and old:
+        raise ValueError("A 3DS app with that ID already exists.")
+    it = dict(old or {"id": iid})
+    for k, lim in (("name", 60), ("publisher", 40), ("description", 1500), ("version", 20), ("license", 80), ("url", 240)):
+        if k in q:
+            it[k] = str(q[k]).strip()[:lim]
+    if it.get("url") and not re.match(r"^https?://", it["url"], re.I):
+        raise ValueError("Website must start with http:// or https://.")
+    if "code" in q:      # optional download code: typing it in the 3DS eShop opens this app
+        code = re.sub(r"[\s-]", "", str(q["code"])).upper()
+        if code and not re.fullmatch(r"[A-Z0-9]{16}", code):
+            raise ValueError("The download code must have 16 letters or numbers.")
+        if re.search(r"[IOZ]", code):
+            raise ValueError("The 3DS eShop does not accept codes with the letters I, O or Z.")
+        if code.isdigit():
+            raise ValueError("Use at least one letter: codes with only numbers are prepaid cards.")
+        if code and any(i is not old and i.get("code") == code for i in items):
+            raise ValueError("Another app already uses that download code.")
+        it.pop("code", None)
+        if code:
+            it["code"] = code
+    if "category" in q:
+        if q["category"] not in CATEGORIES_3DS:
+            raise ValueError("Choose a category.")
+        it["category"] = q["category"]
+    for k in ("icon", "banner"):
+        if q.get(k):
+            if not str(q[k]).startswith("/img/"):
+                raise ValueError("Upload images through the admin portal.")
+            it[k] = str(q[k])
+    if "screens" in q:
+        it["screens"] = [x for x in q["screens"] if isinstance(x, str) and x.startswith("/img/")][:4]
+    follow(it, q)
+    if q.get("file"):
+        name = str(q["file"])
+        path = os.path.join(SHOP, "files", name)
+        if not FILE_RE.match(name) or not name.lower().endswith(".cia") or not os.path.exists(path):
+            raise ValueError("Upload the .cia file first.")
+        info = cia3ds.read(path)
+        it.update(file=name, size=os.path.getsize(path), title_id=info["title_id"], title_version=info["title_version"])
+    if not it.get("name"):
+        raise ValueError("Name is required.")
+    if not it.get("file"):
+        raise ValueError("Upload the .cia file first.")
+    twin = next((i for i in items if i is not old and i.get("title_id") == it["title_id"]), None)
+    if twin:
+        raise ValueError("%s already uses this app's title ID." % twin["name"])
+    it["updated"] = time.strftime("%Y-%m-%d")
+    it.setdefault("created", it["updated"])
+    if old:
+        items[items.index(old)] = it
+    else:
+        items.insert(0, it)
+    write_json(CATALOG, c)
+    return {"ok": 1, "item": it}
+
+
+def api_item3ds_del(q):
+    c = catalog()
+    c["items3ds"] = [i for i in c.get("items3ds", []) if i.get("id") != q.get("id")]
     write_json(CATALOG, c)
 
 
@@ -594,6 +716,12 @@ def api_store(q):
             c["notice"] = t
         else:
             c.pop("notice", None)
+    if "telop3ds" in q:      # grey bar of the 3DS eShop's top screen: one message per line
+        t = "\n".join(x.strip()[:200] for x in str(q["telop3ds"]).splitlines() if x.strip())[:1000]
+        if t:
+            c["telop3ds"] = t
+        else:
+            c.pop("telop3ds", None)
     if MODE == "global":
         if "notice_color" in q:
             color = str(q["notice_color"]).strip()
@@ -627,9 +755,58 @@ def api_password(q):
     return {"ok": 1, "token": new_session()}
 
 
+# ---- Special Miis for StreetPass Mii Plaza (catalog.json "miis3ds"): the 3DS eShop's plugin delivers them
+def miis3ds(c):
+    if "miis3ds" not in c and MODE == "global":      # what the global store sends until something else is saved
+        return json.loads(json.dumps(mii3ds.OURS))
+    return c.get("miis3ds", [])
+
+
+def api_miis3ds(q):
+    face = [[k, normal, most] for k, (normal, most) in mii3ds.LOOK.items()]
+    return {"ok": 1, "miis": miis3ds(catalog()), "face": face, "colors": mii3ds.COLORS, "most": mii3ds.MOST}
+
+
+def api_mii3ds_save(q):
+    c = catalog()
+    miis = miis3ds(c)
+    old = next((m for m in miis if q.get("id") and m.get("id") == q["id"]), None)
+    if q.get("id") and not old:
+        raise ValueError("That Mii no longer exists.")
+    it = mii3ds.clean(q, old)
+    if not it.get("off") and sum(not m.get("off") for m in miis if m is not old) >= mii3ds.MOST:
+        raise ValueError("Up to %d Miis can be sent at the same time. Pause another one first." % mii3ds.MOST)
+    if old:
+        miis[miis.index(old)] = it
+    elif len(miis) >= mii3ds.KEEP:
+        raise ValueError("There is no room for more Miis. Delete one first.")
+    else:
+        miis.insert(0, it)
+    c["miis3ds"] = miis
+    write_json(CATALOG, c)
+    return {"ok": 1, "mii": it}
+
+
+def api_mii3ds_del(q):
+    c = catalog()
+    c["miis3ds"] = [m for m in miis3ds(c) if m.get("id") != q.get("id")]
+    write_json(CATALOG, c)
+
+
+def api_mii3ds_read(q):
+    """A Mii file made in an editor, as base64: nothing is saved."""
+    try:
+        data = base64.b64decode(str(q.get("data", ""))[:400], validate=True)
+    except ValueError:
+        data = b""
+    return {"ok": 1, "mii": mii3ds.unpack(data)}
+
+
 API = {"overview": api_overview, "users": api_users, "ban": api_ban, "user_del": api_user_del,
        "items": api_items, "item_save": api_item_save, "item_del": api_item_del, "item_move": api_item_move,
        "featured_move": api_featured_move,
+       "items3ds": api_items3ds, "item3ds_save": api_item3ds_save, "item3ds_del": api_item3ds_del,
+       "miis3ds": api_miis3ds, "mii3ds_save": api_mii3ds_save, "mii3ds_del": api_mii3ds_del, "mii3ds_read": api_mii3ds_read,
        "news": api_news, "news_save": api_news_save, "news_del": api_news_del,
        "draft_save": api_draft_save, "draft_del": api_draft_del, "draft_publish": api_draft_publish,
        "reviews": api_reviews, "review_del": api_review_del, "store": api_store, "password": api_password}

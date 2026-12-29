@@ -1,8 +1,6 @@
 // eShop-U for 3DS (web): a two-screen store for 3DS homebrew, laid out like the 3DS eShop.
 // Catalogue: Universal-DB (https://db.universal-team.net), read live; every download links to the author's file.
-// The screens are drawn here and in 3ds.css. The few icons the 3DS shares with the Wii U eShop (back arrow,
-// magnifier, News bubble, Charts ribbon) load at runtime from the same public archive the PC store uses;
-// they are never copied into this site.
+// The screens are drawn here and in 3ds.css, measured from the 3DS eShop running eShop-U; every icon is our own drawing.
 (function () {
   var DB = 'https://db.universal-team.net/data/full.json';
   var BLOCK = 131072;                       // 1 block = 128 KB, as the 3DS counts space
@@ -12,26 +10,13 @@
   var FILE = new RegExp('\\.(' + KINDS.join('|') + ')$');
   var OTHER = /(windows|win32|win64|linux|macos|osx|vita|switch|psp|android|wii)/i;
   var CATS = ['game', 'utility', 'app', 'emulator', 'media', 'save-tool', 'plugin'];
-  var ARCH = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/';
-  var MENU = ARCH + 'menu-s86d7c3ff7b.png', TOPS = ARCH + 'top-sf60fceedc4.png';
-  // [sheet, sheet width, sheet height, y, icon width, icon height]
-  var SPR = { back: [MENU, 170, 1080, 518, 50, 56], find: [MENU, 170, 1080, 1028, 52, 52],
-    news: [TOPS, 45, 197, 38, 45, 40], charts: [TOPS, 45, 197, 123, 45, 42] };
-
-  window.PORTAL_ES = {
-    nav_home: 'Inicio', nav_codes: 'Códigos de tarjeta', nav_3ds: '3DS',
-    t3_title: 'eShop-U para 3DS',
-    t3_lead: 'Homebrew de 3DS en una tienda de dos pantallas. Elige un programa en la pantalla de abajo para verlo arriba y descárgalo a tu tarjeta SD.',
-    t3_keys: 'Consejo: usa las flechas, Enter para abrir y Esc para volver.',
-    t3_credit: 'Catálogo de', t3_credit2: 'Cada descarga viene de la página de su autor.'
-  };
   var TX = {
-    en: { news: 'News', noNews: 'There are currently no news items.', all: 'All', charts: 'Charts', arrivals: 'Recent Arrivals', sCat: 'Category', sKind: 'File type', results: function (n) { return 'Search results (' + n + ')'; },
+    en: { news: 'News', noNews: 'There are currently no news items.', all: 'All', charts: 'Charts', arrivals: 'Recent Arrivals', sCat: 'Category', sKind: 'File type', results: function (n) { return 'Search results: ' + n; },
       lists: { stars: 'Most popular', updated: 'Latest updates', created: 'New titles' },
       cinfo: { charts: 'Charts\nSee the most popular titles or the latest updates. Pick a chart.', arrivals: 'Recent Arrivals\nCheck out the newest titles and the latest updates.',
         recent: 'Recent Arrivals\nCheck out the newest titles and the latest updates.', find: 'Search\nType a name, author or kind, narrow it down by category or file type, then touch Search.',
         stars: 'The titles with the most stars on GitHub.', updated: 'The titles updated most recently.', created: 'The newest titles in the catalogue.',
-        search: 'Titles that match your search.', wish: 'Titles you starred on their page.', hist: 'Titles you downloaded here, latest first.', list: 'Titles in this list.',
+        search: 'Titles that match your search.', wish: 'Titles you added with the notepad button on their page.', hist: 'Titles you downloaded here, latest first.', list: 'Titles in this list.',
         game: 'Homebrew games made by the community: platformers, puzzles, ports and much more.', utility: 'Tools to manage and customise your system.',
         app: 'Everyday apps: readers, clients, players and more.', emulator: 'Emulators to play classic systems on your 3DS.',
         media: 'Music, video, picture and drawing apps.', 'save-tool': 'Managers to back up and edit your save data.', plugin: 'Luma3DS plugins that add features to games.' },
@@ -41,14 +26,15 @@
       avail: 'Available now in eShop-U', authorOnly: 'Download from the author’s page', gh: 'on GitHub',
       sort: 'Sort By…', sortT: 'Sort by', sorts: { stars: 'Popularity', updated: 'Latest updates', name: 'Name' },
       prev: 'Previous', next: 'Next', page: function (a, b) { return 'Go to Page ' + a + ' / ' + b; },
-      pageOf: function (a, b) { return 'Page ' + a + ' / ' + b; },
+      pageOf: function (a, b) { return 'Page ' + a + '/' + b; },
       tip: 'Did you know?\nTouch Sort By… to order this list by popularity, latest updates or name.',
       ticker: 'Welcome to eShop-U for 3DS',
       blocks1: 'block', blocksN: 'blocks', dl: 'Download', nofile: 'This one has no direct download yet.',
-      author: 'Author page', source: 'Source code', qr: 'QR to open it in the eShop on your 3DS: coming with the eShop-U plugin.',
+      author: 'Author page', source: 'Source code', qr: 'Show QR', qrT: 'QR Code', qrHow: 'To open this title on your 3DS:\n\nNintendo eShop > Settings/Other >\nScan QR Code, and point the camera\nat the upper screen.\n\n(Needs the eShop-U plugin.)',
+      menuTop: 'Main Menu', close: 'Close', apps: 'Titles:', inWish: 'Titles on your\nWish List:', pickOpt: 'Tap a menu option.', data: 'Info', platf: 'Nintendo 3DS', filt: 'Filtered Search', filtT: 'Set filters to narrow down\nyour search.', word: 'Keyword', apply: 'Apply Filters', clearF: 'Clear Filters', secHist: 'History', receipt: 'View Receipt', receiptT: 'Download Receipt',
       plat: 'Nintendo 3DS · Downloadable', rel: 'Release', others: 'Other versions',
-      proceed: 'Proceed to Download', publisher: 'Publisher', genre: 'Genre', upd: 'Last Updated', files: 'Files', links: 'Links', ver: 'Version', unavail: 'Not available',
-      dlHead: 'Download', readLower: 'Read the information on the lower screen.', software: 'Software', blocksReq: 'Blocks Required\n(SD Card)',
+      proceed: 'Proceed to Download', publisher: 'Publisher', genre: 'Genre', upd: 'Last Updated', files: 'Files', lic: 'License', links: 'Links', ver: 'Version', unavail: 'Not available',
+      dlHead: 'Download', readLower: 'Read the information\non the lower screen.', software: 'Software', blocksReq: 'Blocks Required\n(SD Card)',
       funds: 'Funds', curBal: 'Current Balance', price: 'Price', tax: 'Tax', total: 'Total', balAfter: 'Balance After Purchase', freeDl: 'Free Download',
       thanks: 'Thank you!', nowLater: 'Please select whether you want to download this title now or later.\n\nTap Download Now to start the download immediately.',
       dlLater: 'Download Later', dlNow: 'Download Now', aboutLater: 'About Downloading Later',
@@ -59,59 +45,60 @@
       warn: 'Keep this page open.', save: 'Save file', ok: 'OK', cancel: 'Cancel', online: 'Internet', offline: 'Offline',
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], date: function (d) { return (d.getMonth() + 1) + '/' + d.getDate(); },
       m: { search: ['Search for Software', 'Find a title by name, author or kind.'], cats: ['Categories', 'Browse titles by category.'],
-        wish: ['Wish List', 'Titles you starred on their page. Saved in this browser.'], hist: ['Download History', 'Titles you downloaded here, latest first.'],
-        settings: ['Settings / Other', 'Language, preferred file, download animation and more.'] },
+        wish: ['Wish List', 'Titles you added with the notepad button on their page. Saved in this browser.'], hist: ['Download History', 'Titles you downloaded here, latest first.'],
+        settings: ['Settings/Other', 'Language, preferred file, download animation and more.'] },
       st: { lang: ['Language', 'Language of the store.'], fmt: ['Preferred File', 'Which file to list first when a title has more than one.'],
         zoom: ['Screen Size', 'Fit fills the window. Real pixels keeps the 3DS resolution and only scales it by whole steps (1×, 2×…).'],
         anim: ['Download Animation', 'Full shows the whole animation; Short finishes quicker.'], clrh: ['Clear Download History', 'Removes the list of titles you downloaded here.'],
         clrw: ['Clear Wish List', 'Removes every title from your Wish List.'], about: ['About eShop-U for 3DS', 'What this store is and where its titles come from.'],
         web: ['eShop-U Website', 'Back to the eShop-U home page.'] },
-      zfit: 'Fit', zpx: 'Real pixels', full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty.\nStar a title on its page to add it.', emptyHist: 'You have not downloaded anything here yet.',
+      zfit: 'Fit', zpx: 'Real pixels', full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty. Add titles with the notepad button on their page.', emptyHist: 'You have not downloaded anything here yet.',
       wishAdd: 'Add to Wish List', wishDel: 'Remove from Wish List',
       about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew, not affiliated with Nintendo.\n\nThis web version is not finished yet. A version of this store that runs on the 3DS itself is being worked on.\n\nThe catalogue comes from Universal-DB, and every file downloads from its author\u2019s own page.',
       c: { game: 'Games', utility: 'Utilities', app: 'Apps', emulator: 'Emulators', media: 'Media', 'save-tool': 'Save Tools', plugin: 'Plugins' },
       c1: { game: 'Game', utility: 'Utility', app: 'App', emulator: 'Emulator', media: 'Media', 'save-tool': 'Save tool', plugin: 'Plugin' } },
-    es: { news: 'Noticias', noNews: 'Por ahora no hay noticias.', all: 'Todas', charts: 'Rankings', arrivals: 'Novedades', sCat: 'Categoría', sKind: 'Tipo de archivo', results: function (n) { return 'Resultados (' + n + ')'; },
+    es: { news: 'Noticias', noNews: 'Por ahora no hay noticias.', all: 'Todas', charts: 'Rankings', arrivals: 'Novedades', sCat: 'Categoría', sKind: 'Tipo de archivo', results: function (n) { return 'Resultados de la búsqueda: ' + n; },
       lists: { stars: 'Más populares', updated: 'Últimas actualizaciones', created: 'Programas nuevos' },
       cinfo: { charts: 'Rankings\nMira los programas más populares o los últimos actualizados. Elige un ranking.', arrivals: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.',
         recent: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.', find: 'Buscar\nEscribe un nombre, autor o tipo, filtra por categoría o tipo de archivo y toca Buscar.',
         stars: 'Los programas con más estrellas en GitHub.', updated: 'Los programas actualizados más recientemente.', created: 'Los programas más nuevos del catálogo.',
-        search: 'Los programas que coinciden con tu búsqueda.', wish: 'Los programas que marcaste con la estrella en su página.', hist: 'Lo que descargaste aquí, lo más reciente primero.', list: 'Los programas de esta lista.',
+        search: 'Los programas que coinciden con tu búsqueda.', wish: 'Los programas que agregaste con el botón de la libreta de su página.', hist: 'Lo que descargaste aquí, lo más reciente primero.', list: 'Los programas de esta lista.',
         game: 'Juegos homebrew hechos por la comunidad: plataformas, puzles, ports y mucho más.', utility: 'Herramientas para administrar y personalizar tu consola.',
         app: 'Aplicaciones para el día a día: lectores, clientes, reproductores y más.', emulator: 'Emuladores para jugar a sistemas clásicos en tu 3DS.',
         media: 'Programas de música, video, imágenes y dibujo.', 'save-tool': 'Gestores para respaldar y editar tus partidas guardadas.', plugin: 'Plugins de Luma3DS que añaden funciones a los juegos.' },
-      home: 'Populares', recent: 'Actualizados', menu: 'Menú', search: 'Buscar', back: 'Volver', isnew: 'Nuevo',
+      home: 'Populares', recent: 'Actualizados', menu: 'Menú', search: 'Buscar', back: 'Atrás', isnew: 'Nuevo',
       free: 'Gratis', by: 'de', loading: 'Cargando…', fail: 'No se pudo cargar el catálogo. Prueba más tarde.',
       find: 'Nombre, autor o tipo', none: 'No se encontró nada.', bal: function (n) { return n + ' programas'; },
       avail: 'Disponible ya en eShop-U', authorOnly: 'Descarga en la página del autor', gh: 'en GitHub',
       sort: 'Ordenar por…', sortT: 'Ordenar por', sorts: { stars: 'Popularidad', updated: 'Últimas actualizaciones', name: 'Nombre' },
       prev: 'Anterior', next: 'Siguiente', page: function (a, b) { return 'Ir a la página ' + a + ' / ' + b; },
-      pageOf: function (a, b) { return 'Página ' + a + ' / ' + b; },
+      pageOf: function (a, b) { return 'Página ' + a + '/' + b; },
       tip: '¿Sabías que…?\nToca Ordenar por… para ordenar esta lista por popularidad, últimas actualizaciones o nombre.',
       ticker: 'Bienvenido a eShop-U para 3DS',
       blocks1: 'bloque', blocksN: 'bloques', dl: 'Descargar', nofile: 'Este todavía no tiene descarga directa.',
-      author: 'Página del autor', source: 'Código fuente', qr: 'QR para abrirlo en la eShop de tu 3DS: llegará con el plugin eShop-U.',
+      author: 'Página del autor', source: 'Código fuente', qr: 'Mostrar QR', qrT: 'QR Code', qrHow: 'Para abrir este programa en tu 3DS:\n\nNintendo eShop > Configuración/Otros >\nLeer QR Code, y apunta la cámara\na la pantalla superior.\n\n(Necesita el plugin eShop-U.)',
+      menuTop: 'Ir al menú principal', close: 'Cerrar', apps: 'Programas:', inWish: 'Títulos en tu\nlista de deseos:', pickOpt: 'Toca una opción del menú.', data: 'Datos', platf: 'Nintendo 3DS', filt: 'Buscar con filtro', filtT: 'Establece filtros para delimitar\ntu búsqueda.', word: 'Palabra', apply: 'Aplicar filtros', clearF: 'Eliminar filtros', secHist: 'Historial', receipt: 'Ver comprobante', receiptT: 'Comprobante de descarga',
       plat: 'Nintendo 3DS · Descargable', rel: 'Lanzamiento', others: 'Otras versiones',
-      proceed: 'Continuar con la descarga', publisher: 'Autor', genre: 'Género', upd: 'Última actualización', files: 'Archivos', links: 'Enlaces', ver: 'Versión', unavail: 'No disponible',
-      dlHead: 'Descargar', readLower: 'Lee la información de la pantalla inferior.', software: 'Programa', blocksReq: 'Bloques necesarios\n(tarjeta SD)',
+      proceed: 'Pantalla de descarga', publisher: 'Autor', genre: 'Género', upd: 'Última actualización', files: 'Archivos', lic: 'Licencia', links: 'Enlaces', ver: 'Versión', unavail: 'No disponible',
+      dlHead: 'Descargar', readLower: 'Lee la información\nde la pantalla inferior.', software: 'Programa', blocksReq: 'Bloques necesarios\n(tarjeta SD)',
       funds: 'Fondos', curBal: 'Saldo actual', price: 'Precio', tax: 'Impuestos', total: 'Total', balAfter: 'Saldo tras la compra', freeDl: 'Descarga gratuita',
       thanks: '¡Gracias!', nowLater: 'Selecciona si quieres descargar este programa ahora o más tarde.\n\nToca «Descargar ahora» para empezar la descarga inmediatamente.',
       dlLater: 'Descargar más tarde', dlNow: 'Descargar ahora', aboutLater: 'Acerca de descargar más tarde',
       aboutLaterTxt: '«Descargar más tarde» agrega este programa a tu lista de deseos para que lo descargues cuando quieras.', laterMsg: 'Se agregó a tu lista de deseos.',
-      doneHead: 'Descarga de programa completada', doneBub: 'Ha terminado la descarga del programa.\n¿Quieres seguir viendo la tienda?',
+      doneHead: 'Descarga completada', doneBub: 'Se ha terminado de descargar\nel programa. ¿Quieres volver\na la tienda?',
       doneTxt: 'Guarda el archivo en la tarjeta SD de tu 3DS.', cont: 'Continuar', secSet: 'Configuración', secOther: 'Otros',
-      dling: 'Descargando programa', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
+      dling: 'Descarga de programas', dest: 'Destino: tarjeta SD', downloading: 'Descargando…', done: '¡Descarga completada!',
       warn: 'No cierres esta página.', save: 'Guardar archivo', ok: 'Aceptar', cancel: 'Cancelar', online: 'Internet', offline: 'Sin conexión',
       days: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], date: function (d) { return d.getDate() + '/' + (d.getMonth() + 1); },
       m: { search: ['Buscar programas', 'Busca un programa por nombre, autor o tipo.'], cats: ['Categorías', 'Explora los programas por categoría.'],
-        wish: ['Lista de deseos', 'Los programas que marcaste con la estrella en su página. Se guarda en este navegador.'], hist: ['Historial de descargas', 'Lo que descargaste aquí, lo más reciente primero.'],
-        settings: ['Configuración / Otros', 'Idioma, archivo preferido, animación de descarga y más.'] },
+        wish: ['Lista de deseos', 'Los programas que agregaste con el botón de la libreta de su página. Se guarda en este navegador.'], hist: ['Historial de descargas', 'Lo que descargaste aquí, lo más reciente primero.'],
+        settings: ['Configuración/Otros', 'Idioma, archivo preferido, animación de descarga y más.'] },
       st: { lang: ['Idioma', 'Idioma de la tienda.'], fmt: ['Archivo preferido', 'Qué archivo mostrar primero cuando un programa tiene varios.'],
         zoom: ['Tamaño de pantalla', 'Ajustar llena la ventana. Píxeles reales mantiene la resolución de la 3DS y solo la agranda en pasos enteros (1×, 2×…).'],
         anim: ['Animación de descarga', 'Completa muestra toda la animación; Corta termina más rápido.'], clrh: ['Borrar historial de descargas', 'Quita la lista de lo que descargaste aquí.'],
         clrw: ['Borrar lista de deseos', 'Quita todos los programas de tu lista de deseos.'], about: ['Acerca de eShop-U para 3DS', 'Qué es esta tienda y de dónde vienen sus programas.'],
         web: ['Web de eShop-U', 'Volver a la página principal de eShop-U.'] },
-      zfit: 'Ajustar', zpx: 'Píxeles reales', full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nMarca un programa con la estrella en su página para agregarlo.', emptyHist: 'Todavía no descargaste nada aquí.',
+      zfit: 'Ajustar', zpx: 'Píxeles reales', full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nAgrega programas con el botón de la libreta de su página.', emptyHist: 'Todavía no descargaste nada aquí.',
       wishAdd: 'Agregar a la lista de deseos', wishDel: 'Quitar de la lista de deseos',
       about: 'eShop-U para 3DS es una tienda no oficial de homebrew para 3DS, hecha por fans. No tiene relación con Nintendo.\n\nEsta versión web todavía no está terminada. Se está trabajando en una versión de esta tienda que funcione en la propia 3DS.\n\nEl catálogo viene de Universal-DB y cada archivo se descarga de la página de su autor.',
       c: { game: 'Juegos', utility: 'Utilidades', app: 'Aplicaciones', emulator: 'Emuladores', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugins' },
@@ -126,17 +113,12 @@
   function stars(n) { n = n || 0; return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n); }
   function relYMD(s) { if (!s) return '—'; var m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s).slice(0, 10); }
   var DLICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
-  function spr(k, size, cls) {
-    var s = SPR[k], f = size / Math.max(s[4], s[5]);
-    return '<i class="spr' + (cls ? ' ' + cls : '') + '" style="' + esc('background-image:url(' + s[0] + ');background-size:' + (s[1] * f).toFixed(1) + 'px ' + (s[2] * f).toFixed(1) +
-      'px;background-position:0 ' + (-s[3] * f).toFixed(1) + 'px;width:' + (s[4] * f).toFixed(1) + 'px;height:' + (s[5] * f).toFixed(1) + 'px') + '"></i>';
-  }
 
   var T0 = Date.now(), TICK = 14;           // the ticker keeps one clock, so changing apps never restarts it
-  var all = [], fresh = [], big = [], failed = false;
+  var all = [], big = [], failed = false;
   var view = 'loading', hrow = 0, ha = 0, hb = 0, fsel = 0;                 // home: focused row, selection in each row
   var list = [], ltitle = '', lkey = '', sortBy = 'stars', page = 0, sel = 0, sortOpen = false, ssel = 0;
-  var PREF = 'eshopu.3ds', prefs = readPrefs(), rsel = { menu: 0, cats: 0, settings: 0, choice: 0 }, listBack = 'home', note = '', lsrc = [];
+  var PREF = 'eshopu.3ds', prefs = readPrefs(), rsel = { menu: -1, cats: -1, settings: -1, choice: 0 }, listBack = 'home', note = '', lsrc = [];
   function readPrefs() {
     var p = {}; try { p = JSON.parse(localStorage.getItem('eshopu.3ds')) || {}; } catch (e) {}
     return { fmt: p.fmt === '3dsx' ? '3dsx' : 'cia', anim: p.anim === 'short' ? 'short' : 'full', zoom: p.zoom === 'px' ? 'px' : 'fit',
@@ -173,6 +155,7 @@
   // ---------- data ----------
   function load() {
     fetch(DB, { cache: 'default' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      var ids = eshopIds(d);
       all = d.filter(function (x) {
         var sys = (x.systems || []).map(function (s) { return String(s).toLowerCase(); });
         if (sys.indexOf('3ds') < 0) return false;
@@ -196,11 +179,10 @@
         return { title: x.title || x.slug, author: x.author || '', icon: safeUrl(x.icon) || safeUrl(x.avatar), image: safeUrl(x.image),
           color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#e98a2b', desc: x.description || '', long: x.long_description || x.description || '',
           cats: x.categories || [], stars: x.stars || 0, updated: x.updated || '', version: x.version || '', license: x.license_name || '',
-          files: files, page: safeUrl(x.download_page), source: safeUrl(x.source), slug: x.slug, created: x.created || '' };
+          files: files, page: safeUrl(x.download_page), source: safeUrl(x.source), slug: x.slug, created: x.created || '', eshop: ids[x.slug] || 0 };
       }).filter(function (x) { return x.files.length; });   // only titles with a file to download
       var byStars = sorted(all, 'stars');
-      fresh = sorted(all, 'updated').slice(0, 12);
-      big = [{ k: 'stars', spr: 'charts', items: byStars }, { k: 'updated', spr: 'news', items: sorted(all, 'updated') }];
+      big = [{ k: 'stars', items: byStars }, { k: 'updated', items: sorted(all, 'updated') }];
       CATS.forEach(function (c) {
         var items = byStars.filter(function (x) { return x.cats.indexOf(c) >= 0; });
         if (items.length) big.push({ k: c, items: items });
@@ -212,6 +194,20 @@
       try { history.replaceState(null, '', navStack[0]); } catch (e) {}
       visit('open');
     }).catch(function () { failed = true; render(); });
+  }
+  // The 3DS store's number of each title (the same rules as plugin3ds/tools/build_catalog.py): only titles with
+  // a .cia and an ID of their own are there, and that number is what its QR code carries.
+  function eshopIds(raw) {
+    var out = {}, seen = {};
+    raw.forEach(function (x) {
+      if ((x.systems || []).map(function (s) { return String(s).toLowerCase(); }).indexOf('3ds') < 0 || !x.slug) return;
+      if ((x.categories || []).some(function (c) { return SKIP[c]; })) return;
+      var dls = x.downloads || {}, cia = Object.keys(dls).some(function (n) { return /\.cia$/i.test(n) && dls[n] && /^https:\/\//.test(dls[n].url || ''); });
+      var uid = (x.unique_ids || []).filter(function (u) { return typeof u === 'number' && u > 0 && u < 0x100000; })[0];
+      if (!cia || !uid || seen[uid]) return;
+      seen[uid] = 1; out[x.slug] = 50010000000000 + uid;
+    });
+    return out;
   }
   function sorted(src, by) {
     var a = src.slice();
@@ -229,11 +225,11 @@
     var d = new Date(), b = '';
     // the colon blinks once a second like the console's clock, in step with the real second
     var t = esc(('0' + d.getHours()).slice(-2)) + '<span class="colon" style="animation-delay:-' + (Date.now() % 1000) + 'ms">:</span>' + esc(('0' + d.getMinutes()).slice(-2));
-    for (var i = 1; i <= 4; i++) b += '<b class="' + (net.on && i <= net.bars ? 'on' : '') + '" style="height:' + (2 + i * 2) + 'px"></b>';
+    for (var i = 1; i <= 4; i++) b += '<b class="' + (net.on && i <= net.bars ? 'on' : '') + '" style="height:' + (1 + i * 3) + 'px"></b>';
     var segs = '', lit = Math.max(1, Math.ceil(bat.level * 4));
     for (var j = 0; j < 4; j++) segs += '<b class="' + (j < lit ? 'on' : '') + '"></b>';
     return '<i class="sig">' + b + '</i><span class="net' + (net.on ? '' : ' off') + '">' + esc(net.on ? L().online : L().offline) + '</span>' +
-      '<span class="when">' + esc(L().date(d) + ' (' + L().days[d.getDay()] + ') ') + t + '</span>' +
+      '<span class="when">' + esc(L().days[d.getDay()] + ', ' + L().date(d) + ' ') + t + '</span>' +
       '<i class="bat' + (bat.charging ? ' chg' : '') + '">' + segs + '</i>';
   }
   function refreshBar() { var s = document.getElementById('sbar'); if (s) s.innerHTML = sbarInner(); }
@@ -267,64 +263,15 @@
   }
   function balance() { return '<div class="t-bal">' + esc(L().bal(all.length)) + '</div>'; }
   function head(t) { return '<div class="t-head">' + esc(t) + '</div>'; }
-  // the original eShop back arrow, from the archived Geisha sprite sheet (loaded from the public archive at runtime,
-  // never copied into this repo); our own arrow stays as the fallback if the archive can't be reached
-  var GEISHA_MENU = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/menu-s86d7c3ff7b.png';
-  var GEISHA_BOOK = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/always01_01/btn_menu_05.png';
-  function geisha(url, css, flag) {
-    var im = new Image();
-    im.onload = function () {
-      var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-      document.documentElement.classList.add(flag);
-    };
-    im.src = url;
-  }
-  geisha(GEISHA_MENU, '.gb-ico,.gs-ico{background-image:url(' + GEISHA_MENU + ')}', 'geisha-back');
-  // the sprite's magnifier is only 52px: rebuild it 8x larger (stepped high-quality scaling plus an unsharp mask)
-  // so the top screen's big copy stays crisp; it stays in memory, nothing is saved
-  var GEISHA_TOP = 'https://raw.githubusercontent.com/Greeeeen-lol/Greeeeen-lol.github.io/main/geisha_wup.cdn.nintendo.net/geisha-wup.cdn.nintendo.net/geisha/image/top-sf60fceedc4.png';
-  geisha(GEISHA_TOP, '.gn-ico{background-image:url(' + GEISHA_TOP + ')}', 'geisha-news');
-  hiRes(GEISHA_TOP, 42, 37, function (url) {
-    return '.geisha-news .h-tile .gn-ico,.geisha-news .t-banner.fnb2 .gn-big{background-image:url(' + url + ')!important;background-size:100% 100%!important;background-position:0 0!important}';
-  });
-  hiRes(GEISHA_MENU, 52, 1028, function (url) {
-    return '.geisha-back .t-banner.fnb2 .gs-big{background-image:url(' + url + ')!important;background-size:140px 140px!important;background-position:0 0!important}' +
-      '.geisha-back .fi svg + .gs-ico{background-image:url(' + url + ')!important;background-size:36px 36px!important;background-position:0 0!important}';
-  });
-  function hiRes(src, S, Y, css) {
-    var im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = function () {
-      try {
-        var c = document.createElement('canvas'), x, n = S;
-        c.width = c.height = S; x = c.getContext('2d'); x.drawImage(im, 0, Y, S, S, 0, 0, S, S);
-        while (n < S * 8) {
-          var d = document.createElement('canvas'); d.width = d.height = n * 2;
-          var dx = d.getContext('2d'); dx.imageSmoothingEnabled = true; dx.imageSmoothingQuality = 'high';
-          dx.drawImage(c, 0, 0, n * 2, n * 2); c = d; n *= 2;
-        }
-        var b = document.createElement('canvas'); b.width = b.height = n;
-        var bx = b.getContext('2d'); bx.filter = 'blur(5px)'; bx.drawImage(c, 0, 0);
-        var cx = c.getContext('2d'), A = cx.getImageData(0, 0, n, n), B = bx.getImageData(0, 0, n, n), a = A.data, q = B.data;
-        for (var i = 0; i < a.length; i++) { var v = a[i] + 1.1 * (a[i] - q[i]); a[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
-        cx.putImageData(A, 0, 0);
-        var st = document.createElement('style'); st.textContent = css(c.toDataURL('image/png'));
-        document.head.appendChild(st);
-      } catch (e) { /* the archive refused CORS: keep the plain sprite */ }
-    };
-    im.src = src;
-  }
-  geisha(GEISHA_BOOK, '.h-menu i,.card-tab i{background-image:url(' + GEISHA_BOOK + ')}', 'geisha-book');
-  function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + spr('back', 20) + '<i class="gb-ico"></i></button>'; }
-  function infoCard(x, pageMsg, wish) {
-    if (pageMsg) return '<div class="card"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><div class="card-page">' + esc(pageMsg) + '</div></div>';
-    var on = prefs.wish.indexOf(x.slug) >= 0, fs = filesOf(x);
-    var kinds = x.files.map(function (f) { return f.kind.toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
-    var cat = x.cats.map(function (c) { return L().c1[c] || c; }).slice(0, 2).join(' · ');
-    return '<div class="card"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><div class="card-h">' + esc([cat, kinds].filter(Boolean).join(' · ') || 'Homebrew') + '</div>' +
-      '<div class="card-r"><span class="st">★</span> ' + esc(stars(x.stars)) + ' <small>' + esc(L().gh) + '</small></div>' +
-      '<div class="card-t">' + esc(x.title) + '</div>' +
-      '<div class="card-p">' + esc(fs.length && fs[0].size ? blocks(fs[0].size) + ' · ' : '') + '<b>' + esc(L().free) + '</b></div>' +
-      (wish ? '<button class="wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? L().wishDel : L().wishAdd) + '" aria-label="' + esc(on ? L().wishDel : L().wishAdd) + '">' + (on ? '★' : '☆') + '</button>' : '') + '</div>';
+  var ARROW = '<svg viewBox="0 0 24 24" class="arr"><path d="M10.5 3.5L4 9l6.5 5.5V11h3.2a3.6 3.6 0 0 1 0 7.2H9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M10.5 3.5L4 9l6.5 5.5z" fill="#fff"/></svg>';
+  var BOOK = '<svg viewBox="0 0 24 24" class="book"><path fill="#fff" d="M1.5 4.6C1.5 3 4 2 5.6 2S9.6 3 9.6 4.6v16.6C8.6 20 7 19.6 5.6 19.6S2.5 20 1.5 21.2z"/><path fill="#fff" fill-rule="evenodd" d="M11 3.6h10.2a1.3 1.3 0 0 1 1.3 1.3v14.8a1.3 1.3 0 0 1-1.3 1.3H11zm2.6 3.7v2h6.4v-2zm0 4v2h6.4v-2zm0 4v2h6.4v-2z"/></svg>';
+  function backBtn() { return '<button class="b-back" data-back="1" aria-label="' + esc(L().back) + '">' + ARROW + '</button>'; }
+  function menuTab() { return '<button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '">' + BOOK + '</button>'; }
+  function infoCard(x, pageMsg) {
+    if (pageMsg) return menuTab() + '<div class="card-cat"><b>' + esc(pageMsg) + '</b></div>';
+    var fs = filesOf(x);
+    return '<div class="card"><div class="card-h">' + esc(L().platf) + '</div><div class="card-t"><span>' + esc(x.title) + '</span></div>' +
+      '<div class="card-a">' + esc(L().free + (fs.length && fs[0].size ? ' · ' + blocks(fs[0].size) : '')) + '</div></div>' + menuTab();
   }
 
   // ---------- views ----------
@@ -341,7 +288,8 @@
     }
     if (view === 'home') return renderHome();
     if (view === 'list') return renderList();
-    if (view === 'menu' || view === 'cats' || view === 'settings') return renderRows();
+    if (view === 'menu') return renderMenu();
+    if (view === 'cats' || view === 'settings') return renderRows();
     if (view === 'about') return renderAbout();
     if (view === 'search') return renderSearch();
     if (view === 'choice') return renderChoice();
@@ -349,77 +297,63 @@
     if (view === 'detail') return renderDetail();
   }
 
-  // home: function buttons, two featured titles and the category buttons on top; New titles below
-  var CCOL = { game: '#e2553f', utility: '#2f8fd6', app: '#8a5bd0', emulator: '#21a36a', media: '#ef8a17', 'save-tool': '#c49a06', plugin: '#d94c7a' };
-  var SPARK = '<svg viewBox="0 0 24 24" width="26" height="26"><path fill="#fff" d="M9 2l1.6 4.4L15 8l-4.4 1.6L9 14l-1.6-4.4L3 8l4.4-1.6zM17.5 11l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/><path fill="#fff" d="M4 18.5h16l-2 2.5H6z" opacity=".85"/></svg>';
-  var home = [], lastX = {};
-  // the console's function buttons: white with orange line art, or gold; each has a big drawing for the top screen
-  var OL = 'fill="#fff" stroke="#f0901f" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
-  var I_SET = '<svg viewBox="0 0 24 24"><g ' + OL + '><path d="M9.5 8.5h10.5l-1.1 11.5h-8.3z"/><path d="M12.6 8.5V7a2.4 2.4 0 0 1 4.8 0v1.5" fill="none"/><path transform="translate(9.6 14.6) rotate(-45) scale(.78)" vector-effect="non-scaling-stroke" d="M-1.3 -0.3A3 3 0 0 1 -1.5 -5.6L-0.8 -4.1H0.8L1.5 -5.6A3 3 0 0 1 1.3 -0.3V7.6A1.3 1.3 0 0 1 -1.3 7.6Z"/></g></svg>';
-  var I_NOTE = '<svg viewBox="0 0 24 24"><g ' + OL + '><rect x="3.5" y="4.5" width="13" height="16" rx="1.6"/><path d="M6.5 4.5V2.8M9.5 4.5V2.8M12.5 4.5V2.8M6.5 9.5h7M6.5 12.5h7M6.5 15.5h5" fill="none"/><path d="M19.6 7.6l1.6 1.6-6.4 6.4-2.4.8.8-2.4z"/></g></svg>';
-  var I_FIND = '<svg viewBox="0 0 24 24"><g ' + OL + ' stroke-width="2.3"><circle cx="10.3" cy="10.3" r="6.2"/><path d="M15 15l5.6 5.6" stroke-width="3.2"/></g></svg>';
-  var I_MEDAL = '<svg viewBox="0 0 24 24"><g fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><path d="M8.4 13.4L6 21l2.9-1.4 1.9 2 1.4-6.2M15.6 13.4L18 21l-2.9-1.4-1.9 2-1.4-6.2"/><circle cx="12" cy="9.2" r="6.4"/><circle cx="12" cy="9.2" r="3.7"/></g></svg>';
-  var I_SPARK = '<svg viewBox="0 0 24 24"><g fill="#fff"><path d="M10 2.5l1.7 4.8 4.8 1.7-4.8 1.7L10 15.5l-1.7-4.8L3.5 9l4.8-1.7z"/><path d="M18 11l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/></g><path d="M3 20.5c5-2.6 13-2.6 18 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
-  var BL = 'fill="#fff" stroke="#f5a234" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
-  var B_SET = '<svg viewBox="0 0 230 156"><g ' + BL + '><path d="M98 54h100l-9 92h-82z"/><path d="M126 54V40a22 22 0 0 1 44 0v14" fill="none"/><path transform="translate(88 100) rotate(-45) scale(6.2)" vector-effect="non-scaling-stroke" d="M-1.3 -0.3A3 3 0 0 1 -1.5 -5.6L-0.8 -4.1H0.8L1.5 -5.6A3 3 0 0 1 1.3 -0.3V7.6A1.3 1.3 0 0 1 -1.3 7.6Z"/></g></svg>';
-  var B_NOTE = '<svg viewBox="0 0 230 156"><g ' + BL + '><rect x="58" y="24" width="104" height="124" rx="9"/><path d="M80 24V8M104 24V8M128 24V8M152 24V8M80 60h60M80 84h60M80 108h60M80 130h38" fill="none"/><path d="M188 34l18 18-62 62-26 8 8-26z"/></g></svg>';
-  var B_FIND = '<svg viewBox="0 0 230 156"><g ' + BL + ' stroke-width="9"><circle cx="102" cy="68" r="48"/><path d="M137 104l44 42" stroke-width="18"/></g></svg>';
-  function medal(x, y, r, n) {
-    return '<g transform="translate(' + x + ' ' + y + ')"><path d="M' + (-r * .55) + ' ' + (r * .7) + 'l' + (-r * .35) + ' ' + (r * 1.25) + ' ' + (r * .45) + '-' + (r * .22) + ' ' + (r * .3) + ' ' + (r * .32) + ' ' + (r * .22) + '-' + (r * .95) +
-      'M' + (r * .55) + ' ' + (r * .7) + 'l' + (r * .35) + ' ' + (r * 1.25) + '-' + (r * .45) + '-' + (r * .22) + '-' + (r * .3) + ' ' + (r * .32) + '-' + (r * .22) + '-' + (r * .95) + '"/><circle r="' + r + '"/><circle r="' + (r * .72) + '"/>' +
-      '<text y="' + (r * .32) + '" text-anchor="middle" font-size="' + r + '" font-weight="700" fill="#fffbd2" stroke="none" font-family="sans-serif">' + n + '</text></g>';
-  }
-  var B_MEDALS = '<svg viewBox="0 0 230 156"><g transform="translate(-28.5 -5.5)" fill="rgba(255,255,255,.22)" stroke="#fffbd2" stroke-width="5" stroke-linejoin="round">' + medal(92, 52, 34, 1) + medal(150, 92, 28, 2) + medal(205, 60, 24, 3) + '</g></svg>';
-  var B_SPARK = '<svg viewBox="0 0 230 156"><g fill="#fffbe2"><path d="M118 8l12 36 36 12-36 12-12 36-12-36-36-12 36-12z"/><path d="M52 46l6 18 18 6-18 6-6 18-6-18-18-6 18-6z"/><path d="M188 72l7 20 20 7-20 7-7 20-7-20-20-7 20-7z"/></g><path d="M34 140c50-26 128-26 176 0" stroke="#fffbe2" stroke-width="10" fill="none" stroke-linecap="round"/></svg>';
-  var I_NEWS = '<svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7l-2.5 3-.6-3.4C5.6 16.2 3.5 13.6 3.5 10.5c0-4 3.5-7 8.5-7z"/><path d="M8 8.6h8M8 11.2h8M8 13.8h8"/></g></svg>';
-  var B_NEWS = '<svg viewBox="0 0 230 156"><g fill="none" stroke="rgba(255,255,255,.6)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M115 14c42 0 70 25 70 58s-28 58-70 58l-16 20-6-23c-28-8-48-29-48-55 0-33 28-58 70-58z"/><path d="M84 52h62M84 74h62M84 96h62"/></g></svg>';
-  var FN = { settings: { c: 'w', ico: I_SET, big: B_SET }, wish: { c: 'w', ico: I_NOTE, big: B_NOTE }, search: { c: 'w', ico: I_FIND + '<i class="gs-ico"></i>', big: B_FIND + '<i class="gs-ico gs-big"></i>' },
-    charts: { c: 'y', ico: I_MEDAL, big: B_MEDALS }, recent: { c: 'y', ico: I_SPARK, big: B_SPARK },
-    news: { c: 'teal', ico: I_NEWS + '<i class="gn-ico"></i>', big: B_NEWS + '<i class="gn-ico gn-big"></i>' } };
-  var FNS = ['settings', 'wish', 'search', 'charts', 'recent', 'news'];
-  var rowb = [];
+  // home: the function buttons above (grey, with orange line drawings) and the categories below, as in the console's store
+  var lastX = {}, home = [], rowb = [];
+  function line(d) { return '<svg viewBox="0 0 64 56" class="ln"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">' + d + '</g></svg>'; }
+  var FN = {
+    settings: line('<path d="M39 48H11.5a2.5 2.5 0 0 1-2.5-2.7L11.6 18h34.8l.7 8"/><path d="M19 18v-3a10 10 0 0 1 20 0v3"/><path d="M55.5 32.3l-5 5-3.9-3.9 5-5a8 8 0 0 0-10 10.3l-8 8a3 3 0 0 0 4.3 4.3l8-8a8 8 0 0 0 9.6-10.7z"/>'),
+    wish: line('<path d="M47 32v14a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4h20"/><path d="M19 22h15M19 31h10M19 40h20"/><path d="M50 6.5l5.5 4L41.5 30l-6.6 3.4.9-7.3z"/>'),
+    hist: line('<path d="M9 36v9a4 4 0 0 0 4 4h38a4 4 0 0 0 4-4v-9"/><path d="M32 7v28M21 25l11 11 11-11"/>'),
+    search: line('<circle cx="28" cy="24" r="15.5"/><path d="M39.5 35.5L53 49" stroke-width="6"/>'),
+    charts: line('<path d="M7 49V34h16v15M23 49V20h18v29M41 49V28h16v21M5 49h54"/><path d="M32 4l1.8 3.7 4 .6-2.9 2.8.7 4L32 13.200l-3.600 1.900.7-4-2.900-2.800 4-.6z" stroke-width="2.200"/>'),
+    news: line('<path d="M32 7c14 0 24 7.500 24 17.500S46 42 33.500 42L24 51l-.6-10C14 39 8 32.500 8 24.500 8 14.500 18 7 32 7z"/><path d="M21 19h22M21 26h22M21 33h13"/>')
+  };
+  var FNS = ['settings', 'wish', 'hist', 'search', 'charts', 'news'];
+  function glyph(d) { return '<svg viewBox="-1.05 -1.05 2.1 2.1" class="gl3"><g fill="#fff">' + d + '</g></svg>'; }
+  function star5() { var p = []; for (var i = 0; i < 10; i++) { var r = i % 2 ? .42 : .88, a = i * Math.PI / 5; p.push((r * Math.sin(a)).toFixed(3) + ' ' + (.05 - r * Math.cos(a)).toFixed(3)); } return p.join('L'); }
+  function gear() { var h = ''; for (var i = 0; i < 8; i++) h += '<path transform="rotate(' + i * 45 + ')" d="M-.24-.6L-.16-.97H.16L.24-.6z"/>'; return h; }
+  function pins() { var h = ''; [-.45, -.15, .15, .45].forEach(function (o) { h += '<path d="M' + (o - .06) + '-.98h.12v1.96h-.12zM-.98 ' + (o - .06) + 'h1.96v.12h-1.96z"/>'; }); return h; }
+  var STARG = '<path d="M' + star5() + 'z" stroke="#fff" stroke-width=".14" stroke-linejoin="round"/>';
+  // category: light and dark colour, symbol (the same as in the console's store)
+  var CAT = {
+    updated: ['#ffb228', '#f05c00', STARG], stars: ['#ffb228', '#f05c00', STARG],
+    game: ['#ff6a6e', '#c81834', '<path fill-rule="evenodd" d="M-.6-.52H.6C.9-.52.95-.2.98.2 1 .5.86.63.68.63.45.63.4.4.3.36h-.6C-.4.4-.45.63-.68.63-.86.63-1 .5-.98.2-.95-.2-.9-.52-.6-.52zM-.55-.3v.17h-.17v.18h.17v.17h.18V.05h.17v-.18h-.17V-.3z"/><g fill="#d63a50"><circle cx=".46" cy="-.24" r=".1"/><circle cx=".46" cy=".16" r=".1"/><circle cx=".26" cy="-.04" r=".1"/><circle cx=".66" cy="-.04" r=".1"/></g>'],
+    app: ['#58baff', '#1260ce', '<rect x="-.86" y="-.86" width=".78" height=".78" rx=".2"/><rect x=".08" y="-.86" width=".78" height=".78" rx=".2"/><rect x="-.86" y=".08" width=".78" height=".78" rx=".2"/><rect x=".08" y=".08" width=".78" height=".78" rx=".2"/>'],
+    utility: ['#8ca0ba', '#3a4a64', gear() + '<path fill-rule="evenodd" d="M0-.74a.74.74 0 1 1 0 1.480.74.74 0 1 1 0-1.480zM0-.32a.32.32 0 1 0 0 .64.32.32 0 1 0 0-.64z"/>'],
+    emulator: ['#ba82ff', '#5c28b0', pins() + '<path fill-rule="evenodd" d="M-.6-.76H.6A.16.16 0 0 1 .76-.6V.6A.16.16 0 0 1 .6.76H-.6A.16.16 0 0 1-.76.6V-.6A.16.16 0 0 1-.6-.76zM-.42-.42V.42H.42V-.42z"/><path d="M-.16-.24L.26 0-.16.24z"/>'],
+    media: ['#46dcb8', '#008070', '<circle cx="-.5" cy=".6" r=".3"/><circle cx=".52" cy=".42" r=".3"/><path d="M-.36-.62L.82-.86V.42H.66V-.42L-.2-.24V.6h-.16z"/>'],
+    'save-tool': ['#ffce50', '#d68000', '<path fill-rule="evenodd" d="M-.7-.86H.52L.86-.52V.7A.16.16 0 0 1 .7.86H-.7A.16.16 0 0 1-.86.7V-.7A.16.16 0 0 1-.7-.86zM-.5-.86v.58H.36v-.58zM-.58.06v.8H.58v-.8z"/><path d="M.06-.76h.18v.38H.06zM-.42.24h.84v.1h-.84zM-.42.5h.84v.1h-.84z"/>'],
+    plugin: ['#84d660', '#228630', '<path d="M-.6-.5h.24a.27.27 0 1 1 .52 0H.4a.12.12 0 0 1 .12.12v.24a.27.27 0 1 1 0 .52v.24A.12.12 0 0 1 .4.74H.13a.24.24 0 1 0-.46 0H-.6A.12.12 0 0 1-.72.62V.35a.24.24 0 1 0 0-.46v-.27A.12.12 0 0 1-.6-.5z"/>']
+  };
+  function catVars(k) { var c = CAT[k] || CAT.app; return '--c1:' + c[0] + ';--c2:' + c[1]; }
+  function catGlyph(k) { return glyph((CAT[k] || CAT.app)[2]); }
   function buildHome() {
-    var games = big.filter(function (g) { return g.k === 'game'; })[0];
-    var f1 = big[0].items[0], f2 = games ? games.items.filter(function (x) { return x !== f1; })[0] : big[0].items[1];
-    home = FNS.map(function (id) { return { t: 'fn', id: id, c: FN[id].c }; });
-    [f1, f2].forEach(function (x) { if (x) home.push({ t: 'app', x: x }); });
-    big.forEach(function (g) { if (CCOL[g.k]) home.push({ t: 'cat', g: g }); });
-    ha = FNS.length;                     // start on the first title; Menu jumps to the options
-    rowb = fresh.map(function (x) { return { t: 'new', x: x }; });
-    hb = 0;
+    home = FNS.map(function (id) { return { t: 'fn', id: id }; });
+    rowb = big.filter(function (g) { return g.k !== 'stars'; }).map(function (g) { return { t: 'cat', g: g }; });
+    ha = 0; hb = 0; hrow = 1;
   }
   function homeLabel(it) {
     var T = L();
-    if (it.t === 'app' || it.t === 'new') return it.x.title;
     if (it.t === 'cat') return bigLabel(it.g);
-    return { settings: T.m.settings[0], wish: T.m.wish[0], search: T.search, charts: T.charts, recent: T.arrivals, news: T.news }[it.id];
+    return { settings: T.m.settings[0], wish: T.m.wish[0], hist: T.m.hist[0], search: T.search, charts: T.charts, news: T.news }[it.id];
   }
-  function catBanner(g, tag) {
-    var ic = g.items.slice(0, 3).map(function (x, i) { return '<span class="cb' + i + '">' + icon(x, 'big') + '</span>'; }).join('');
-    return '<div class="t-banner cat" style="' + esc('--cc:' + CCOL[g.k]) + '">' + ic + '<b class="cb-name">' + esc(bigLabel(g)) + '</b>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
+  function catBanner(g) {
+    return '<div class="t-banner cat" style="' + catVars(g.k) + '"><div class="cb-h">' + catGlyph(g.k) + '<b>' + esc(bigLabel(g)) + '</b></div><div class="cb-i">' +
+      g.items.slice(0, 6).map(function (x) { return icon(x); }).join('') + '</div></div>';
   }
-  function fnBanner(it) { return '<div class="t-banner fnb2 ' + it.c + '">' + FN[it.id].big + '</div>'; }
-  function homeTile(it, i) {
-    var on = hrow === 0 && i === ha, cls = 'h-tile ' + it.t + (it.t === 'fn' ? ' ' + it.c : '') + (i === ha ? ' sel' : '');
-    var face = it.t === 'fn' ? '<span class="fi">' + FN[it.id].ico + '</span>' : it.t === 'app' ? icon(it.x) :
-      '<span class="cc" style="' + esc('--cc:' + CCOL[it.g.k]) + '">' + icon(it.g.items[0], 's') + icon(it.g.items[1] || it.g.items[0], 's') + '</span>';
-    return '<button class="' + cls + '" data-hi="' + i + '" aria-label="' + esc(homeLabel(it)) + '">' + face + '</button>';
-  }
+  function fnBanner(it) { return '<div class="t-banner fnb2"><div class="fa b">' + FN[it.id] + '</div><div class="fa a">' + FN[it.id] + '</div></div>'; }
   function renderHome() {
     var it = hrow === 1 ? rowb[hb] : home[ha];
-    var ban = it.t === 'new' ? banner(it.x, L().isnew) : it.t === 'app' ? banner(it.x, null) : it.t === 'cat' ? catBanner(it.g) : fnBanner(it);
-    top.innerHTML = sbar() + '<div class="t-body home">' + ban +
+    top.innerHTML = sbar() + '<div class="t-body home">' + (it.t === 'cat' ? catBanner(it.g) : fnBanner(it)) +
       '<div class="ticker"><span style="animation-delay:-' + (((Date.now() - T0) / 1000) % TICK).toFixed(2) + 's;animation-duration:' + TICK + 's">' + esc(L().ticker) + '</span></div>' + balance() + '</div>';
-    var h = '<div class="bt home">' +
-      '<div class="h-bar"><button class="h-menu" data-menu="1"><i></i>' + esc(L().menu) + '</button>' +
-      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + spr('find', 16) + '</button></div>' +
-      '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">' + home.map(homeTile).join('') + '</div>' +
-      '<div class="lbl">' + esc(homeLabel(it)) + '</div></div>' +
-      '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">';
-    rowb.forEach(function (y, i) {
-      h += '<button class="sm-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" aria-label="' + esc(y.x.title) + '"><span class="new">' + esc(L().isnew) + '</span>' + icon(y.x) + '</button>';
-    });
-    bottom.innerHTML = h + '</div></div></div>';
+    bottom.innerHTML = '<div class="bt home"><div class="h-bar"><button class="h-menu" data-menu="1">' + BOOK + esc(L().menu) + '</button>' +
+      '<button class="h-find" data-find="1">' + esc(L().search) + '</button><button class="h-go" data-find="1" aria-label="' + esc(L().search) + '">' + FN.search + '</button></div>' +
+      '<div class="row-a' + (hrow === 0 ? ' focus' : '') + '"><div class="trk" id="ra">' + home.map(function (y, i) {
+        return '<button class="h-tile' + (i === ha ? ' sel' : '') + '" data-hi="' + i + '" aria-label="' + esc(homeLabel(y)) + '">' + FN[y.id] + '<em>' + esc(homeLabel(y)).replace('/', '/<wbr>') + '</em></button>';
+      }).join('') + '</div></div>' +
+      '<div class="row-b' + (hrow === 1 ? ' focus' : '') + '"><div class="trk" id="rb">' + rowb.map(function (y, i) {
+        return '<button class="k-tile' + (i === hb ? ' sel' : '') + '" data-hb="' + i + '" style="' + catVars(y.g.k) + '" aria-label="' + esc(homeLabel(y)) + '">' + catGlyph(y.g.k) + '</button>';
+      }).join('') + '</div></div><div class="lbl ' + (hrow === 1 ? 'dn1' : 'up1') + '">' + esc(homeLabel(it)) + '</div></div>';
     place('ra', 'home-a'); place('rb', 'home-b');
   }
   // centre the selected tile; slide from where the row was so moving feels like the console
@@ -432,22 +366,35 @@
     if (from !== x) trk.style.transform = 'translateX(' + x + 'px)';
     lastX[key] = x;
   }
-  function homeAct(i) {
-    var it = home[i]; if (!it) return;
-    if (it.t === 'app') return openDetail(it.x, 'home');
-    if (it.t === 'cat') return openBig(big.indexOf(it.g), 'home');
-    fnAct(it.id);
-  }
-  function rowbAct(k) { var it = rowb[k]; if (it) openDetail(it.x, 'home'); }
+  function homeAct(i) { var it = home[i]; if (it) fnAct(it.id); }
+  function rowbAct(k) { var it = rowb[k]; if (it) openBig(big.indexOf(it.g), 'home'); }
   function fnAct(id) {
-    var it = { id: id };
-    if (it.id === 'settings') { rowsBack = 'home'; view = 'settings'; return render(); }
-    if (it.id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
-    if (it.id === 'search') return openSearch();
-    if (it.id === 'news') { nsel = 0; view = 'news'; dlgOpen(); return render(); }
-    choice = it.id; rsel.choice = 0; view = 'choice'; dlgOpen(); render();
+    if (id === 'settings') { rowsBack = 'home'; rsel.settings = -1; view = 'settings'; return render(); }
+    if (id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
+    if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), 'home');
+    if (id === 'search') return openSearch();
+    if (id === 'news') { nsel = 0; view = 'news'; dlgOpen(); return render(); }
+    choice = id; rsel.choice = 0; view = 'choice'; dlgOpen(); render();
   }
-  function goMenu() { note = ''; view = 'home'; hrow = 0; ha = 0; render(); }
+  // Menu: a dialog over whatever screen is open
+  var menuFrom = 'home';
+  function goMenu() {
+    if (view === 'menu') return;
+    menuFrom = /^(list|detail|search|settings|cats|about)$/.test(view) && !(view === 'list' && !list.length) ? view : 'home';
+    note = ''; rsel.menu = -1; view = 'menu'; dlgOpen(); render();
+  }
+  function renderMenu() {
+    var T = L(), fresh = dlgFresh;
+    view = menuFrom; draw(); view = 'menu'; dlgFresh = fresh;
+    if (document.activeElement && document.activeElement.id === 'q') document.activeElement.blur();
+    top.insertAdjacentHTML('beforeend', dlgWrap('<div class="dlg3 dt"><div class="dlg3-h">' + esc(T.menu) + '</div><div class="mn-bk">' + BOOK + '</div>' +
+      '<div class="mn-l" style="top:72px"><span>' + esc(T.apps) + '</span><b>' + all.length + '</b></div>' +
+      '<div class="mn-l" style="top:122px"><span>' + esc(T.inWish) + '</span><b>' + prefs.wish.length + '</b></div></div>'));
+    bottom.insertAdjacentHTML('beforeend', dlgBottom(rowsFor('menu').map(function (r, k) {
+      return '<button class="mrow' + (k === rsel.menu ? ' sel' : '') + '" data-row="' + k + '">' + r.ico + '<b>' + esc(r.t[0]) + '</b></button>';
+    }).join(''), T.close));
+    dlgDone();
+  }
   // ---------- 3DS dialogs: a cream box over the dimmed screen, the button as a full-width bar along its bottom.
   // As on the console they fade in and out in about a fifth of a second (no zoom); only opening/closing animates.
   var dlgFresh = false, dlgClosing = false;
@@ -533,15 +480,15 @@
       cs.info ? '<div class="t-info"><div class="scan">' + esc(L().cinfo[lkey] || L().cinfo.list) + '</div></div>' :
       cs.nav ? '<div class="t-info"><div class="scan">' + esc(L().tip) + '</div></div>' : banner(cs.x, null);
     top.innerHTML = sbar() + '<div class="t-body">' + head(ltitle) + topInner + balance() + '</div>';
-    var h = '<div class="bt">' + (cs.info ? '<div class="card-cat"><button class="card-tab" data-menu="1" aria-label="' + esc(L().menu) + '"><i></i></button><b>' + esc(ltitle) + '</b></div>' :
+    var h = '<div class="bt">' + (cs.info ? infoCard(null, L().pageOf(page + 1, n)) :
       infoCard(cs.x, cs.nav ? L().page(page + 1 + cs.nav, n) : '')) +
       '<div class="car"><div class="trk" id="trk">';
     t.forEach(function (it, i) {
-      var lab = it.info ? 'Info' : it.nav ? (it.nav < 0 ? L().prev : L().next) : it.x.title;
+      var lab = it.info ? L().data : it.nav ? (it.nav < 0 ? L().prev : L().next) : it.x.title;
       h += '<button class="c-tile' + (i === sel ? ' sel' : '') + (it.nav || it.info ? ' nav' : '') + '" data-ci="' + i + '" aria-label="' + esc(lab) + '">' +
         (it.nav || it.info ? '<span>' + esc(lab) + '</span>' : icon(it.x)) + '</button>';
     });
-    h += '</div></div>' + backBtn() + '<span class="b-page">' + esc(L().pageOf(page + 1, n)) + '</span>' +
+    h += '</div></div>' + backBtn() +
       '<button class="b-sort" data-sort="1">' + esc(L().sort) + '</button>';
     h += '</div>';
     if (sortOpen) {
@@ -571,65 +518,59 @@
     closeDlg(function () { sortBy = k; sortOpen = false; list = sorted(lsrc, k); page = 0; sel = 0; render(); });
   }
 
-  var GEAR = '<svg viewBox="0 0 16 16" width="18" height="18"><path fill="#f08a16" d="M7 1h2l.4 1.8 1.3.6 1.6-1 1.4 1.4-1 1.6.6 1.3L15 7v2l-1.8.4-.6 1.3 1 1.6-1.4 1.4-1.6-1-1.3.6L9 15H7l-.4-1.8-1.3-.6-1.6 1-1.4-1.4 1-1.6-.6-1.3L1 9V7l1.8-.4.6-1.3-1-1.6 1.4-1.4 1.6 1 1.3-.6z"/><circle cx="8" cy="8" r="2.4" fill="#fff"/></svg>';
-  var GRID = '<svg viewBox="0 0 16 16" width="18" height="18"><g fill="#f08a16"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></g></svg>';
-  var STAR = '<svg viewBox="0 0 16 16" width="18" height="18"><path fill="#f2b200" d="m8 1 2.1 4.4 4.8.6-3.5 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1.1 6l4.8-.6z"/></svg>';
-  var CLOCK = '<svg viewBox="0 0 16 16" width="18" height="18"><circle cx="8" cy="8" r="6" fill="none" stroke="#f08a16" stroke-width="2"/><path d="M8 4.5V8l2.5 1.5" stroke="#f08a16" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
-  var LAUREL = '<svg viewBox="0 0 24 24" width="26" height="26"><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M8.5 20.5C4 19 2 14.5 3 10"/><path d="M15.5 20.5C20 19 22 14.5 21 10"/></g><g fill="#fff"><circle cx="3.6" cy="9.6" r="1.05"/><circle cx="4.2" cy="12.7" r="1.05"/><circle cx="5.7" cy="15.5" r="1.05"/><circle cx="7.9" cy="17.9" r="1.05"/><circle cx="20.4" cy="9.6" r="1.05"/><circle cx="19.8" cy="12.7" r="1.05"/><circle cx="18.3" cy="15.5" r="1.05"/><circle cx="16.1" cy="17.9" r="1.05"/></g><path fill="#fff" d="M12 5.3l1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 11.5 9.5 12.9l.6-2.8L8 8.2l2.8-.3z"/></svg>';
-  var SEARCHW = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.3"/><path d="M15.4 15.4l5 5"/></svg>';
-  var HEARTW = '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="#fff" d="M12 21C5 16 3 11.6 3 8.6 3 5.5 5.4 3.1 8.3 3.1c1.9 0 3 1 3.7 2 .7-1 1.8-2 3.7-2 2.9 0 5.3 2.4 5.3 5.5 0 3-2 7.4-9 12.4z"/></svg>';
-  var GEARW = '<svg viewBox="0 0 16 16" width="24" height="24"><path fill="#fff" d="M7 1h2l.4 1.8 1.3.6 1.6-1 1.4 1.4-1 1.6.6 1.3L15 7v2l-1.8.4-.6 1.3 1 1.6-1.4 1.4-1.6-1-1.3.6L9 15H7l-.4-1.8-1.3-.6-1.6 1-1.4-1.4 1-1.6-.6-1.3L1 9V7l1.8-.4.6-1.3-1-1.6 1.4-1.4 1.6 1 1.3-.6z"/><circle cx="8" cy="8" r="2.3" fill="#6c7883"/></svg>';
+  var HOMEI = line('<path d="M12 8v40" stroke-width="7"/><path d="M34 6L20 18l14 12v-8h8a10 10 0 0 1 0 20h-9" stroke-width="6"/>');
+  var GRIDI = line('<rect x="12" y="8" width="17" height="17" rx="3"/><rect x="35" y="8" width="17" height="17" rx="3"/><rect x="12" y="31" width="17" height="17" rx="3"/><rect x="35" y="31" width="17" height="17" rx="3"/>');
   function rowsFor(v) {
     var T = L();
     if (v === 'menu') return [
-      { id: 'search', t: T.m.search, ico: spr('find', 18) }, { id: 'cats', t: T.m.cats, ico: GRID },
-      { id: 'wish', t: T.m.wish, v: prefs.wish.length, ico: STAR }, { id: 'hist', t: T.m.hist, v: prefs.hist.length, ico: CLOCK },
-      { id: 'settings', t: T.m.settings, ico: GEAR }];
+      { id: 'home', t: [T.menuTop], ico: HOMEI }, { id: 'search', t: [T.search], ico: FN.search }, { id: 'wish', t: T.m.wish, ico: FN.wish },
+      { id: 'cats', t: T.m.cats, ico: GRIDI }, { id: 'hist', t: T.m.hist, ico: FN.hist }, { id: 'settings', t: T.m.settings, ico: FN.settings }];
     if (v === 'cats') return big.map(function (g, i) {
-      return { id: 'big:' + i, t: [bigLabel(g), bigLabel(g) + ' · ' + g.items.length], v: g.items.length, ico: g.spr ? spr(g.spr, 18) : icon(g.items[0], 's') };
+      return { id: 'big:' + i, t: [bigLabel(g), bigLabel(g) + ' · ' + g.items.length], v: g.items.length, ico: icon(g.items[0], 's') };
     });
     return [
+      { id: 'hist', sec: T.secHist, t: T.m.hist, v: prefs.hist.length }, { id: 'wish', t: T.m.wish, v: prefs.wish.length },
       { id: 'lang', sec: T.secSet, t: T.st.lang, v: document.documentElement.lang === 'es' ? 'Español' : 'English' },
       { id: 'fmt', t: T.st.fmt, v: prefs.fmt.toUpperCase() },
       { id: 'anim', t: T.st.anim, v: prefs.anim === 'short' ? T.short : T.full },
       { id: 'zoom', t: T.st.zoom, v: prefs.zoom === 'px' ? T.zpx : T.zfit },
-      { id: 'hist', sec: T.secOther, t: T.m.hist, v: prefs.hist.length },
-      { id: 'clrh', t: T.st.clrh, v: prefs.hist.length }, { id: 'clrw', t: T.st.clrw, v: prefs.wish.length },
-      { id: 'about', t: T.st.about }];
+      { id: 'clrh', sec: T.secOther, t: T.st.clrh }, { id: 'clrw', t: T.st.clrw }, { id: 'about', t: T.st.about }];
   }
+  // The lower page and the upper screen are one tall sheet: what scrolls off the lower screen carries on, a copy, at
+  // the bottom of the upper one.
+  function sheet(html, cls) {
+    return '<div class="sh ' + (cls || '') + '" id="sh"><div class="sh-p">' + html + '</div></div>';
+  }
+  function mirror(keepY) {
+    var sh = document.getElementById('sh'), body = top.querySelector('.t-body'); if (!sh || !body) return;
+    var m = document.createElement('div'); m.className = 'fl ' + sh.className; m.setAttribute('aria-hidden', 'true'); m.inert = true;
+    m.innerHTML = sh.innerHTML; body.appendChild(m);
+    function sync() { m.style.transform = 'translateY(' + (-sh.scrollTop) + 'px)'; }
+    if (keepY) sh.scrollTop = keepY;
+    sh.addEventListener('scroll', sync); sync();
+  }
+  function hint(text, mark) { return '<div class="t-hint"><span>' + esc(text) + '</span></div>' + (mark ? '<div class="t-mark">' + mark + '</div>' : ''); }
   function renderRows() {
-    var rows = rowsFor(view), i = Math.min(rsel[view], rows.length - 1), r = rows[i];
-    if (view === 'settings') {
-      top.innerHTML = sbar() + '<div class="t-body">' + head(L().m.settings[0]) + '<div class="t-mark">' + B_SET + '</div>' +
-        '<div class="t-hint">' + esc(note || r.t[1]) + '</div>' + balance() + '</div>';
-      bottom.innerHTML = '<div class="bt"><div class="list st" id="stl">' + rows.map(function (row, k) {
-        return (row.sec ? '<div class="sec">' + esc(row.sec) + '</div>' : '') + '<button class="row2' + (k === i ? ' sel' : '') + '" data-row="' + k + '"><b>' + esc(row.t[0]) + '</b>' +
-          (row.v !== undefined && row.v !== '' ? '<small>' + esc(row.v) + '</small>' : '') + '</button>';
-      }).join('') + '</div>' + backBtn() + '</div>';
-      var stl = document.getElementById('stl'), se = stl.querySelector('.sel');
-      if (se) stl.scrollTop = Math.max(0, se.offsetTop - stl.clientHeight / 2 + se.offsetHeight / 2);
-      return;
-    }
-    var title = view === 'menu' ? L().menu : view === 'cats' ? L().m.cats[0] : L().m.settings[0];
-    var g = view === 'cats' ? big[i] : null;
-    top.innerHTML = sbar() + '<div class="t-body">' + head(title) + (g ? banner(g.items[0], bigLabel(g)) :
-      '<div class="t-tip panel"><b>' + esc(r.t[0]) + '</b>' + esc(note || r.t[1]) + '</div>') + balance() + '</div>';
-    bottom.innerHTML = '<div class="bt"><div class="list">' + rows.map(function (row, k) {
-      return '<button class="row' + (k === i ? ' sel' : '') + '" data-row="' + k + '">' + (row.ico ? '<span class="ph s">' + row.ico + '</span>' : '') +
-        '<b>' + esc(row.t[0]) + '</b>' + (row.v !== undefined && row.v !== '' ? '<small>' + esc(row.v) + '</small>' : '') + '</button>';
-    }).join('') + '</div>' + backBtn() + '</div>';
+    var rows = rowsFor(view), i = rsel[view], r = rows[i], old = document.getElementById('sh'), y = old && old.classList.contains('v-' + view) ? old.scrollTop : 0;
+    top.innerHTML = sbar() + '<div class="t-body">' + head(view === 'cats' ? L().m.cats[0] : L().m.settings[0]) + hint(note || (r && view === 'settings' ? r.t[1] : L().pickOpt), view === 'cats' ? GRIDI : FN.settings) + '</div>';
+    bottom.innerHTML = '<div class="bt">' + sheet((view === 'cats' ? '<div class="sh-gap"></div>' : '') + rows.map(function (row, k) {
+      return (row.sec ? '<div class="sec">' + esc(row.sec) + '</div>' : '') + '<button class="row2' + (row.ico ? ' ic' : '') + (k === i ? ' sel' : '') + '" data-row="' + k + '">' + (row.ico || '') + '<b>' + esc(row.t[0]) + '</b>' +
+        (row.v !== undefined && row.v !== '' ? '<small>' + esc(row.v) + '</small>' : '') + '</button>';
+    }).join(''), 'v-' + view) + menuTab() + backBtn() + '</div>';
+    mirror(y);
   }
   function renderAbout() {
-    top.innerHTML = sbar() + '<div class="t-body">' + head(L().st.about[0]) + '<div class="t-tip panel">' + esc(L().about) + '</div>' + balance() + '</div>';
+    top.innerHTML = sbar() + '<div class="t-body">' + head(L().st.about[0]) + '<div class="t-tip panel">' + esc(L().about) + '</div>' + '</div>';
     bottom.innerHTML = '<div class="bt"><div class="list"><div class="about panel">Universal-DB · <a href="https://db.universal-team.net/" target="_blank" rel="noopener">db.universal-team.net</a><br>' +
       'eShop-U · <a href="https://github.com/eithancrea-true/eshop-u" target="_blank" rel="noopener">GitHub</a><br>' + esc(L().bal(all.length)) + '</div></div>' + backBtn() + '</div>';
   }
   function act(id) {
     note = '';
     if (id === 'search') return openSearch();
-    else if (id === 'cats' || id === 'settings') { rowsBack = 'menu'; view = id; }
+    else if (id === 'home') { view = 'home'; }
+    else if (id === 'cats' || id === 'settings') { rowsBack = 'home'; rsel[id] = -1; view = id; }
     else if (id === 'wish') return openList('wish', L().m.wish[0], prefs.wish.map(bySlug).filter(Boolean), 'home');
-    else if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), 'settings');
+    else if (id === 'hist') return openList('hist', L().m.hist[0], prefs.hist.map(function (h) { return bySlug(h.s); }).filter(Boolean), view === 'settings' ? 'settings' : 'home');
     else if (id.indexOf('big:') === 0) return openBig(+id.slice(4), 'cats');
     else if (id === 'lang') {
       var l = document.documentElement.lang === 'es' ? 'en' : 'es';
@@ -646,7 +587,8 @@
   }
 
   var sCat = '', sKind = '';
-  function openSearch() { query = ''; sCat = ''; sKind = ''; view = 'search'; bottom.innerHTML = ''; render(); }
+  var pickF = '';
+  function openSearch() { query = ''; sCat = ''; sKind = ''; pickF = ''; view = 'search'; bottom.innerHTML = ''; render(); }
   function searchHits() {
     var q = query.toLowerCase().trim();
     return sorted(all.filter(function (y) {
@@ -656,69 +598,56 @@
     }), 'stars');
   }
   function renderSearch() {
-    var T = L(), hits = searchHits();
-    top.innerHTML = sbar() + '<div class="t-body">' + head(T.search) + '<div class="t-info"><div class="scan">' + esc(T.cinfo.find) + '</div></div>' + balance() + '</div>';
-    var had = document.getElementById('q'), focused = had && document.activeElement === had;
-    var chips = '<div class="s-lbl">' + esc(T.sCat) + '</div><div class="chips">' + [''].concat(CATS).map(function (c) {
-      return '<button class="chip3' + (c === sCat ? ' on' : '') + '" data-sc="' + c + '">' + esc(c ? T.c[c] : T.all) + '</button>';
-    }).join('') + '</div><div class="s-lbl">' + esc(T.sKind) + '</div><div class="chips">' + ['', 'cia', '3dsx', '3gx'].map(function (k) {
-      return '<button class="chip3' + (k === sKind ? ' on' : '') + '" data-sk="' + k + '">' + esc(k ? k.toUpperCase() : T.all) + '</button>';
-    }).join('') + '</div>';
-    if (!had) {
-      bottom.innerHTML = '<div class="bt"><div class="h-bar"><input id="q" type="search" autocomplete="off" placeholder="' + esc(T.find) + '">' +
-        '<span class="h-go">' + spr('find', 16) + '</span></div><div class="s-filters" id="sf"></div>' + backBtn() +
-        '<button class="pill go s-go" data-go="1" id="sgo"></button></div>';
-      had = document.getElementById('q'); had.value = query;
+    var T = L(), hits = searchHits(), cat = sCat ? T.c[sCat] : T.all, kind = sKind ? sKind.toUpperCase() : T.all;
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.filt) + '<div class="sf-t">' + esc(T.filtT) + '</div><div class="sf-tb">' +
+      [[T.word, query], [T.sCat, cat], [T.sKind, kind], [T.apps.replace(':', ''), hits.length]].map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div></div>';
+    if (!document.getElementById('q')) {
+      bottom.innerHTML = '<div class="bt"><div class="sf"><label>' + esc(T.word) + '</label><input id="q" type="search" autocomplete="off" placeholder="' + esc(T.find) + '">' +
+        '<label>' + esc(T.sCat) + '</label><button class="sf-b" data-pf="cat" id="sfc"></button><label>' + esc(T.sKind) + '</label><button class="sf-b" data-pf="kind" id="sfk"></button>' +
+        '<hr><button class="sf-x" data-clr="1">' + esc(T.clearF) + '</button></div><div class="sf-bar"></div>' + backBtn() + '<button class="sf-go" data-go="1" id="sgo"></button></div>';
+      var q = document.getElementById('q'); q.value = query; if (!pickF && view === 'search') q.focus();
     }
-    document.getElementById('sf').innerHTML = chips;
-    var go = document.getElementById('sgo'); go.textContent = T.search + ' (' + hits.length + ')'; go.disabled = !hits.length;
-    if (!focused && !had._f) { had._f = 1; had.focus(); }
+    document.getElementById('sfc').textContent = cat; document.getElementById('sfk').textContent = kind;
+    var go = document.getElementById('sgo'); go.textContent = T.apply; go.disabled = !hits.length;
+    var w = bottom.querySelector('.dlg3-wrap'); if (w) w.parentNode.removeChild(w);
+    if (pickF) {
+      var isC = pickF === 'cat';
+      bottom.insertAdjacentHTML('beforeend', dlgBottom('<div class="dlg3-sec">' + esc(isC ? T.sCat : T.sKind) + '</div>' + (isC ? [''].concat(CATS) : ['', 'cia', '3dsx', '3gx']).map(function (k) {
+        return '<button class="pop-row' + (k === (isC ? sCat : sKind) ? ' cur' : '') + '" data-' + (isC ? 'sc' : 'sk') + '="' + k + '">' + esc(!k ? T.all : isC ? T.c[k] : k.toUpperCase()) + '</button>';
+      }).join(''), T.back));
+      dlgDone();
+    }
   }
   function runSearch() { visit('search'); var hits = searchHits(); if (hits.length) openList('search', L().results(hits.length), hits, 'search'); }
 
-  function openDetail(x, origin) { if (!x) return; if (x !== cur) visit('title', x); cur = x; from = origin; fsel = 0; view = 'detail'; render(); }
+  function openDetail(x, origin) { if (!x) return; if (x !== cur) visit('title', x); cur = x; from = origin; fsel = 0; dexp = false; qrOn = false; view = 'detail'; render(); }
+  var dexp = false, qrOn = false;
   function renderDetail() {
-    var x = cur, T = L(), fs = filesOf(x), primary = fs[0], others = fs.slice(1);
-    var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
+    var x = cur, T = L(), fs = filesOf(x), old = document.getElementById('sh'), y = old && old.dataset.s === x.slug ? old.scrollTop : 0;
     var cat = x.cats.map(function (c) { return T.c1[c] || c; }).slice(0, 2).join(' · ');
-    var badge = primary ? (primary.inner || primary.kind).toUpperCase() : 'HB';
-    // the page is one tall column across both screens: the card's text that scrolls off the lower screen
-    // carries on at the bottom of the upper one, and the title header slides up with it, like the console
-    function kv(k, v) { return v ? '<div class="dc-k">' + esc(k) + '</div><div class="dc-v">' + esc(v) + '</div>' : ''; }
-    var body = '<div class="dc-desc">' + esc(x.long) + '</div>' +
-      '<div class="dc-sec">' + esc(x.title) + '</div>' +
-      kv(T.publisher, x.author) + kv(T.genre, cat) + kv(T.upd, x.updated ? relYMD(x.updated) : '') + kv(T.ver, x.version) +
-      (x.page || x.source ? '<div class="dc-sec">' + esc(T.links) + '</div>' +
-        (x.page ? '<a class="dc-btn" href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
-        (x.source ? '<a class="dc-btn" href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') : '');
-    top.innerHTML = sbar() + '<div class="t-body dt-top"><div class="dt-hdr" id="dthdr">' +
-      '<div class="dt-ttl">' + esc(x.title) + '</div>' +
-      '<div class="dt-hd">' +
-        '<div class="dt-cover">' + icon(x, 'big') + '</div>' +
-        '<div class="dt-mt">' +
-          '<div class="dt-rate"><span class="st">★</span> ' + esc(stars(x.stars)) + ' <small>' + esc(T.gh) + '</small></div>' +
-          '<div class="dt-ln">' + esc(T.plat) + '</div>' +
-          '<div class="dt-ln"><span class="dt-dim">' + esc(T.rel) + '</span> ' + esc(relYMD(x.created || x.updated)) + '</div>' +
-          (x.author ? '<div class="dt-ln dt-by"><span class="dt-dim">' + esc(T.by) + '</span> ' + esc(x.author) + '</div>' : '') +
-        '</div>' +
-        '<div class="dt-cls"><b>' + esc(badge) + '</b><span>' + esc(T.c1[x.cats[0]] || 'Homebrew') + '</span></div>' +
-      '</div></div><div class="dt-flow" id="dtflow">' + body + '</div>' + balance() + '</div>';
-    // lower screen: the white card, then Back / Proceed to Download / Wish List
-    var on = prefs.wish.indexOf(x.slug) >= 0, keep = document.getElementById('dcin'), sc = keep && view === 'detail' && keep.dataset.s === x.slug ? keep.scrollTop : 0;
-    bottom.innerHTML = '<div class="bt dt2"><div class="dc"><button class="card-tab" data-menu="1" aria-label="' + esc(T.menu) + '"><i></i></button>' +
-      '<div class="dc-in" id="dcin" data-s="' + esc(x.slug) + '">' + body + '</div></div>' + backBtn() +
+    var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
+    function kv(k, v) { return v ? '<div class="dc-k"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>' : ''; }
+    top.innerHTML = sbar() + '<div class="t-body dt-top"><div class="dt-ttl"><span>' + esc(x.title) + '</span></div><div class="dt-cv">' + icon(x, 'big') + '</div>' +
+      '<div class="dt-r a"><b><i class="st">★</i> ' + esc(stars(x.stars)) + ' <small>' + esc(T.gh) + '</small></b><small>' + esc(x.author) + '</small></div>' +
+      '<div class="dt-r b">' + esc(T.platf) + '</div><div class="dt-r c"><span>' + esc(T.rel) + '</span><span>' + esc(relYMD(x.created || x.updated)) + '</span></div>' + balance() + '</div>';
+    var on = prefs.wish.indexOf(x.slug) >= 0;
+    bottom.innerHTML = '<div class="bt dt2">' + sheet('<div class="dc-desc' + (dexp ? '' : ' clamp') + '">' + esc(x.long) + '</div><button class="dc-exp" data-exp="1" aria-label="+"></button><hr>' +
+        (x.eshop ? '<button class="dc-btn qr" data-qr="1">' + QRI + esc(T.qr) + '</button>' : '') +
+        '<div class="sec">' + esc(T.data) + '</div>' + kv(T.publisher, x.author) + kv(T.genre, cat) + kv(T.files, kinds) + kv(T.upd, x.updated ? relYMD(x.updated) : '') + kv(T.ver, x.version) + kv(T.lic, x.license) +
+        (x.page || x.source ? '<div class="sec">' + esc(T.links) + '</div>' + (x.page ? '<a class="dc-btn" href="' + esc(x.page) + '" target="_blank" rel="noopener">' + esc(T.author) + '</a>' : '') +
+          (x.source ? '<a class="dc-btn" href="' + esc(x.source) + '" target="_blank" rel="noopener">' + esc(T.source) + '</a>' : '') : ''), 'dc') + menuTab() + backBtn() +
       (fs.length ? '<button class="dc-go" data-proceed="1">' + esc(T.proceed) + '</button>' : '<button class="dc-go off" disabled>' + esc(T.unavail) + '</button>') +
-      '<button class="dc-wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? T.wishDel : T.wishAdd) + '" aria-label="' + esc(on ? T.wishDel : T.wishAdd) + '">' + I_NOTE + '</button></div>';
-    var dcin = document.getElementById('dcin'), hdr = document.getElementById('dthdr'), flow = document.getElementById('dtflow'), bal = top.querySelector('.t-bal');
-    function sync() {
-      var y = dcin.scrollTop;
-      hdr.style.transform = flow.style.transform = 'translateY(' + (-y) + 'px)';
-      if (bal) bal.style.opacity = y > 2 ? 0 : 1;
+      '<button class="dc-wish' + (on ? ' on' : '') + '" data-wish="1" title="' + esc(on ? T.wishDel : T.wishAdd) + '" aria-label="' + esc(on ? T.wishDel : T.wishAdd) + '">' + FN.wish + '</button></div>';
+    var sh = document.getElementById('sh'), de = sh.querySelector('.dc-desc'); sh.dataset.s = x.slug;
+    if (dexp || de.scrollHeight <= de.clientHeight + 2) sh.querySelector('.dc-exp').style.display = 'none';
+    mirror(y);
+    if (qrOn && x.eshop) {      // what the console's store reads with "Scan QR Code"
+      top.insertAdjacentHTML('beforeend', dlgWrap('<div class="qr3">' + window.EshopQR.svg('ESHOP://' + x.eshop) + '<div>' + icon(x) + '<b>' + esc(x.title) + '</b></div></div>'));
+      bottom.insertAdjacentHTML('beforeend', dlgBottom('<div class="dlg3-msg">' + esc(T.qrHow).replace(/\n/g, '<br>') + '</div>', T.close));
+      dlgDone();
     }
-    dcin.addEventListener('scroll', sync);
-    if (sc) dcin.scrollTop = sc;
-    sync();
   }
+  var QRI = '<svg viewBox="0 0 16 16"><path fill="#ff8a2a" fill-rule="evenodd" d="M1 1h6v6H1zm1.500 1.500v3h3v-3zM9 1h6v6H9zm1.500 1.500v3h3v-3zM1 9h6v6H1zm1.500 1.500v3h3v-3zM9 9h2v2H9zm4 0h2v2h-2zm-2 2h2v2h-2zm-2 2h2v2H9zm4 0h2v2h-2z"/></svg>';
 
   // ---------- download, like the console: confirm -> Thank you! -> Downloading Software -> complete ----------
   function bagHtml(cls, id) { return '<div class="bag ' + cls + '"' + (id ? ' id="' + id + '"' : '') + '><i class="h"></i><i class="b"></i><i class="m"></i><i class="f1"></i><i class="f2"></i></div>'; }
@@ -786,16 +715,15 @@
   }
   function renderConf() {
     var T = L(), x = dl.x, f = dl.f, $ = '$0.00';
-    top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="t-hint">' + esc(T.readLower) + '</div></div>';
-    bottom.innerHTML = '<div class="bt"><div class="cf panel"><div class="cf-in">' +
-      '<div class="cf-sw"><small>' + esc(T.software) + '</small>' + icon(x, 's') + '<b>' + esc(x.title) + '</b><span>' + esc(f.name) + '</span></div>' +
-      '<div class="cf-kv o"><span>' + esc(T.blocksReq) + '</span><b>' + esc(dl.n) + '</b></div>' +
-      '<div class="cf-band">' + esc(T.funds) + '</div>' +
-      '<div class="cf-l">' + esc(T.curBal) + '</div><div class="cf-r">' + $ + '</div>' +
-      '<div class="cf-kv o"><span>' + esc(T.price) + '</span><b>' + $ + '</b></div><div class="cf-kv o"><span>' + esc(T.tax) + '</span><b>' + $ + '</b></div>' +
-      '<div class="cf-kv o"><span>' + esc(T.total) + '</span><b>' + $ + '</b></div>' +
-      '<div class="cf-l">' + esc(T.balAfter) + '</div><div class="cf-r">' + $ + '</div>' +
-      '</div></div><div class="cf-act"><button class="cf-b" data-back="1">' + esc(T.cancel) + '</button><button class="cf-b blue" data-dlfree="1">' + esc(T.freeDl) + '</button></div></div>';
+    top.innerHTML = sbar() + '<div class="t-body">' + head(T.dlHead) + '<div class="t-read">' + esc(T.readLower) + '</div></div>';
+    function two(a) { return '<div class="cf-kv o"><span>' + esc(a) + '</span><b>' + $ + '</b></div>'; }
+    bottom.innerHTML = '<div class="bt">' + sheet('<div class="cf-p">' + esc(T.platf) + '</div><div class="cf-sw">' + icon(x) + '<b>' + esc(x.title) + '<small>' + esc(f.name) + '</small></b></div>' +
+      '<div class="cf-kv o"><span>' + esc(T.blocksReq) + '</span><b>' + esc(dl.n) + '</b></div><div class="cf-ln"></div>' +
+      '<div class="sec">' + esc(T.funds) + '</div>' +
+      '<div class="cf-l">' + esc(T.curBal) + '</div><div class="cf-r">' + $ + '</div><div class="cf-ln"></div>' + two(T.price) + two(T.tax) + two(T.total) +
+      '<div class="cf-ln"></div><div class="cf-l">' + esc(T.balAfter) + '</div><div class="cf-r">' + $ + '</div>', 'cf') +
+      '<div class="act2"><button class="cf-b" data-back="1">' + esc(T.cancel) + '</button><button class="cf-b blue" data-dlfree="1">' + esc(T.freeDl) + '</button></div></div>';
+    mirror(0);
   }
   function renderThanks() {
     var T = L();
@@ -810,10 +738,18 @@
   }
   function renderDone() {
     var T = L(), f = dl.f, n = dl.n + ' ' + (dl.n === 1 ? T.blocks1 : T.blocksN);
+    if (dl.rc) {               // the receipt
+      top.innerHTML = sbar() + '<div class="t-body">' + head(T.doneHead) + '<div class="t-read">' + esc(T.readLower) + '</div></div>';
+      bottom.innerHTML = '<div class="bt">' + sheet('<div class="sec">' + esc(T.receiptT) + '</div>' +
+        [[T.software, dl.x.title], [T.publisher, dl.x.author], [T.files, f.name], [T.blocksReq.replace('\n', ' '), dl.n], [T.total, '$0.00']].map(function (r) {
+          return '<div class="rc"><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></div>';
+        }).join(''), 'rcs') + backBtn() + '</div>';
+      mirror(0); return;
+    }
     top.innerHTML = sbar() + '<div class="t-body">' + head(T.doneHead) + '<div class="done-bub">' + esc(T.doneBub) + '</div></div>';
     bottom.innerHTML = '<div class="bt"><div class="dn"><div>' + esc(T.doneTxt) + '</div><div class="dn-f">' + esc(f.name + ' · ' + n) + '</div>' +
       '<a class="cf-b blue" href="' + esc(f.url) + '" download="' + esc(f.name) + '" rel="noopener" id="save">' + esc(T.save) + '</a></div>' +
-      '<button class="cf-b dn-go" data-dldone="1">' + esc(T.cont) + '</button></div>';
+      '<div class="act2 e"><button class="cf-b" data-dlrc="1">' + esc(T.receipt) + '</button><button class="cf-b pl" data-dldone="1">' + esc(T.cont) + '</button></div></div>';
     bgShow(dl);
     document.getElementById('save').addEventListener('click', function (e) {     // still arriving: save it the moment it's done
       var b = dl && dl.bg; if (!b || b.state !== 'loading') return;
@@ -1081,13 +1017,17 @@
     if (d.hi != null) { var i = +d.hi; if (hrow === 0 && i === ha) homeAct(i); else { hrow = 0; ha = i; render(); } return; }
     if (d.nw != null) { nsel = +d.nw; render(); return; }
     if (d.ch != null) { if (+d.ch === rsel.choice) choiceAct(+d.ch); else { rsel.choice = +d.ch; render(); } return; }
-    if (d.sc != null) { sCat = d.sc; render(); return; }
-    if (d.sk != null) { sKind = d.sk; render(); return; }
+    if (d.sc != null || d.sk != null) { closeDlg(function () { if (d.sc != null) sCat = d.sc; else sKind = d.sk; pickF = ''; render(); }); return; }
+    if (d.pf) { pickF = d.pf; dlgOpen(); render(); return; }
+    if (d.clr) { sCat = sKind = query = ''; document.getElementById('q').value = ''; render(); return; }
+    if (d.exp) { dexp = true; render(); return; }
+    if (d.qr) { qrOn = true; dlgOpen(); render(); return; }
+    if (d.dlrc) { dl.rc = true; render(); return; }
     if (d.go) { runSearch(); return; }
     if (d.hb != null) { var k = +d.hb; if (hrow === 1 && k === hb) rowbAct(k); else { hrow = 1; hb = k; render(); } return; }
     if (d.menu) { goMenu(); return; }
     if (d.find) { openSearch(); return; }
-    if (d.row != null) { var r = +d.row; if (r === rsel[view]) act(rowsFor(view)[r].id); else { rsel[view] = r; note = ''; render(); } return; }
+    if (d.row != null) { var r = +d.row; rsel[view] = r; act(rowsFor(view)[r].id); return; }
     if (d.wish) { var w = prefs.wish.indexOf(cur.slug); if (w >= 0) prefs.wish.splice(w, 1); else prefs.wish.unshift(cur.slug); savePrefs(); render(); return; }
     if (d.qi != null) { if (+d.qi === qsel) openDetail(results[qsel], 'search'); else { qsel = +d.qi; render(); } return; }
     if (d.ci != null) { pickTile(+d.ci); return; }
@@ -1136,7 +1076,7 @@
     applying = true;
     try {
       if (dl) { dropDl(); dl = null; }
-      sortOpen = false; note = '';
+      sortOpen = false; note = ''; qrOn = false; pickF = ''; rsel.cats = rsel.settings = rsel.menu = -1;
       var T = L(), x, i;
       if (page === 'app' && (x = bySlug(arg))) openDetail(x, 'home');
       else if (page === 'list') {
@@ -1151,8 +1091,9 @@
       else if (page === 'charts' || page === 'recent') { choice = page; rsel.choice = 0; view = 'choice'; dlgOpen(); render(); }
       else if (page === 'news') { nsel = 0; view = 'news'; dlgOpen(); render(); }
       else if (page === 'search') openSearch();
-      else if (page === 'menu' || page === 'about') { view = page; render(); }
-      else if (page === 'categories') { rowsBack = 'menu'; view = 'cats'; render(); }
+      else if (page === 'menu') { view = 'home'; goMenu(); }
+      else if (page === 'about') { view = page; render(); }
+      else if (page === 'categories') { rowsBack = 'home'; view = 'cats'; render(); }
       else if (page === 'settings') { rowsBack = 'home'; view = 'settings'; render(); }
       else { view = 'home'; render(); }
     } finally { applying = false; }
@@ -1168,10 +1109,14 @@
   });
   function openBig(i, backTo) { var g = big[i]; openList(g.k, bigLabel(g), g.items.slice(), backTo); }
   function back() {
-    if (!dlgClosing && document.querySelector('.dlg3-wrap') && (sortOpen || view === 'choice' || view === 'news' || (view === 'list' && !list.length))) { closeDlg(back2); return; }
+    if (!dlgClosing && document.querySelector('.dlg3-wrap') && (qrOn || pickF || sortOpen || view === 'menu' || view === 'choice' || view === 'news' || (view === 'list' && !list.length))) { closeDlg(back2); return; }
     back2();
   }
   function back2() {
+    if (view === 'dldone' && dl && dl.rc) { dl.rc = false; render(); return; }
+    if (qrOn) { qrOn = false; render(); return; }
+    if (pickF) { pickF = ''; render(); return; }
+    if (view === 'menu') { view = menuFrom; if (view === 'search') bottom.innerHTML = ''; render(); return; }
     if (view === 'download' || view === 'dlconf' || view === 'dlthanks' || view === 'dldone') { dropDl(); dl = null; view = 'detail'; }
     else if (sortOpen) sortOpen = false;
     else if (view === 'detail') view = from === 'search' ? 'search' : from === 'home' ? 'home' : 'list';
@@ -1212,7 +1157,7 @@
       if (lr) moveList(lr); else if (k === 'Enter') pickTile(sel);
     } else if (rsel[view] !== undefined) {
       var rows = rowsFor(view);
-      if (ud) { rsel[view] = Math.max(0, Math.min(rows.length - 1, rsel[view] + ud)); note = ''; render(); } else if (k === 'Enter') act(rows[rsel[view]].id);
+      if (ud) { rsel[view] = Math.max(0, Math.min(rows.length - 1, rsel[view] + ud)); note = ''; render(); } else if (k === 'Enter' && rows[rsel[view]]) act(rows[rsel[view]].id);
     } else if (view === 'news') {
       if (ud && news.length) { nsel = Math.max(0, Math.min(news.length - 1, nsel + ud)); render(); } else if (k === 'Enter' && !news.length) back();
     } else if (view === 'choice') {

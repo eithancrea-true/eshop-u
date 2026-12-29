@@ -1,0 +1,24 @@
+Author: eShop-U
+
+Version:
+    Major: 1
+    Minor: 6
+    Revision: 0
+
+Targets: # Nintendo eShop (low title id): JPN, USA, EUR
+    - 0x00020900
+    - 0x00021900
+    - 0x00022900
+
+Title: eShop-U
+
+Summary: Opens eShop-U inside the Nintendo eShop
+
+Description: |
+  eShop-U for Nintendo 3DS.
+
+Compatibility: Any
+
+MemorySize: 5MiB
+
+UsePrivateMemory: false

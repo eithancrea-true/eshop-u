@@ -55,6 +55,7 @@
     buy_coffee: 'Invítame un café',
     foot_store: 'Tienda',
     nav_codes: 'Códigos de tarjeta',
+    nav_themes: 'Temas de 3DS',
     nav_3ds: '3DS',
     choose_title: 'Elige tu tienda',
     choose_lead: '¿De qué consola quieres ver homebrew?',

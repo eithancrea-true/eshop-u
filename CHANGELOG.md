@@ -1,5 +1,25 @@
 # Release notes
 
+## 1.6.0
+
+The Wii U plugin, the 3DS plugin and eShop-U Config now share the same version number.
+
+### Wii U
+
+- The wish list is kept on the eShop-U server under the console's account, so it is not lost when the store's saved data is cleared. Titles already on the console's wish list are sent to the server the first time.
+- Admin portal: a Wii U or 3DS program can follow a GitHub project. The server downloads each new release, checks it and replaces the file at the same address.
+
+### Nintendo 3DS (beta, first release)
+
+See [the 3DS guide](docs/3DS.md). Earlier betas had higher numbers (plugin 1.8.1, eShop-U Config 1.10.1): 1.6.0 is newer than them and installs as an update.
+
+- The 3DS's own Nintendo eShop, Theme Shop, Badge Arcade and Nintendo Zone work again with an eShop-U server.
+- **Updates** finds newer versions of the installed programs and installs them.
+- **Download later** downloads with the lid closed and the eShop open, or the next time the eShop opens.
+- **Add funds** opens again after the server changes its address: the applet's patch is made again by itself.
+- Programs without an icon or a banner have neutral ones.
+- The admin portal counts the downloads of 3DS programs.
+
 ## 1.5.9
 
 - Turned off the experimental background homebrew downloads that 1.5.7 and 1.5.8 started in the Wii U Menu: no download thread and no queue routes. The code stays in the project for testing (`ESHOPU_BG_DOWNLOADS` in `src/config.h`).

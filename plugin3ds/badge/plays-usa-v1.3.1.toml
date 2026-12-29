@@ -1,0 +1,120 @@
+# eShop-U addition: buying plays with eShop-U's simulated balance (play money), through the system's own shop module
+# and payment applet, both of which eShop-U already sends to its server (tools/plays3ds.py).
+#
+# The game's purchase (0x30AB68, a state machine at [request manager]) goes: 1 connect, 2-3 log in to the game's
+# server, 4 connect to the shop, 5 list the bundles, 6 ask the game's server for a token, 7-8 checks and save,
+# 9 pay, 11 tell the game's server. That server is gone, so 2, 3, 6 and 11 are answered here; the rest is the
+# game's own. Only for request type 7 (a purchase).
+
+[[patch]]
+address     = 0x3091F8
+asm         = "beq #0x3d7e60"
+description = "Steps 2-3: with the connection up, a purchase does not log in to the game's server"
+
+[[patch]]
+address     = 0x30AD3C
+asm         = "beq #0x30ae88"
+description = "Step 6: no token (the payment sends an empty one, below)"
+
+[[patch]]
+address     = 0x22B11C
+asm         = "bl #0x3d7e90"
+description = "Payment: an empty token when there is none"
+
+[[patch]]
+address     = 0x30B068
+asm         = "bl #0x3d7ea4"
+description = "Step 9: the bundle's item code, as our server lists it"
+
+[[patch]]
+address     = 0x23D1AC
+asm         = "bl #0x3d7f40"
+description = "Step 11: the purchase's report to the game's server counts as sent"
+
+[[patch]]
+address     = 0x2DFD1C
+replaces    = true            # Reclawed: always ${plays} free plays
+asm         = "bl #0x3d7f58"
+description = "Crane entry: the plays won in the Practice Catcher, or ${plays} free ones once each time the game is opened; then the purchase"
+
+[[patch]]
+address     = 0x2DFD38
+replaces    = true
+asm         = "bl #0x3d7f8c"
+description = "The same number, used for the session"
+
+[[patch]]
+address     = 0x3D7E60
+require_empty = true
+asm         = """
+    ldr r0, [sp, #28]         @ 0x3D7E60: the caller's r4 = request type
+    cmp r0, #7
+    beq #0x309494             @ step 1 done, successful
+    b #0x3092a4
+    ldr r0, p_shop            @ 0x3D7E70: is the game's shop object ready? (Z = no)
+    ldr r0, [r0]
+    cmp r0, #0
+    ldrne r0, [r0, #16]
+    cmpne r0, #0
+    ldrbne r0, [r0, #4]
+    cmpne r0, #0
+    bx lr
+    ldr r0, [r3, #160]        @ 0x3D7E90
+    cmp r0, #0
+    adreq r0, empty
+    bx lr
+empty:
+    .word 0
+    push {r4}                 @ 0x3D7EA4: r1 = the text object, r2 = bundle 1-4
+    ldr r3, [r1, #4]
+    adr ip, code
+    ldm ip, {r0, r1, r4, ip}
+    add ip, ip, r2, lsl #24
+    stm r3!, {r0, r1, r4, ip}
+    mov r0, #0
+    strb r0, [r3]
+    pop {r4}
+    bx lr
+code:
+    .ascii "CTRVJWVE00000000"
+p_shop:
+    .word 0x42bd1c
+"""
+description = "Caves, after Reclawed's own"
+
+[[patch]]
+address     = 0x3D7F40
+require_empty = true
+asm         = """
+    mov r2, #2                @ 0x3D7F40: r1 = the request's context; done, and wake who waits for it
+    strb r2, [r1, #0x2c]
+    mov r2, #1
+    str r2, [r1, #0x30]
+    mov r0, #1
+    bx lr
+    push {r4, lr}             @ 0x3D7F58
+    bl #0x25a20c
+    cmp r0, #0
+    popne {r4, pc}
+    ldr ip, p_given
+    ldr ip, [ip]
+    cmp ip, #0
+    beq give
+    bl #0x3d7e70
+    mov r0, #0
+    popne {r4, pc}
+give:
+    mov r0, #${plays}
+    pop {r4, pc}
+    push {r4, lr}             @ 0x3D7F8C
+    bl #0x25a20c
+    cmp r0, #0
+    moveq r0, #${plays}
+    ldreq ip, p_given
+    moveq r1, #1
+    streq r1, [ip]
+    pop {r4, pc}
+p_given:
+    .word 0x4cbff4            @ free word after .bss, zero when the game opens (Reclawed uses the one before)
+"""
+description = "Caves, after the ones of the accounts"

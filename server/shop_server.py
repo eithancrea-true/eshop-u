@@ -40,6 +40,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import admin
 import archived_videos
+import github_updates
 
 BASE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 ROOT = os.path.join(BASE, "shop")
@@ -689,6 +690,7 @@ def main():
     print("Console: %s" % (read_text(CONSOLE_FILE) or "se detecta al abrir la eShop"))
     print("=" * 60, flush=True)
     threading.Thread(target=sync_loop, daemon=True).start()
+    github_updates.start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
