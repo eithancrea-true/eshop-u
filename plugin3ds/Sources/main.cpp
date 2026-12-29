@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.6.0"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.6.1"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)
@@ -699,12 +699,24 @@ static volatile bool dlPause, dlBusy;
 static volatile bool newsBusy;    // asking for the notifications
 static volatile bool fundsBusy;   // changing the addresses of the "add funds" applet
 
+static const u32 SLEEP_ASKED = 0xE5DD0004, SLEEP_NO = 0xE3A00000;   // ldrb r0, [sp, #4] (the eShop's answer); mov r0, #0
+static u32 sleepAnswer;          // where that instruction is (hookSleep)
+static void sleepAllow(bool yes)
+{
+    const u32 now = yes ? SLEEP_ASKED : SLEEP_NO;
+    if (!sleepAnswer || *(const volatile u32 *) sleepAnswer == now) return;
+    CTRPluginFramework::Process::Patch(sleepAnswer, (void *) &now, 4);
+    svcFlushEntireDataCache();
+    svcInvalidateEntireInstructionCache();
+}
+
 static void onProcessEvent(CTRPluginFramework::Process::Event event)
 {
     using Event = CTRPluginFramework::Process::Event;
     if (event == Event::SWAP_ENTER) {
         dlPause = true;
         for (int i = 0; (dlBusy || fundsBusy || newsBusy) && i < 300; i++) svcSleepThread(10000000LL);   // 3 s at most
+        sleepAllow(true);     // nothing downloads meanwhile
     } else if (event == Event::SWAP_EXIT) dlPause = false;
 }
 
@@ -977,19 +989,8 @@ extern "C" __attribute__((naked)) void eshopuNimStartHook(void)
 }
 // APT:U ReplySleepQuery (header 0x003E0080: app id, answer): the lid was closed and the eShop says if the console may
 // sleep. Not while there is something to download: "later" ones, or one in progress. laterTick lets it sleep afterwards.
-static const Handle *aptHandle;
-extern "C" Result eshopuSleepReply(u32 app, u32 answer)
-{
-    const bool busy = (dlActive && dlState < 7) || laterNext(true);
-    dlNote(busy ? "lid closed: awake" : "lid closed", (Result) answer);
-    u32 *c = getThreadCommandBuffer();
-    c[0] = 0x003E0080;
-    c[1] = app;
-    c[2] = busy ? APTREPLY_REJECT : (answer & 0xFF);
-    const Result rc = svcSendSyncRequest(*aptHandle);
-    return R_FAILED(rc) ? rc : (Result) c[1];
-}
-
+// The system also asks while an applet opens, when Luma3DS has already taken the plugin out of memory: a jump to the
+// plugin there stops the console. So one instruction of the eShop's own function changes, and nothing jumps here.
 static void hookSleep(void)
 {
     static const u32 wrapper[] = {
@@ -997,10 +998,9 @@ static void hookSleep(void)
         0xEE1D4F70,  // mrc  p15, 0, r4, c13, c0, 3
         0xE59F102C,  // ldr  r1, =0x003E0080
     };
-    for (u32 a = findCode(wrapper, 3); a && !aptHandle; a = findCode(wrapper, 3, a + 4))
-        if (*(const u32 *) (a + 0x3C) == 0x003E0080) aptHandle = *(const Handle *const *) (a + 0x40);
-    const u32 jump[] = {0xE51FF004, (u32) &eshopuSleepReply};
-    if (aptHandle) patchWrapper("apt sleep", wrapper, 3, 0x3C, 0x003E0080, jump, 2);
+    for (u32 a = findCode(wrapper, 3); a && !sleepAnswer; a = findCode(wrapper, 3, a + 4))
+        if (*(const u32 *) (a + 0x3C) == 0x003E0080 && *(const u32 *) (a + 0x14) == SLEEP_ASKED) sleepAnswer = a + 0x14;
+    dbg("eShopU: apt sleep at %08lX", (unsigned long) sleepAnswer);
 }
 
 // From the plugin's own thread, 60 times a second.
@@ -1008,15 +1008,14 @@ static void laterTick(void)
 {
     using namespace CTRPluginFramework;
     static const char path[] = "/eshopu/later.txt";
-    static bool loaded, ptm, lcd, dark, wasClosed, awake;
+    static bool loaded, ptm, dark, wasClosed, awake;
     static u32 frame;
     static u64 start;
     if (!loaded) {
         loaded = true;
         start = osGetTime();
         ptm = R_SUCCEEDED(ptmuInit());
-        lcd = R_SUCCEEDED(gspLcdInit());
-        dbg("eShopU: later: lid %d backlight %d", ptm, lcd);
+        dbg("eShopU: later: lid %d", ptm);
         static char text[LATER_MAX * 24 + 1];
         File f;
         if (File::Open(f, path, File::READ) == 0) {
@@ -1040,6 +1039,7 @@ static void laterTick(void)
             f.Close();
         }
     }
+    sleepAllow(dlPause || !((dlActive && dlState < 7) || laterNext(true)));
     if (++frame % 15) return;
     if (laterDirty) {
         laterDirty = false;
@@ -1062,6 +1062,7 @@ static void laterTick(void)
     if (ptm && R_FAILED(PTMU_GetShellState(&open))) open = 1;
     const bool closed = !open, working = dlActive && dlState < 7;
     if (closed && !wasClosed) {          // another try for the ones that failed
+        dlNote(working || laterNext(true) ? "lid closed: awake" : "lid closed", 0);
         LightLock_Lock(&laterLock);
         for (u32 i = 0; i < laterCount; i++) later[i].tried = false;
         LightLock_Unlock(&laterLock);
@@ -1075,8 +1076,12 @@ static void laterTick(void)
     }
     if (closed && (working || next)) awake = true;
     if (!closed) awake = false;
-    if (lcd && closed && !dark && (working || next)) dark = R_SUCCEEDED(GSPLCD_PowerOffAllBacklights());
-    if (dark && !closed) { GSPLCD_PowerOnAllBacklights(); dark = false; }
+    // The backlight service is open only while the screens are off: the HOME Menu uses it too.
+    if (closed && !dark && (working || next) && R_SUCCEEDED(gspLcdInit())) {
+        dark = R_SUCCEEDED(GSPLCD_PowerOffAllBacklights());
+        if (!dark) gspLcdExit();
+    }
+    if (dark && !closed) { GSPLCD_PowerOnAllBacklights(); gspLcdExit(); dark = false; }
     if (closed && !working && !next && awake) {   // all done with the lid still closed: sleep now
         awake = false;
         Handle apt;
@@ -2114,7 +2119,7 @@ namespace CTRPluginFramework
 
     int main(void)
     {
-        PluginMenu *menu = new PluginMenu("eShop-U", 1, 6, 0, "eShop-U for Nintendo 3DS");
+        PluginMenu *menu = new PluginMenu("eShop-U", 1, 6, 1, "eShop-U for Nintendo 3DS");
         menu->ShowWelcomeMessage(false);
         // Not with the eShop's frames: the "add funds" screen opens while it draws none. This loop then never
         // rests by itself, and the eShop would get no CPU time: loopRest does it.

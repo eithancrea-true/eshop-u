@@ -42,7 +42,7 @@ In FBI, open **Remote Install → Scan QR Code** and point the camera at this co
 
 It installs the latest `eshopu-config.cia` from GitHub. The app then offers its own new versions.
 
-If you had an earlier beta (up to 1.8.1 or 1.10.1), 1.6.0 is newer: the numbers were changed to match the Wii U's. The app may announce it as 1.10.2.
+If you had an earlier beta (up to 1.8.1 or 1.10.1), this version is newer: the numbers were changed to match the Wii U's. The app may announce it as 1.10.3.
 
 ### With the app
 

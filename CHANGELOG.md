@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.6.1
+
+### Wii U
+
+- Same as 1.6.0, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: the console could stop with an error when the eShop opened a system applet, such as **Add funds**. The part of **Download later** that answers when the lid closes no longer needs the plugin in memory.
+- Fixed: the console froze on the last image when pressing HOME inside the eShop. The plugin kept the screen backlight service open, and the HOME Menu needs it.
+
 ## 1.6.0
 
 The Wii U plugin, the 3DS plugin and eShop-U Config now share the same version number.
