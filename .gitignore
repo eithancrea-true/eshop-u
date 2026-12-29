@@ -76,3 +76,6 @@ global-admin.bat
 
 # Make the release zips of the servers (owner only)
 scripts/package_server*.py
+
+# Tests: kept on the owner's PC
+/tests/
