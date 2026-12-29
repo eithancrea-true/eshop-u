@@ -9,6 +9,7 @@
 ### Nintendo 3DS (beta)
 
 - Fixed: the eShop stopped with **error 005-4069** on every console whose country was not Mexico. The plugin told the eShop that the account was from there; now it uses the console's own country.
+- Fixed on the server, on the same day: New 3DS and New 2DS models outside Mexico still stopped on the eShop's logo. If you host your own 3DS server, download its package again.
 - eShop-U Config installs updates only with eShop-U's signature, so a server cannot send another program in their place.
 - The admin portal counts the 3DS consoles, with their name, country and plugin version. See [Privacy](docs/3DS.md#privacy).
 - Fixed: 1.6.2's plugin said that it was 1.6.1, and could announce an update that was already installed.

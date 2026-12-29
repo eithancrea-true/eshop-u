@@ -1,7 +1,8 @@
 """Country, currency and language of the request being answered.
 
 The console says all of them: its addresses carry the country (/ninja/ws/MX/...), its programs' names both
-("CTR-USA-es_MX"), and the shop module's requests have a Country field. Each request runs in its own thread.
+("CTR-USA-es_MX"; New models start with others, such as "RED" and "JAN"), and the shop module's requests have a
+Country field. Each request runs in its own thread.
 
 All money is play money, so the rates are fixed and round. They only turn a balance into another currency when an
 account is used from another country. Amounts are kept in hundredths, also for currencies without cents.
@@ -41,7 +42,7 @@ now = threading.local()
 def read(path, agent):
     """Called when each request starts."""
     query = re.search(r'[?&]lang=([a-z]{2})\b', path)
-    named = re.search(r'CTR-\w{3}-([a-z]{2})_([A-Z]{2})\b', agent or '')
+    named = re.search(r'\b[A-Z]{3}-\w{3}-([a-z]{2})_([A-Z]{2})\b', agent or '')
     place = re.search(r'/ws/(?:country/)?([A-Z]{2})\b', path) or re.search(r'[?&]country=([A-Z]{2})\b', path)
     now.country = named.group(2) if named else place.group(1) if place else None
     now.lang = None
