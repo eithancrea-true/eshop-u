@@ -73,3 +73,6 @@ keys/
 
 # owner-only launcher for the global admin panel
 global-admin.bat
+
+# Make the release zips of the servers (owner only)
+scripts/package_server*.py
