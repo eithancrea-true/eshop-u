@@ -19,6 +19,7 @@ See [the 3DS guide](docs/3DS.md). Earlier betas had higher numbers (plugin 1.8.1
 - **Add funds** opens again after the server changes its address: the applet's patch is made again by itself.
 - Programs without an icon or a banner have neutral ones.
 - The admin portal counts the downloads of 3DS programs.
+- Special Miis: in the admin portal, every part of the face is chosen from pictures of the Mii with that option.
 
 ## 1.5.9
 

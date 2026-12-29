@@ -44,12 +44,18 @@
   .shots img.icon-preview { width:72px; height:72px; object-fit:contain; background:#eef0f4; }
   .shots img.icon-preview.icon-wide { width:122px; height:72px; }
   .image-guide { margin:4px 0 12px; font-size:12px; line-height:1.5; }
-  .mii-edit { display:grid; grid-template-columns:270px 1fr; gap:24px; } .mii-look { position:sticky; top:76px; align-self:start; text-align:center; }
+  .mii-edit { display:grid; grid-template-columns:270px 1fr; gap:24px; } .card:has(.mii-edit) { overflow:visible; } .mii-look { position:sticky; top:124px; align-self:start; text-align:center; }
   .mii-pic { background:var(--surface); border:1px solid var(--line); border-radius:14px; object-fit:contain; } .mii-look .mii-pic { width:270px; height:270px; } .mii-look #m-body { width:130px; height:130px; margin-top:8px; }
   .app img.mii-pic { width:80px; height:80px; border-radius:10px; background:var(--surface); }
   .mii-edit details { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; } .mii-edit summary { cursor:pointer; font-weight:600; }
   .mii-nums { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:4px 18px; } .mii-nums output { float:right; color:var(--ink); }
-  .mii-nums input { padding:0; accent-color:var(--accent); }
+  .mii-nums { margin-top:6px; } .mii-nums input { padding:0; accent-color:var(--accent); flex:1; min-width:0; }
+  .mii-slide { display:flex; align-items:center; gap:8px; } .mii-choice { margin-top:12px; } .mii-choice[hidden], .mii-nums [hidden] { display:none; }
+  .mii-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:8px; max-height:350px; overflow-y:auto; padding:3px; }
+  .mii-tile { position:relative; aspect-ratio:1; padding:0; overflow:hidden; background:var(--surface); border-radius:10px; } .mii-slide .mii-tile { width:58px; flex:none; }
+  .mii-tile[aria-pressed="true"] { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+  .mii-tile img { width:100%; height:100%; display:block; object-fit:contain; } .mii-tile img:not([src]) { visibility:hidden; }
+  .mii-tile span { position:absolute; left:4px; bottom:3px; padding:0 5px; border-radius:6px; font-size:11px; background:var(--card); color:var(--ink); }
   .login { max-width:380px; margin:12vh auto; }
   .toast { position:fixed; right:20px; bottom:20px; background:#1d2330; color:#fff; padding:10px 16px; border-radius:8px; opacity:0; transition:.2s; }
   .toast.on { opacity:1; }
@@ -548,6 +554,12 @@ const MII_GROUPS = [["Head", ["face", "skin", "wrinkles", "makeup", "height", "b
 const MII_WORDS = { skin: "Skin colour", face: "Shape", wrinkles: "Lines", makeup: "Make-up", build: "Width", hair: "Style", flip_hair: "Mirrored", hair_color: "Colour", mole: "Mole", mustache: "Moustache", beard: "Beard",
   eyes: "Shape", brows: "Shape", nose: "Shape", mouth: "Shape", glasses: "Shape", mustache_size: "Moustache size", mustache_y: "Moustache height" };
 const miiWord = k => MII_WORDS[k] || ({ color: "Colour", size: "Size", stretch: "Stretch", turn: "Angle", apart: "Separation", y: "Lower", x: "To the side" }[k.split("_").pop()] || "Height");
+// chosen from pictures; the rest are sliders with a picture of each end
+const MII_CHOICES = ["face", "skin", "wrinkles", "makeup", "hair", "hair_color", "flip_hair", "eyes", "eye_color", "brows", "brow_color", "nose", "mouth", "mouth_color",
+  "glasses", "glasses_color", "mustache", "beard", "beard_color", "mole"];
+const MII_ZOOM = { wrinkles: [1.7, "50% 62%"], makeup: [1.7, "50% 62%"], mustache: [2.3, "50% 72%"], mustache_size: [2.3, "50% 72%"], mustache_y: [1.8, "50% 68%"], beard_color: [2, "50% 78%"], Eyes: [2.1, "50% 54%"], Eyebrows: [2.1, "50% 46%"], Nose: [2.4, "50% 63%"], Mouth: [2.4, "50% 74%"], Glasses: [1.7, "50% 56%"], "Moustache and beard": [1.7, "50% 78%"], Mole: [1.6, "50% 62%"] };
+const MII_NEEDS = { glasses_color: ["glasses"], glasses_size: ["glasses"], glasses_y: ["glasses"], mustache_size: ["mustache"], mustache_y: ["mustache"], beard_color: ["mustache", "beard"],
+  mole_size: ["mole"], mole_x: ["mole"], mole_y: ["mole"] };
 function miiPicture(m, j, width, type = "face") {
   const look = Object.fromEntries(j.face.map(([k, normal]) => [k, normal])); Object.assign(look, m.look);
   let was = 0, code = "00";
@@ -560,10 +572,10 @@ function miiPicture(m, j, width, type = "face") {
   return `https://studio.mii.nintendo.com/miis/image.png?data=${code}&type=${type}&expression=normal&width=${width}&bgColor=FFFFFF00`;
 }
 function editMii(it, all) {
-  const isNew = !it, faces = Object.fromEntries(all.face.map(([k, normal, most]) => [k, { normal, most }]));
+  const isNew = !it, faces = Object.fromEntries(all.face.map(([k, normal, most, least]) => [k, { normal, most, least: least || 0 }]));
   it = it || { name: "", color: "orange", country: "eShop-U" };
   const look = {};
-  for (const k in faces) look[k] = (it.look || {})[k] ?? faces[k].normal;
+  for (const k in faces) look[k] = Math.max(faces[k].least, Math.min((it.look || {})[k] ?? faces[k].normal, faces[k].most));
   const [month, day] = it.birthday || [0, 0];
   $("#main").innerHTML = `<div class="card"><h2>${isNew ? "Add Mii" : "Edit " + esc(it.name)}</h2><form id="mf" class="mii-edit">
     <div class="mii-look"><img class="mii-pic" id="m-pic" referrerpolicy="no-referrer" alt="Preview of the face"><img class="mii-pic" id="m-body" referrerpolicy="no-referrer" alt="Preview of the body">
@@ -578,8 +590,14 @@ function editMii(it, all) {
     <div class="row3"><div><label>Favourite colour</label><select id="m-col">${all.colors.map(c => `<option ${c === it.color ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
       <div><label>Body</label><select id="m-sex"><option value="">Male</option><option value="1" ${it.female ? "selected" : ""}>Female</option></select></div>
       <div><label>Birthday (day and month, optional)</label><div class="flex" style="flex-wrap:nowrap"><input type="number" id="m-day" min="1" max="31" value="${day || ""}" aria-label="Day"><input type="number" id="m-mon" min="1" max="12" value="${month || ""}" aria-label="Month"></div></div></div>
-    ${MII_GROUPS.map(([title, keys], i) => `<details ${i ? "" : "open"}><summary>${title}</summary><div class="mii-nums">${keys.map(k =>
-      `<div><label for="m-${k}">${miiWord(k)} <output id="o-${k}">${look[k]}</output></label><input type="range" id="m-${k}" data-face="${k}" min="0" max="${faces[k].most}" value="${look[k]}"></div>`).join("")}</div></details>`).join("")}
+    ${MII_GROUPS.map(([title, keys], i) => { 
+      const tile = (k, v, text, what) => { const [zoom, at] = MII_ZOOM[k] || MII_ZOOM[title] || [1, "50% 50%"]; return `<button type="button" class="mii-tile" data-part="${k}" data-to="${v}" ${zoom > 1 ? 'data-big="1"' : ""} title="${what}" aria-label="${what}"><img alt="" referrerpolicy="no-referrer" style="transform:scale(${zoom});transform-origin:${at}">${text ? `<span>${text}</span>` : ""}</button>`; };
+      const choice = k => `<div class="mii-choice" data-row="${k}"><label>${miiWord(k)}</label><div class="mii-tiles">${Array.from({ length: faces[k].most + 1 }, (_, v) => {
+        const text = faces[k].most === 1 ? ["No", "Yes"][v] : v; return tile(k, v, String(text), miiWord(k) + " " + text); }).join("")}</div></div>`;
+      const slide = k => `<div data-row="${k}"><label for="m-${k}">${miiWord(k)} <output id="o-${k}">${look[k]}</output></label><div class="mii-slide">${tile(k, "min", "", miiWord(k) + ": one step down")}
+        <input type="range" id="m-${k}" data-face="${k}" min="${faces[k].least}" max="${faces[k].most}" value="${look[k]}">${tile(k, "max", "", miiWord(k) + ": one step up")}</div></div>`;
+      const slides = keys.filter(k => !MII_CHOICES.includes(k));
+      return `<details name="mii-part" ${i ? "" : "open"}><summary>${title}</summary>${keys.filter(k => MII_CHOICES.includes(k)).map(choice).join("")}${slides.length ? `<div class="mii-nums">${slides.map(slide).join("")}</div>` : ""}</details>`; }).join("")}
     <label class="flex" style="font-size:14px;margin-top:16px"><input type="checkbox" id="m-on" style="width:auto" ${it.off ? "" : "checked"}> Send this Mii</label>
     <p class="flex" style="margin-top:14px"><button class="pri">Save</button><button type="button" id="m-back">Back</button>
       ${isNew ? "" : `<span style="flex:1"></span><button type="button" class="bad" id="m-del">Delete</button>`}</p>
@@ -588,9 +606,31 @@ function editMii(it, all) {
     female: !!$("#m-sex").value, birthday: [+$("#m-mon").value, +$("#m-day").value], off: !$("#m-on").checked, look: { ...look } });
   let timer = 0;
   const draw = wait => { clearTimeout(timer); timer = setTimeout(() => { if (!$("#m-pic")) return; $("#m-pic").src = miiPicture(now(), all, 270); $("#m-body").src = miiPicture(now(), all, 270, "all_body"); }, wait); };
-  const setFace = f => { for (const k in f) if (faces[k]) { look[k] = f[k]; $("#m-" + k).value = f[k]; $("#o-" + k).textContent = f[k]; } draw(0); };
-  document.querySelectorAll("[data-face]").forEach(r => r.oninput = () => { const k = r.dataset.face; look[k] = +r.value; $("#o-" + k).textContent = r.value; draw(250); });
-  $("#m-col").onchange = $("#m-sex").onchange = () => draw(0);
+  // a small picture of this same Mii with one thing changed: only for the ones on screen
+  const tiles = [...document.querySelectorAll(".mii-tile")], seen = new Set();
+  const drawTile = b => {
+    const k = b.dataset.part, to = b.dataset.to, m = now(), body = k === "height" || k === "build";
+    m.look[k] = to === "min" ? faces[k].least : to === "max" ? faces[k].most : +to;
+    if (k.startsWith("brow")) m.look.hair = 30;      // without hair in front of them
+    const url = miiPicture(m, all, b.dataset.big ? 270 : 96, body ? "all_body" : "face"), img = b.firstElementChild;
+    if (img.getAttribute("src") !== url) img.src = url;
+  };
+  const watch = new IntersectionObserver(list => { for (const x of list) if (x.isIntersecting) { seen.add(x.target); drawTile(x.target); } else seen.delete(x.target); });
+  tiles.forEach(b => watch.observe(b));
+  let tilesTimer = 0;
+  const changed = wait => {
+    for (const b of tiles) if (!isNaN(b.dataset.to)) b.setAttribute("aria-pressed", look[b.dataset.part] === +b.dataset.to);
+    document.querySelectorAll("[data-row]").forEach(d => d.hidden = !!MII_NEEDS[d.dataset.row] && !MII_NEEDS[d.dataset.row].some(k => look[k]));
+    draw(wait);
+    clearTimeout(tilesTimer); tilesTimer = setTimeout(() => { if ($("#m-pic")) seen.forEach(drawTile); else watch.disconnect(); }, wait + 350);
+  };
+  const setFace = f => { for (const k in f) if (faces[k]) { look[k] = f[k]; if ($("#m-" + k)) { $("#m-" + k).value = f[k]; $("#o-" + k).textContent = f[k]; } } changed(0); };
+  tiles.forEach(b => b.onclick = () => {
+    const k = b.dataset.part, to = b.dataset.to;
+    setFace({ [k]: to === "min" ? Math.max(faces[k].least, look[k] - 1) : to === "max" ? Math.min(faces[k].most, look[k] + 1) : +to });
+  });
+  document.querySelectorAll("[data-face]").forEach(r => r.oninput = () => { const k = r.dataset.face; look[k] = +r.value; $("#o-" + k).textContent = r.value; changed(250); });
+  $("#m-col").onchange = $("#m-sex").onchange = () => changed(0);
   $("#m-rand").onclick = () => {
     const r = n => Math.floor(Math.random() * (n + 1)), f = {};
     for (const k of ["face", "skin", "hair", "hair_color", "flip_hair", "eyes", "eye_color", "brows", "nose", "mouth"]) f[k] = r(faces[k].most);
@@ -612,7 +652,7 @@ function editMii(it, all) {
     try { await api("mii3ds_save", now()); toast(MODE === "global" ? "Saved. Publish the site to send it" : "Saved"); go("miis3ds"); }
     catch (e) { if (e.message !== "login") $("#m-err").textContent = e.message; }
   };
-  draw(0);
+  changed(0);
 }
 
 function localDateTime(seconds) {

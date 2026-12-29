@@ -19,7 +19,7 @@ FACE = (("height", 8, 64, 127), ("build", 8, 64, 127),
         ("hair", 8, 33, 131), ("hair_color", 3, 1, 7), ("flip_hair", 1, 0, 1), ("-", 4, 0, 0),
         ("eyes", 6, 2, 59), ("eye_color", 3, 0, 5), ("eye_size", 4, 4, 7), ("eye_stretch", 3, 3, 6), ("eye_turn", 5, 4, 7),
         ("eye_apart", 4, 2, 12), ("eye_y", 5, 12, 18), ("-", 2, 0, 0),
-        ("brows", 5, 6, 24), ("brow_color", 3, 1, 7), ("brow_size", 4, 4, 8), ("brow_stretch", 3, 3, 6), ("-", 1, 0, 0),
+        ("brows", 5, 6, 23), ("brow_color", 3, 1, 7), ("brow_size", 4, 4, 8), ("brow_stretch", 3, 3, 6), ("-", 1, 0, 0),
         ("brow_turn", 4, 9, 11), ("-", 1, 0, 0), ("brow_apart", 4, 2, 12), ("brow_y", 5, 10, 18), ("-", 2, 0, 0),
         ("nose", 5, 1, 17), ("nose_size", 4, 4, 8), ("nose_y", 5, 9, 18), ("-", 2, 0, 0),
         ("mouth", 6, 33, 35), ("mouth_color", 3, 0, 4), ("mouth_size", 4, 4, 8), ("mouth_stretch", 3, 3, 6), ("mouth_y", 5, 13, 18),
@@ -28,6 +28,7 @@ FACE = (("height", 8, 64, 127), ("build", 8, 64, 127),
         ("glasses", 4, 0, 8), ("glasses_color", 3, 0, 5), ("glasses_size", 4, 4, 7), ("glasses_y", 5, 10, 20),
         ("mole", 1, 0, 1), ("mole_size", 4, 4, 8), ("mole_x", 5, 2, 16), ("mole_y", 5, 20, 30), ("-", 1, 0, 0))
 LOOK = {n: (normal, most) for n, _, normal, most in FACE if n != "-"}
+LEAST = {"brow_y": 3}        # the others start at 0
 
 # eShop-U's own, until the global panel saves others
 OURS = [
@@ -74,8 +75,8 @@ def clean(q, old=None):
     it["look"] = {}
     for key, (normal, most) in LOOK.items():
         v = look.get(key, normal)
-        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= most:
-            raise ValueError("Face: %s must be between 0 and %d." % (key.replace("_", " "), most))
+        if isinstance(v, bool) or not isinstance(v, int) or not LEAST.get(key, 0) <= v <= most:
+            raise ValueError("Face: %s must be between %d and %d." % (key.replace("_", " "), LEAST.get(key, 0), most))
         it["look"][key] = v
     return it
 
@@ -84,8 +85,8 @@ def pack(it):
     """The 0x60 bytes of a special Mii: with a made-up identity, always the same for the same id."""
     look = it.get("look") or {}
     n = at = 0
-    for key, size, normal, _ in FACE:
-        n |= (int(look.get(key, normal)) & ((1 << size) - 1)) << at
+    for key, size, normal, most in FACE:
+        n |= max(LEAST.get(key, 0), min(int(look.get(key, normal)), most)) << at
         at += size
     face = bytearray(n.to_bytes(26, "little"))
     face[2] |= 1                                                       # not shared
@@ -109,7 +110,7 @@ def unpack(b):
     n, look = int.from_bytes(b[0x2E:0x48], "little"), {}
     for key, size, _, most in FACE:
         if key != "-":
-            look[key] = min(n & ((1 << size) - 1), most)
+            look[key] = max(LEAST.get(key, 0), min(n & ((1 << size) - 1), most))
         n >>= size
     return {"name": b[0x1A:0x2E].decode("utf-16-le", "ignore").split("\0")[0], "female": bool(word & 1),
             "birthday": [word >> 1 & 15, word >> 5 & 31], "color": COLORS[min(word >> 10 & 15, 11)], "look": look}

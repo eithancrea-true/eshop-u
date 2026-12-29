@@ -177,14 +177,14 @@ Turn on **Badge Arcade** in eShop-U Config (Americas version 1.3.1). Buying play
 Your server can send its own Miis to StreetPass Mii Plaza. They arrive as special Miis, with golden trousers and your message.
 
 1. In the admin portal, open **3DS Miis** and choose **Add Mii**.
-2. Make the face, or choose **Open Mii file** for one made in an editor such as [Mii Creator](https://mii.nxw.pw) and saved as **FFSD**.
+2. Make the face: each part shows pictures of your Mii with every option, and the sliders show both ends. Or choose **Open Mii file** for one made in an editor such as [Mii Creator](https://mii.nxw.pw) and saved as **FFSD**.
 3. Write its name (10 letters), message (16 letters) and where it comes from, and save it.
 
 The plugin leaves them in the Plaza when somebody opens the eShop with your server. The Plaza needs StreetPass turned on. Each console receives a Mii once, and again if you change it. Up to 8 can be sent at the same time; the others stay **Paused**.
 
 - With `--store http://eshop-u.surge.sh`, the global store's Miis are sent too.
 - Anybody can turn them off, or receive them at once, under **Special Miis** in eShop-U Config.
-- The panel's preview is drawn by Nintendo's Mii Studio website: it needs internet, and only the numbers of the face are sent. Everything else works without it.
+- The panel's pictures are drawn by Nintendo's Mii Studio website: it needs internet, and only the numbers of the face are sent. Everything else works without it.
 - Use your own characters.
 
 ## Updating
