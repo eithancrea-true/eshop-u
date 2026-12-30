@@ -143,6 +143,9 @@ First, open **eShop-U Config** and install its newest version if it offers one. 
 | The eShop asks for a **Nintendo Network ID** when installing | Update the plugin to 1.6.7 or newer: no account is needed. If it shows a notice about linking the ID to the eShop, read it to the end and accept it; it appears once |
 | **Error 010-0000**, "not implemented yet" | The server did not know that request. Update the plugin and try again; if you use your own server, download its package again |
 | **Add funds** says that a code does not work | Use one from the eShop-U website, or any 16 digits that start with `0000`. The balance is simulated: never type a real card |
+| **Juxt** (Miiverse) does not open: **error 015-5016** or 003-4199 | Versions before 1.6.9 did this. Update the plugin and eShop-U Config, open the eShop, enter **Add funds** once, close the eShop and restart. If you cannot update, turn **Add funds** off in eShop-U Config and restart |
+| **Error 009-2720** in **Add funds** | Update the plugin to 1.6.9 or newer, open the eShop and enter **Add funds** again |
+| **Add funds** says "Open it in the eShop" in eShop-U Config | Its patch is being renewed: open the eShop, enter **Add funds** once and close the eShop |
 | **Add funds** cannot be installed in eShop-U Config | Open the eShop, enter **Add funds** once, and go back to eShop-U Config |
 | The Theme Shop "could not obtain the data" | Consoles from Europe, Australia and Japan need 1.6.2 or newer: update, choose **Install everything** and restart |
 | The console always says there are no system updates | It is normal while Theme Shop or Badge Arcade is on: [System updates](#system-updates) |

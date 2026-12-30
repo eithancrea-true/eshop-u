@@ -343,7 +343,32 @@ int appletInstall(const EshopuServer *server)
     return saveChecked(appletFile, fileA, a);
 }
 
-int appletRemove(void) { return remove(appletFile) == 0; }
+int appletRemove(void)
+{
+    remove("sdmc:" ESHOPU_APPLET_AGAIN);
+    return remove(appletFile) == 0;
+}
+
+int appletPending(void)
+{
+    FILE *f = fopen("sdmc:" ESHOPU_APPLET_AGAIN, "rb");
+    if (f) fclose(f);
+    return f != NULL;
+}
+
+int appletRenew(int paused)
+{
+    const size_t a = readFile(APPLET_FROM, fileA, IPS_MAX), b = readFile(appletFile, fileB, IPS_MAX);
+    const int copy = a < IPS_MAX && eshopuAppletOld(fileA, a), placed = b < IPS_MAX && eshopuAppletOld(fileB, b);
+    if (placed || (copy && paused)) {
+        FILE *f = fopen("sdmc:" ESHOPU_APPLET_AGAIN, "wb");
+        if (!f) return 0;
+        fclose(f);
+    }
+    if (placed) remove(appletFile);
+    if (copy) remove(APPLET_FROM);
+    return placed;
+}
 
 // ---- Badge Arcade --------------------------------------------------------------------------------
 #define BADGE_FROM "romfs:/badge.ips"

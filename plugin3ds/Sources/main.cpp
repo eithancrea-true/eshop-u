@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.6.8"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.6.9"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)
@@ -438,12 +438,14 @@ static const char *deviceId(void)
 }
 
 static char tokenText[48];   // who this console is for the eShop-U server
+static char tokenClient[36]; // the eShop's own name when it asks (a fixed text of the program, not of the console)
 
 extern "C" int eshopuTokenFake(char *out, const char *clientId)
 {
     if (!linkLoaded) loadLink();
     dbg("eShopU: token request (linked: %d)", linkSecret[0] != 0);
     if (!out || !clientId) return 0;
+    if (strnlen(clientId, sizeof(tokenClient)) < sizeof(tokenClient)) strcpy(tokenClient, clientId);
     if (linkSecret[0]) snprintf(tokenText, sizeof(tokenText), "eshopu1:%s", linkSecret);   // linked with a code
     else if (principalId()) snprintf(tokenText, sizeof(tokenText), "eshopu2:%lu", (unsigned long) principalId());
     else snprintf(tokenText, sizeof(tokenText), "eshopu0:%s", deviceId());
@@ -774,7 +776,14 @@ static void onProcessEvent(CTRPluginFramework::Process::Event event)
         dlPause = true;
         for (int i = 0; (dlBusy || fundsBusy || newsBusy) && i < 300; i++) svcSleepThread(10000000LL);   // 3 s at most
         sleepAllow(true);     // nothing downloads meanwhile
-    } else if (event == Event::SWAP_EXIT) dlPause = false;
+    } else if (event == Event::HOME_ENTER) {    // New 3DS: the plugin stays in memory and goes on running behind HOME
+        dlPause = true;
+        dlNote("home", 1);
+        sleepAllow(true);
+    } else if (event == Event::SWAP_EXIT || event == Event::HOME_EXIT) {
+        dlPause = false;
+        dlNote("home", 0);
+    }
 }
 
 // The console's memory for DSi programs is small and separate from the SD card, which is what the eShop looks at:
@@ -1065,14 +1074,12 @@ static void laterTick(void)
 {
     using namespace CTRPluginFramework;
     static const char path[] = "/eshopu/later.txt";
-    static bool loaded, ptm, dark, wasClosed, awake;
+    static bool loaded, dark, wasClosed, awake;
     static u32 frame;
     static u64 start;
     if (!loaded) {
         loaded = true;
         start = osGetTime();
-        ptm = R_SUCCEEDED(ptmuInit());
-        dbg("eShopU: later: lid %d", ptm);
         static char text[LATER_MAX * 24 + 1];
         File f;
         if (File::Open(f, path, File::READ) == 0) {
@@ -1096,7 +1103,8 @@ static void laterTick(void)
             f.Close();
         }
     }
-    sleepAllow(dlPause || !((dlActive && dlState < 7) || laterNext(true)));
+    if (dlPause) return;                 // the HOME Menu is open: use no system services meanwhile
+    sleepAllow(!((dlActive && dlState < 7) || laterNext(true)));
     if (++frame % 15) return;
     if (laterDirty) {
         laterDirty = false;
@@ -1116,7 +1124,10 @@ static void laterTick(void)
         }
     }
     u8 open = 1;
-    if (ptm && R_FAILED(PTMU_GetShellState(&open))) open = 1;
+    if (R_SUCCEEDED(ptmuInit())) {       // never kept open, like gsp::Lcd below: the system's programs use it too
+        if (R_FAILED(PTMU_GetShellState(&open))) open = 1;
+        ptmuExit();
+    }
     const bool closed = !open, working = dlActive && dlState < 7;
     if (closed && !wasClosed) {          // another try for the ones that failed
         dlNote(working || laterNext(true) ? "lid closed: awake" : "lid closed", 0);
@@ -1713,6 +1724,13 @@ static void appletIpsAdd(u32 offset, const char *data, u32 size)
     appletIpsSize += 5 + size;
 }
 
+static void appletPlaced(char *out, u32 size, const char *name)   // where Luma3DS looks for it
+{
+    s64 title = 0;                   // Luma3DS: this eShop's title id, which says the region
+    svcGetProcessInfo(&title, CUR_PROCESS_HANDLE, 0x10001);
+    eshopuAppletFile(out, size, (u32) title, name);
+}
+
 static volatile bool appletIpsReady;   // complete: the plugin's own thread writes it (appletIpsWrite)
 
 static void appletIpsWrite(void)
@@ -1725,11 +1743,23 @@ static void appletIpsWrite(void)
     Directory::Create("/eshopu");
     Directory::Create("/eshopu/themes");
     File f;
-    if (File::Open(f, "/eshopu/themes/applet.ips", File::WRITE | File::CREATE) != 0) return;
+    if (File::Open(f, ESHOPU_APPLET_COPY, File::WRITE | File::CREATE) != 0) return;
     f.Clear();
-    dlNote("applet patch", f.Write(appletIps, appletIpsSize + 3));
+    int rc = f.Write(appletIps, appletIpsSize + 3);
+    dlNote("applet patch", rc);
     f.Flush();
     f.Close();
+    if (rc || !File::Exists(ESHOPU_APPLET_AGAIN)) return;
+    char placed[64];
+    appletPlaced(placed, sizeof(placed), "");
+    Directory::Create(placed);
+    appletPlaced(placed, sizeof(placed), "/code.ips");
+    if (File::Exists(placed) || File::Open(f, placed, File::WRITE | File::CREATE) != 0) return;
+    rc = f.Write(appletIps, appletIpsSize + 3);
+    dlNote("applet patch placed", rc);
+    f.Flush();
+    f.Close();
+    File::Remove(rc ? placed : ESHOPU_APPLET_AGAIN);
 }
 
 // The patch in place has the server it was made for, and Luma3DS applies it before the plugin looks: after a change of
@@ -1737,16 +1767,19 @@ static void appletIpsWrite(void)
 static void appletIpsServer(void)
 {
     using namespace CTRPluginFramework;
-    s64 title = 0;                   // Luma3DS: this eShop's title id, which says the region
-    svcGetProcessInfo(&title, CUR_PROCESS_HANDLE, 0x10001);
     char placed[64];
-    eshopuAppletFile(placed, sizeof(placed), (u32) title, "/code.ips");
+    appletPlaced(placed, sizeof(placed), "/code.ips");
     for (const char *path : {(const char *) placed, ESHOPU_APPLET_COPY}) {
         File f;
         if (File::Open(f, path, File::READ) != 0) continue;
         const u32 size = (u32) f.GetSize();
         const bool read = size && size < sizeof(appletIps) && f.Read(appletIps, size) == 0;
         f.Close();
+        if (read && eshopuAppletOld(appletIps, size)) {
+            if (path == placed && File::Create(ESHOPU_APPLET_AGAIN) != 0 && !File::Exists(ESHOPU_APPLET_AGAIN)) continue;
+            dlNote(path == placed ? "applet patch: old one out" : "applet patch: old copy out", File::Remove(path));
+            continue;
+        }
         if (!read || eshopuAppletServer(appletIps, size, &eshopuServer) != 2) continue;
         if (File::Open(f, path, File::WRITE) != 0) continue;      // the same size
         const int rc = f.Write(appletIps, size);
@@ -1794,44 +1827,138 @@ static u32 appletSwap(char *mem, u32 size, u32 offset)
 // Opened from the eShop, the applet uses the eShop's session. Opened from the HOME menu's Theme Shop it opens its own,
 // and asks the account server for a token for Nintendo's shop, which Pretendo does not have (022-2482). Same rule as
 // in the eShop (hookToken, hookIndepToken): it gets this console's eShop-U text. `offset` as in appletSwap.
+// Other programs use this applet too: Miiverse (Juxtaposition) gets its own token through it, and with ours it fails
+// (015-5016). So the applet's code gets eShop-U's text only for the eShop's name or, when that name is not
+// in the applet (America's: "mint token 00000001"), for any but Miiverse's. Otherwise the function goes on as it was.
+struct AppletTokenData { u32 first[2], jump, back, only; char text[48], name[36]; u32 end; };   // what follows the code below
+extern "C" const u32 eshopuAppletCode[], eshopuAppletData[], eshopuAppletEnd[];
+__asm__(
+    ".pushsection .rodata\n"
+    ".arm\n"
+    ".balign 4\n"
+    ".global eshopuAppletCode, eshopuAppletData, eshopuAppletEnd\n"
+    "eshopuAppletCode:\n"        // (out, name)
+    "push {r0-r4, lr}\n"
+    "cmp r0, #0\n"
+    "cmpne r1, #0\n"
+    "beq 5f\n"
+    "adr r2, eshopuAppletData + 68\n"
+    "1: ldrb r3, [r1], #1\n"
+    "ldrb r4, [r2], #1\n"
+    "cmp r3, r4\n"
+    "bne 2f\n"
+    "cmp r3, #0\n"
+    "bne 1b\n"
+    "2: cmp r3, r4\n"
+    "moveq r4, #1\n"
+    "movne r4, #0\n"
+    "ldr r2, eshopuAppletData + 16\n"
+    "cmp r4, r2\n"               // only = 1: this name gets the text; 0: any but this one
+    "bne 5f\n"
+    "adr r2, eshopuAppletData + 20\n"
+    "mov r1, #0\n"
+    "3: ldrb r3, [r2, r1]\n"
+    "strb r3, [r0, r1]\n"
+    "add r1, r1, #1\n"
+    "cmp r3, #0\n"
+    "bne 3b\n"
+    "4: cmp r1, #0x200\n"        // zeros up to 0x201 bytes
+    "strlsb r3, [r0, r1]\n"
+    "addls r1, r1, #1\n"
+    "bls 4b\n"
+    "pop {r0-r4, lr}\n"
+    "mov r0, #0\n"
+    "bx lr\n"
+    "5: pop {r0-r4, lr}\n"
+    "eshopuAppletData:\n"
+    ".word 0, 0, 0xE51FF004, 0, 0\n"   // the function's first two instructions; ldr pc, [pc, #-4]; the rest of it
+    ".space 84\n"
+    ".word 1\n"                  // not zero: it ends here (appletRoom)
+    "eshopuAppletEnd:\n"
+    ".popsection\n");
+
+// Where new code fits: 16 bytes or more after the last thing there is in the applet's code. 0: nowhere.
+static u32 appletRoom(const char *mem, u32 size, u32 need)
+{
+    u32 end = size & ~3;
+    while (end && !*(const u32 *) (mem + end - 4)) end -= 4;
+    const u32 room = (end + 0x1F) & ~0xF;
+    if (room + need <= size) return room;
+    dlNote("mint: no room", size - end);
+    return 0;
+}
+
 static void appletToken(char *mem, u32 size, u32 address, u32 offset)
 {
-    static const u32 viaApplet[] = {0xE3500000, 0x13510000, 0x059F0124, 0x012FFF1E, 0xE92D43F8};   // 0x134 bytes or more
-    static const u32 direct[] = {0xE92D4FFF, 0xE24DD014, 0xE1A06001, 0xE1A07000};
-    // if (r0) copy the text below to it, zeros up to 0x201 bytes; return 0
-    static const u32 stub[] = {0xE3500000, 0x0A00000A, 0xE28F102C, 0xE3A02000, 0xE7D13002, 0xE7C03002, 0xE2822001, 0xE3530000,
-                               0x1AFFFFFA, 0xE3520C02, 0x97C03002, 0x92822001, 0x9AFFFFFB, 0xE3A00000, 0xE12FFF1E};
-    u32 at[2] = {0}, found[2] = {0}, done = 0;
-    for (u32 i = 0; i + 0x140 <= size; i += 4) {
-        const u32 w = *(const u32 *) (mem + i);
-        if (w == viaApplet[0] && !memcmp(mem + i, viaApplet, sizeof(viaApplet))) { found[0]++; at[0] = i; }
-        if (w == direct[0] && !memcmp(mem + i, direct, sizeof(direct))) { found[1]++; at[1] = i; }
-        if (w == stub[0] && !memcmp(mem + i, stub, sizeof(stub))) done++;
-        if (w == 0x00140382 || w == 0x00200382) dlNote("mint token command", address + i);   // AcquireIndependentServiceToken, V2
-        const u32 *v = (const u32 *) (mem + i);   // only noted: other builds of the first one, or something else alike
-        if (w == viaApplet[0] && v[1] == viaApplet[1] && v[2] >> 12 == 0x059F0 && v[3] == viaApplet[3] && v[4] == viaApplet[4]) dlNote("mint token like", address + i);
+    static const u32 begin[2][5] = {{0xE3500000, 0x13510000, 0x059F0124, 0x012FFF1E, 0xE92D43F8},   // through another applet
+                                    {0xE92D4FFF, 0xE24DD014, 0xE1A06001, 0xE1A07000, 0}};           // the service's command
+    static const char miiverse[] = "87cd32617f1985439ea608c2746e4610";
+    static_assert(sizeof(AppletTokenData) == 108 && sizeof(miiverse) <= sizeof(tokenClient), "as in the code");
+    u32 at[2] = {0}, found[2] = {0};
+    bool named = false;                      // the eShop's name is in the applet: it asks with the same one
+    const u32 letters = strlen(tokenClient);
+    for (u32 i = 0; i + 0x40 <= size; i += 4) {
+        for (int k = 0; k < 2; k++)
+            if (!memcmp(mem + i, begin[k], k ? 16 : 20)) { found[k]++; at[k] = i; }
     }
-    dlNote("mint token", (Result) (done << 16 | found[0] << 8 | found[1]));
-    if (found[1]) dlNote("mint token direct", address + at[1]);
+    for (u32 i = 0; letters && !named && i + letters < size; i++) named = mem[i] == tokenClient[0] && !memcmp(mem + i, tokenClient, letters);
+    dlNote("mint token", (Result) (named << 16 | found[0] << 8 | found[1]));
     if (found[0] > 1 || found[1] > 1 || found[0] + found[1] == 0 || !tokenText[0]) return;   // not sure where, or nothing to say: change nothing
-    if (!found[0]) {   // the applet has only the second one: use its own room, if the function is long enough
-        for (u32 i = 16; i < sizeof(stub) + sizeof(tokenText); i += 4) {
-            const u32 w = *(const u32 *) (mem + at[1] + i);
-            if (w == 0xE12FFF1E || (w & 0xFFFF8000) == 0xE8BD8000 || (w & 0xFFFF4000) == 0xE92D4000) { dlNote("mint token short", i); return; }
+    const u32 codeSize = (u32) eshopuAppletData - (u32) eshopuAppletCode, all = (u32) eshopuAppletEnd - (u32) eshopuAppletCode;
+    for (int k = 0; k < 2; k++) {
+        if (!found[k]) continue;
+        const u32 room = appletRoom(mem, size, all);
+        if (!room) return;
+        memcpy(mem + room, eshopuAppletCode, all);
+        AppletTokenData *data = (AppletTokenData *) (mem + room + codeSize);
+        memcpy(data->first, mem + at[k], sizeof(data->first));
+        data->back = address + at[k] + 8;
+        data->only = named;
+        strcpy(data->text, tokenText);
+        strcpy(data->name, named ? tokenClient : miiverse);
+        appletIpsAdd(offset + room, mem + room, all);
+        const u32 jump[] = {0xE51FF004, address + room};
+        memcpy(mem + at[k], jump, sizeof(jump));
+        appletIpsAdd(offset + at[k], mem + at[k], sizeof(jump));
+    }
+    dlNote("mint token placed", address + at[found[0] ? 0 : 1]);
+}
+
+// The applet's first connection is the code's check: without Nimbus's patches it refuses the server's certificate there
+// (009-2720). As acceptCertificates() does in the eShop: each request first asks HTTP not to look at the certificate
+// (SetSSLOpt, by the same session). The new code goes in the zeros that end the applet's code. `offset` as in appletSwap.
+static void appletCertificates(char *mem, u32 size, u32 offset)
+{
+    static const u32 begin[] = {0xE92D4010, 0xEE1D4F70, 0xE59F201C, 0xE5A42080, 0xE5841004, 0xE5900000, 0xEF000032};   // (session, context)
+    static const u32 code[] = {
+        0xE92D400B,  // push {r0, r1, r3, lr}
+        0xEE1D4F70,  // mrc  p15, 0, r4, c13, c0, 3
+        0xE59F201C,  // ldr  r2, =0x002B0080
+        0xE5A42080,  // str  r2, [r4, #0x80]!
+        0xE5841004,  // str  r1, [r4, #4]
+        0xE3A02C02,  // mov  r2, #0x200     (do not verify)
+        0xE5842008,  // str  r2, [r4, #8]
+        0xE5900000,  // ldr  r0, [r0]
+        0xEF000032,  // svc  0x32
+        0xEE1D4F70,  // mrc  p15, 0, r4, c13, c0, 3   (the instruction replaced below)
+        0xE8BD800B,  // pop  {r0, r1, r3, pc}
+        0x002B0080,
+    };
+    const u32 cave = appletRoom(mem, size, sizeof(code));
+    if (!cave) return;
+    u32 calls = 0;
+    for (u32 i = 0; i + 0x30 <= cave; i += 4) {
+        const u32 *w = (const u32 *) (mem + i);
+        if (w[0] != begin[0] || memcmp(w, begin, sizeof(begin)) || (w[11] != 0x00090040 && w[11] != 0x000A0040)) continue;   // BeginRequest, BeginRequestAsync
+        if (!calls++) {
+            memcpy(mem + cave, code, sizeof(code));
+            appletIpsAdd(offset + cave, mem + cave, sizeof(code));
         }
-        at[0] = at[1];
-        found[1] = 0;
+        const u32 bl = 0xEB000000 | (((cave - (i + 4) - 8) >> 2) & 0xFFFFFF);
+        memcpy(mem + i + 4, &bl, 4);
+        appletIpsAdd(offset + i + 4, mem + i + 4, 4);
     }
-    char *to = mem + at[0];
-    memcpy(to, stub, sizeof(stub));
-    memset(to + sizeof(stub), 0, sizeof(tokenText));
-    strcpy(to + sizeof(stub), tokenText);
-    appletIpsAdd(offset + at[0], to, sizeof(stub) + sizeof(tokenText));
-    if (found[1]) {
-        const u32 jump[] = {0xE51FF004, address + at[0]};
-        memcpy(mem + at[1], jump, sizeof(jump));
-        appletIpsAdd(offset + at[1], mem + at[1], sizeof(jump));
-    }
+    dlNote("mint certificates", calls);
 }
 
 static volatile bool fundsOpen;   // the applet is running
@@ -1877,6 +2004,7 @@ static void eshopuFundsRedirect(void *)
             const u32 text = ((u32) info[0] + 0xFFF) & ~0xFFF;   // once loaded (its addresses are there)
             if (fundsCount && text && text <= 0x01000000 && R_SUCCEEDED(svcMapProcessMemoryEx(CUR_PROCESS_HANDLE, window, proc, (u32) info[3], text, (MapExFlags) 0))) {
                 appletToken((char *) window, text, (u32) info[3], 0);
+                appletCertificates((char *) window, text, 0);
                 svcUnmapProcessMemoryEx(CUR_PROCESS_HANDLE, window, text);
             }
             svcFlushEntireDataCache();

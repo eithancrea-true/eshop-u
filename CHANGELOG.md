@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.6.9
+
+### Wii U
+
+- Same as 1.6.8, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: **Juxt** (Miiverse) did not open with **Add funds** on, with **error 015-5016** or 003-4199. After updating, open **Add funds** once in the eShop: its patch is made again and put in place by itself.
+- **Error 009-2720** in Add funds, when Nimbus's patches are not active: Add funds now accepts eShop-U's certificate by itself. Tell us if you still see it.
+- New 3DS: the plugin stops its background work while the HOME Menu is open. This may help with the HOME Menu closing when you press HOME in the eShop. Not confirmed yet.
+- Fixed on the server: the credits of eShop-U's own programs no longer name Universal-DB.
+
 ## 1.6.8
 
 ### Wii U

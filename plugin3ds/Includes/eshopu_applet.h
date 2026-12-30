@@ -9,6 +9,7 @@
 #include "eshopu_config.h"
 
 #define ESHOPU_APPLET_COPY "/eshopu/themes/applet.ips"                        // made by the plugin
+#define ESHOPU_APPLET_AGAIN "/eshopu/themes/applet.again"                     // an old one was in place: put the next one there
 
 // The applet in each region, by the low title id of that region's eShop (20900 Japan, 22900 Europe and Australia).
 static inline unsigned eshopuAppletLow(unsigned eshop) { return eshop == 0x20900 ? 0xC602 : eshop == 0x22900 ? 0xD602 : 0xCE02; }
@@ -16,6 +17,16 @@ static inline unsigned eshopuAppletLow(unsigned eshop) { return eshop == 0x20900
 static inline void eshopuAppletFile(char *out, size_t size, unsigned eshop, const char *name)
 {
     snprintf(out, size, "/luma/titles/00040030%08X%s", eshopuAppletLow(eshop), name);
+}
+
+// Up to 1.6.8 the patch gave eShop-U's token to every program that uses the applet, and Miiverse (Juxtaposition) did not
+// open (015-5016). The original instructions are not in it: it goes away and the plugin makes another.
+static inline int eshopuAppletOld(const uint8_t *d, size_t n)
+{
+    static const uint8_t code[] = {0x00, 0x00, 0x50, 0xE3, 0x0A, 0x00, 0x00, 0x0A, 0x2C, 0x10, 0x8F, 0xE2};
+    if (n < 16 || memcmp(d, "PATCH", 5) != 0) return 0;
+    for (size_t i = 5; i + sizeof(code) <= n; i++) if (!memcmp(d + i, code, sizeof(code))) return 1;
+    return 0;
 }
 
 // 0: not a patch of ours (nothing changes), 1: it was for this server, 2: now it is.

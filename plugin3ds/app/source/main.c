@@ -214,8 +214,10 @@ static const char *zoneHost(void)   // Nintendo Zone's server; "" when there is 
     return host;
 }
 
+static int appletRenewed;            // an old patch was taken out: said once
 static void scanPatches(void)
 {
+    appletRenewed |= appletRenew(options.nintendo && options.aside & ASIDE_APPLET);
     themes = themesStatus(server.host);
     applet = appletStatus(&server);
     badge = badgeStatus(badgeGame, server.host);
@@ -539,6 +541,9 @@ static void rowValue(int i, char *out, size_t size, int *color)
         *color = C_INFO;
     } else if (i == M_ALL) {
         snprintf(out, size, "%s", L("El plugin y los parches, de una vez", "The plugin and the patches, at once", "Le plugin et les patchs, d'un coup", "O plugin e os patches, de uma vez"));
+    } else if (i == M_APPLET && applet == P_MISSING && appletPending()) {
+        snprintf(out, size, "%s", L("Ábrelo en la eShop", "Open it in the eShop", "À ouvrir dans l'eShop", "Abra na eShop"));
+        *color = C_WARN;
     } else {
         snprintf(out, size, "%s", patchText(patchOf(i)));
         *color = patchColor(patchOf(i));
@@ -1357,6 +1362,8 @@ int main(void)
     scanPatches();
     if (serverErr) say(C_ERR, "%s", L("config.ini no válido: se usa el servidor global.", "Invalid config.ini: using the global server.",
                                       "config.ini non valide : serveur global utilisé.", "config.ini inválido: usando o servidor global."));
+    else if (appletRenewed) say(C_WARN, "%s", L("Añadir fondos se renueva: ábrelo una vez en la eShop.", "Add funds is being renewed: open it once in the eShop.",
+                                                "Ajouter des fonds change : ouvrez-le une fois dans l'eShop.", "Adicionar fundos mudou: abra uma vez na eShop."));
 
     // While the main thread draws, or waits in a question: core 0, a little below it.
     s32 prio = 0x30;

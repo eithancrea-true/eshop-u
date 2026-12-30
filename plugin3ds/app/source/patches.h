@@ -16,6 +16,8 @@ void appletRegion(u32 eshop);                       // first of all: low title i
 int appletStatus(const EshopuServer *server);                // the purchase applet (Mint). Made by the plugin on this console
 int appletInstall(const EshopuServer *server);    // for that server
 int appletRemove(void);
+int appletRenew(int paused);                      // takes out a patch from before 1.6.9 (1: there was one). paused: it was in use, and is aside now
+int appletPending(void);                          // the plugin makes and places the new one when Add funds opens
 
 int badgeStatus(int installed, const char *host);  // Nintendo Badge Arcade (USA, v1.3.1). P_OLD: without its purchases, or for another server
 int badgeInstall(void);                            // the game's part; another patch there is kept as code.ips.bak
