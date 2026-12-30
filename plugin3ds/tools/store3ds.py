@@ -124,7 +124,7 @@ class Stores:
         for i, sh in enumerate(it.get('screens') or []):
             shots.append({'upper': self.picture(f'{slug}-s{i}u.jpg', s, sh, 'upper'),
                           'lower': self.picture(f'{slug}-s{i}l.jpg', s, sh, 'lower')})
-        return {'id': BASE_ID + uid, 'title_id': '%016X' % tid, 'slug': slug, 'name': it['name'],
+        return {'id': BASE_ID + uid, 'title_id': '%016X' % tid, 'slug': slug, 'own': True, 'name': it['name'],
                 'author': it.get('publisher') or 'Homebrew', 'description': it.get('description') or '',
                 'categories': [it.get('category') or 'app'], 'version': it.get('version') or '',
                 'updated': it.get('updated') or '', 'created': it.get('created') or '', 'stars': 0,

@@ -215,7 +215,7 @@ class Catalog:
             'screenshots': {'screenshot': [self.shot(sh, base) for sh in it.get('shots') or []]},
             'thumbnails': {'thumbnail': [{'type': 'small', 'url': out['icon_url']}]},   # the icon on the title page
             'title_id': it['title_id'], 'title_version': 0,
-            'copyright': {'text': '© ' + it['author'] + ('' if it.get('self') else t(' · catálogo de Universal-DB'))}, 'downloadable': True,
+            'copyright': {'text': '© ' + it['author'] + ('' if it.get('own') or it.get('self') else t(' · catálogo de Universal-DB'))}, 'downloadable': True,
             **(self.reviews.preference(it) if self.reviews else {}),
             # No rating_info: the eShop only accepts rating boards it knows (ESRB, PEGI...), an own one makes it
             # crash, and homebrew has no real rating. Its place (right of the icon) stays empty.
