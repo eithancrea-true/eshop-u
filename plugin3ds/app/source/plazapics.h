@@ -1,8 +1,10 @@
 // Theme Plaza's pictures in the list of eShop-U Config (included by main.c): each theme's icon and the top screen of the
-// chosen one. Two threads bring them from Theme Plaza while the list moves; nothing is kept on the SD card.
+// chosen one. Two threads bring them while the list moves, through the server: the console cannot open Theme Plaza's site by
+// itself. Nothing is kept on the SD card.
 #pragma once
 
 #define PLAZA_TOPS 5
+#define PLAZA_ICONS 6                           // asked for at once
 enum { PIC_NONE, PIC_LOADING, PIC_READY, PIC_FAILED };
 static LightLock picLock;                       // over all of this, and the list
 static Thread picThreads[2];
@@ -11,15 +13,15 @@ static int picFirst;                            // the first row that is seen: i
 static u32 picTurn;                             // changes with the list
 static u32 picWant;                             // the theme whose top screen is wanted
 static C3D_Tex picIcons;                        // 8 x 4 squares of 64
-static struct { u8 state; u64 since; } picIcon[PLAZA_MOST];
-static struct { C3D_Tex tex; u32 id, used; int state; float seen; } picTop[PLAZA_TOPS];
+static struct { u8 state, tries; u64 since; } picIcon[PLAZA_MOST];
+static struct { C3D_Tex tex; u32 id, used; int state; float seen; u64 since; } picTop[PLAZA_TOPS];
 
 static u8 *plazaFetchPicture(u32 id, const char *which, int *w, int *h)      // RGB, or NULL
 {
     char path[80];
     u8 *png = NULL;
     u32 len;
-    snprintf(path, sizeof(path), "https://themeplaza.art/download/%lu/preview/%s", (unsigned long) id, which);
+    snprintf(path, sizeof(path), "/eshopu/plaza/pic?id=%lu&which=%s", (unsigned long) id, which);
     const u32 st = httpFetch(path, &png, &len, 2 << 20);
     u8 *rgb = st == 200 && png ? pngRead(png, len, w, h) : NULL;
     free(png);
@@ -39,13 +41,49 @@ static void paint(C3D_Tex *tex, int toX, int toY, int wide, int high, const u8 *
     C3D_TexFlush(tex);
 }
 
-static int nextIcon(void)
+static int nextIcons(int *rows, u32 *ids)       // the ones that are seen go first; one that failed has two more chances
 {
-    for (int n = 0; n < plazaCount; n++) {
+    int count = 0;
+    for (int n = 0; n < plazaCount && count < PLAZA_ICONS; n++) {
         const int i = (picFirst + n) % plazaCount;
-        if (picIcon[i].state == PIC_NONE) { picIcon[i].state = PIC_LOADING; return i; }
+        if (picIcon[i].state != PIC_NONE && !(picIcon[i].state == PIC_FAILED && picIcon[i].tries < 3 && osGetTime() - picIcon[i].since > 4000)) continue;
+        picIcon[i].state = PIC_LOADING;
+        picIcon[i].tries++;
+        rows[count] = i;
+        ids[count++] = plazaList[i].id;
     }
-    return -1;
+    return count;
+}
+
+static void bringIcons(const int *rows, const u32 *ids, int count, u32 turn)
+{
+    char path[160];
+    u8 *data = NULL;
+    u32 len = 0, at = 0;
+    int n = snprintf(path, sizeof(path), "/eshopu/plaza/icons?ids=%lu", (unsigned long) ids[0]);
+    for (int k = 1; k < count; k++) n += snprintf(path + n, sizeof(path) - n, ",%lu", (unsigned long) ids[k]);
+    const u32 st = httpFetch(path, &data, &len, 1 << 20);
+    for (int k = 0; k < count; k++) {                           // each one: its size, then its PNG
+        u32 size = 0;
+        int w = 0, h = 0;
+        if (st == 200 && data && len - at >= 4) {
+            memcpy(&size, data + at, 4);
+            at += 4;
+            if (size > len - at) size = len - at;
+        }
+        u8 *rgb = size ? pngRead(data + at, size, &w, &h) : NULL;
+        at += size;
+        LightLock_Lock(&picLock);
+        if (turn == picTurn) {                                  // else the list is another one now
+            const int i = rows[k], ok = rgb && w == 48 && h == 48;
+            if (ok) paint(&picIcons, i % 8 * 64, i / 8 * 64, 48, 48, rgb, w, 0, 0);
+            picIcon[i].since = osGetTime();
+            picIcon[i].state = ok ? PIC_READY : PIC_FAILED;
+        }
+        LightLock_Unlock(&picLock);
+        free(rgb);
+    }
+    free(data);
 }
 
 static int nextTop(void)
@@ -53,7 +91,11 @@ static int nextTop(void)
     int best = -1;
     if (!picWant) return -1;
     for (int i = 0; i < PLAZA_TOPS; i++) {
-        if (picTop[i].id == picWant) return -1;                 // here, coming, or it has none
+        if (picTop[i].id == picWant) {                          // here, coming, or it failed: again in a while
+            if (picTop[i].state != PIC_FAILED || osGetTime() - picTop[i].since < 5000) return -1;
+            picTop[i].state = PIC_LOADING;
+            return i;
+        }
         if (picTop[i].state != PIC_LOADING && picTop[i].seen <= 0 && (best < 0 || picTop[i].used < picTop[best].used)) best = i;
     }
     if (best >= 0) { picTop[best].id = picWant; picTop[best].state = PIC_LOADING; }
@@ -63,34 +105,26 @@ static int nextTop(void)
 static void picWork(void *topsFirst)
 {
     while (!picStop) {
-        int icon = -1, top = -1, w = 0, h = 0;
+        int rows[PLAZA_ICONS], icons = 0, top = -1, w = 0, h = 0;
+        u32 ids[PLAZA_ICONS];
         LightLock_Lock(&picLock);
         const u32 turn = picTurn;
         if (plazaView == 1 && !picPause) {
             if (topsFirst) top = nextTop();
-            if (top < 0) icon = nextIcon();
-            if (top < 0 && icon < 0) top = nextTop();
+            if (top < 0) icons = nextIcons(rows, ids);
+            if (top < 0 && !icons) top = nextTop();
         }
-        const u32 id = top >= 0 ? picTop[top].id : icon >= 0 ? plazaList[icon].id : 0;
+        const u32 id = top >= 0 ? picTop[top].id : 0;
         LightLock_Unlock(&picLock);
+        if (icons) { bringIcons(rows, ids, icons, turn); continue; }
         if (!id) { svcSleepThread(30000000LL); continue; }
-        u8 *rgb = plazaFetchPicture(id, top >= 0 ? "top" : "icon", &w, &h);
-        if (top >= 0) {                                         // nobody else touches it while it is loading
-            const int ok = rgb && w >= 400 && h == 240;
-            if (ok) paint(&picTop[top].tex, 0, 0, 400, 240, rgb, w, (w - 400) / 2, 0);
-            LightLock_Lock(&picLock);
-            picTop[top].state = ok ? PIC_READY : PIC_FAILED;
-            LightLock_Unlock(&picLock);
-        } else {
-            LightLock_Lock(&picLock);
-            if (turn == picTurn) {                              // else the list is another one now
-                const int ok = rgb && w == 48 && h == 48;
-                if (ok) paint(&picIcons, icon % 8 * 64, icon / 8 * 64, 48, 48, rgb, w, 0, 0);
-                picIcon[icon].since = osGetTime();
-                picIcon[icon].state = ok ? PIC_READY : PIC_FAILED;
-            }
-            LightLock_Unlock(&picLock);
-        }
+        u8 *rgb = plazaFetchPicture(id, "top", &w, &h);         // nobody else touches it while it is loading
+        const int ok = rgb && w >= 400 && h == 240;
+        if (ok) paint(&picTop[top].tex, 0, 0, 400, 240, rgb, w, (w - 400) / 2, 0);
+        LightLock_Lock(&picLock);
+        picTop[top].since = osGetTime();
+        picTop[top].state = ok ? PIC_READY : PIC_FAILED;
+        LightLock_Unlock(&picLock);
         free(rgb);
     }
 }

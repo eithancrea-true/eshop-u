@@ -2,13 +2,16 @@
 
 The key stays here: consoles never see it. Without a key all of this is off. It is looked for in ESHOPU_PLAZA_KEY (a file),
 then themeplaza.txt next to the server's data, then keys/themeplaza.txt. Lists are kept for ten minutes, to ask little.
-A theme's file goes from Theme Plaza to the console; a console that cannot reach it gets it through here, and nothing of it is kept.
+The console cannot open Theme Plaza's site by itself (it does not say which site it wants, and Theme Plaza needs that): its pictures
+and files go through here. Pictures stay in memory for a while, files do not, and nothing is written to disk.
 """
+import concurrent.futures
 import hashlib
 import io
 import json
 import os
 import re
+import struct
 import threading
 import time
 import urllib.error
@@ -17,6 +20,11 @@ import urllib.request
 import zipfile
 import zlib
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None                            # pictures go as they are, larger
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = 'https://themeplaza.art'
 AGENT = 'eShop-U-3DS-server/1'
@@ -24,8 +32,11 @@ SORTS = ('newest', 'most-downloaded', 'most-liked', 'oldest')
 WEB_PER_MINUTE = 120                        # the website's questions, so that the consoles always have room
 KEEP, MOST, PER_MINUTE = 600, 300, 300       # seconds an answer is kept, answers kept, questions to Theme Plaza
 FILE_MAX = 12 << 20
-FILES_AT_ONCE, FILES_PER_MINUTE = 2, 20      # the ones that go through this server
+FILES_AT_ONCE, FILES_PER_MINUTE = 4, 60      # the ones that go through this server
 HIDDEN = {'nsfw'}
+
+PICS = {'icon': (3000, 3600), 'top': (150, 1200), 'bottom': (60, 600)}      # how many stay in memory, and for how many seconds
+PICS_PER_MINUTE, PICS_AT_ONCE = 1200, 12     # asked to Theme Plaza
 
 _lock, _kept, _asked, _web = threading.Lock(), {}, [], []
 _files, _sent = threading.BoundedSemaphore(FILES_AT_ONCE), []
@@ -33,6 +44,8 @@ SHOP_AT_ONCE, SHOP_KEEP, SHOP_MOST = 3, 300, 8    # the Theme Shop's downloads: 
 PARTS = {'body_lz.bin': ('body_LZ.bin', 4 << 20), 'bgm.bcstm': ('bgm.bcstm', 3371008)}
 _shop, _parts = threading.BoundedSemaphore(SHOP_AT_ONCE), {}
 _coming = set()
+_pics, _pics_asked, _listed = {}, [], {}     # pictures, when they were asked for, themes that a list has shown
+_pool = concurrent.futures.ThreadPoolExecutor(PICS_AT_ONCE)
 _wait = [0.0]                               # Theme Plaza asked for a pause: until then
 
 
@@ -168,7 +181,15 @@ def web(q):
 def themes(q):
     """'PLAZA <page> <pages> <total>', then a line per theme: number, downloads, likes, music, author, title."""
     d = search(q)
-    rows = [row(i) for i in d.get('items') or [] if fine(i)]
+    items = [i for i in d.get('items') or [] if fine(i)]
+    rows = [row(i) for i in items]
+    with _lock:
+        for i in items:
+            _listed.pop(i['id'], None)
+            _listed[i['id']] = True
+        while len(_listed) > 5000:
+            del _listed[next(iter(_listed))]
+    soon_icons([i['id'] for i in items])             # the console asks for them next
     return '\n'.join(['PLAZA %d %d %d' % (number(d.get('page')), number(d.get('pages')), number(d.get('total')))] + rows) + '\n'
 
 
@@ -281,9 +302,87 @@ def preview(ident, which):
         raise Off(502) from None
 
 
+def small(data):
+    """The same picture with 256 colours: a third of the size, and the console's screen hardly shows it."""
+    if not Image:
+        return data
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if im.format != 'PNG' or im.width > 1024 or im.height > 1024:
+                return b''
+            out = io.BytesIO()
+            rgb = im.convert('RGB')
+            rgb.quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(out, 'PNG')
+            if out.getvalue()[24] != 8:              # so few colours that it packs them: the console reads 8-bit ones only
+                out = io.BytesIO()
+                rgb.save(out, 'PNG')
+                return out.getvalue()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return b''
+    return out.getvalue() if out.tell() < len(data) else data
+
+
+def coming(ident, which):
+    """A theme's picture, from memory or on its way: a future with the PNG, b'' when there is none."""
+    now, name = time.time(), (which, ident)
+    most, keep_for = PICS[which]
+
+    def bring():
+        try:
+            return small(preview(ident, which))
+        except Off:
+            with _lock:
+                _pics.pop(name, None)                # the next one tries again
+            return b''
+    with _lock:
+        if name in _pics and now - _pics[name][0] < keep_for:
+            return _pics[name][1]
+        _pics_asked[:] = [t for t in _pics_asked if now - t < 60]
+        if len(_pics_asked) >= PICS_PER_MINUTE:
+            raise Off(503)
+        _pics_asked.append(now)
+        same = [k for k in _pics if k[0] == which]   # oldest first
+        for k in same[:len(same) - most + 1] if len(same) >= most else ():
+            del _pics[k]
+        _pics.pop(name, None)
+        _pics[name] = now, _pool.submit(bring)
+        return _pics[name][1]
+
+
+def picture(ident, which):
+    if ident not in _listed:
+        one(ident)                                   # is it for everyone?
+    try:
+        return coming(ident, which).result(15)
+    except concurrent.futures.TimeoutError:
+        return b''
+
+
+def soon_icons(idents):
+    """All of them set off together."""
+    try:
+        for ident in idents:
+            coming(ident, 'icon')
+    except Off:
+        pass
+
+
+def icons(idents):
+    """Several at once: for each one its size (4 bytes) and its PNG. Size 0: it has none now."""
+    out = []
+    soon_icons([i for i in idents if i in _listed])
+    for ident in idents:
+        try:
+            got = picture(ident, 'icon')
+        except Off:
+            got = b''
+        out.append(struct.pack('<I', len(got)) + got)
+    return b''.join(out)
+
+
 def answer(path, q):
     """(status, body, type) of /eshopu/plaza..., or None."""
-    if path not in ('/eshopu/plaza', '/eshopu/plaza/theme', '/eshopu/plaza/file'):
+    if path not in ('/eshopu/plaza', '/eshopu/plaza/theme', '/eshopu/plaza/file', '/eshopu/plaza/icons', '/eshopu/plaza/pic'):
         return None
     ident = int(q['id']) if re.fullmatch(r'[1-9]\d{0,8}', q.get('id') or '') else 0
     try:
@@ -291,8 +390,17 @@ def answer(path, q):
             raise Off(404)
         if path == '/eshopu/plaza':
             return 200, themes(q), 'text/plain; charset=utf-8'
+        if path == '/eshopu/plaza/icons':
+            if not re.fullmatch(r'[1-9]\d{0,8}(,[1-9]\d{0,8}){0,11}', q.get('ids') or ''):
+                raise Off(400)
+            return 200, icons([int(i) for i in q['ids'].split(',')]), 'application/octet-stream'
         if not ident:
             raise Off(400)
+        if path == '/eshopu/plaza/pic':
+            got = picture(ident, q['which']) if q.get('which') in ('top', 'bottom') else b''
+            if not got:
+                raise Off(404)
+            return 200, got, 'image/png'
         if path.endswith('/file'):
             return 200, file(ident), 'application/zip'
         item = one(ident)

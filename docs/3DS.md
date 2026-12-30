@@ -140,7 +140,7 @@ Nothing is written to the console's NAND memory. Turn it off, put the SD card in
 - eShop-U Config installs updates only with eShop-U's signature. A server cannot change them.
 - `sd:/luma/titles/000400300000CE02/code.ips` (`D602` in Europe, `C602` in Japan) and `sd:/eshopu/themes/applet.ips` identify your console to eShop-U. Never share them.
 - eShop-U Config tells the server which eShop-U themes are on your SD card, with the console number the Theme Shop already uses, so that you keep them when you change servers. The number is kept only as a keyed hash.
-- eShop-U Config's **Theme Plaza** section takes its searches from your server, and the pictures and themes straight from themeplaza.art, which sees your IP address as any website does.
+- eShop-U Config's **Theme Plaza** section takes the lists, pictures and themes through your server: themeplaza.art does not see your console.
 - On an own server, its owner can see what your console asks for. Only use servers of people you trust.
 
 ## Credits

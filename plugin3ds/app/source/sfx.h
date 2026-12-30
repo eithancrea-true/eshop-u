@@ -38,7 +38,7 @@ static void sfxEnd(void)
     if (sfxData) linearFree(sfxData);
 }
 
-static void sfxPlay(int what, float pitch)
+static void sfx(int what)
 {
     static ndspWaveBuf bufs[SFX_VOICES];
     static int turn;
@@ -50,21 +50,12 @@ static void sfxPlay(int what, float pitch)
         float mix[12] = {0.8f, 0.8f};
         ndspChnReset(v);                    // whatever it was playing ends
         ndspChnSetInterp(v, NDSP_INTERP_LINEAR);
-        ndspChnSetRate(v, SFX_RATE * pitch);
+        ndspChnSetRate(v, SFX_RATE);
         ndspChnSetFormat(v, NDSP_FORMAT_MONO_PCM16);
         ndspChnSetMix(v, mix);
         memset(&bufs[v], 0, sizeof(bufs[v]));
         bufs[v].data_vaddr = from;
         bufs[v].nsamples = sfxLen[what];
         ndspChnWaveBufAdd(v, &bufs[v]);
-    } else csndPlaySound(8 + v, SOUND_ONE_SHOT | SOUND_FORMAT_16BIT, SFX_RATE * pitch, 0.8f, 0, from, from, sfxLen[what] * 2);
-}
-
-static void sfx(int what) { sfxPlay(what, 1); }
-
-// Going through a list plays a little tune: each row has its note, always one that goes well with the others.
-static void sfxRow(int what, int row)
-{
-    static const float notes[] = {1, 1.1225f, 1.2599f, 1.4983f, 1.6818f, 1.4983f, 1.2599f, 1.1225f};
-    sfxPlay(what, notes[row & 7]);
+    } else csndPlaySound(8 + v, SOUND_ONE_SHOT | SOUND_FORMAT_16BIT, SFX_RATE, 0.8f, 0, from, from, sfxLen[what] * 2);
 }

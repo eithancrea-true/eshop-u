@@ -4,7 +4,7 @@ An own server is optional: the plugin already uses `eshop-u.surge.sh` by default
 
 For the Nintendo 3DS eShop, see [OWN_SERVER_3DS.md](OWN_SERVER_3DS.md).
 
-The GitHub release includes `eshop-u-server-v1.6.5.zip` with the runnable server, storefront files, admin portal, and guides. Extract the ZIP and run the command below from its folder.
+The GitHub release includes `eshop-u-server-v1.6.6.zip` with the runnable server, storefront files, admin portal, and guides. Extract the ZIP and run the command below from its folder.
 
 With your own server, global apps and news from the default store are also added to your store; your `/admin` manages only your own server.
 

@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.6.6
+
+### Wii U
+
+- Same as 1.6.5, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: the icons and previews of eShop-U Config's **Theme Plaza** section did not load on real consoles. They now come through the server, several at once.
+- Fixed: Up and Down did not move through Theme Plaza's list.
+- Every row of a list makes the same sound.
+
+If you host your own 3DS server with a Theme Plaza key, download its package again: the pictures need it.
+
 ## 1.6.5
 
 ### Wii U

@@ -677,7 +677,7 @@ static int choose(const char *title, const char *body, const char *first, const 
         hidScanInput();
         u32 k = hidKeysDown();
         int x, y;
-        if (k & (KEY_LEFT | KEY_RIGHT)) { dlgChoice ^= 1; sfxRow(SFX_MOVE, dlgChoice ? 0 : 2); }
+        if (k & (KEY_LEFT | KEY_RIGHT)) { dlgChoice ^= 1; sfx(SFX_MOVE); }
         if (k & KEY_A) { answer = dlgChoice; break; }
         if (k & (KEY_B | KEY_START)) break;
         if (tapped(&x, &y)) {
@@ -1299,7 +1299,7 @@ int main(void)
                 APT_HardwareResetAsync();
             break;
         }
-        sel = scrollKeys(&menuScroll, sel, ROWS);
+        sel = scrollKeys(&menuScroll, hidKeysDownRepeat(), sel, ROWS);
         scrollTouch(&menuScroll, ROWS);
         int x, y, go = (k & KEY_A) != 0;
         if (tapped(&x, &y)) {

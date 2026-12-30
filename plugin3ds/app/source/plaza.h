@@ -1,5 +1,6 @@
 // Theme Plaza (https://themeplaza.art) in eShop-U Config (included by main.c). The lists come from the eShop-U server,
-// which asks Theme Plaza's API with its own key. A theme's file comes straight from Theme Plaza.
+// which asks Theme Plaza's API with its own key; so do the pictures and the files, because Theme Plaza's site refuses
+// the console's old connections.
 #pragma once
 
 #define PLAZA_ZIP  (12 << 20)
@@ -129,13 +130,8 @@ static int plazaHave(PlazaTheme *t, u8 **zip, u32 *len)
     char path[80];
     busy(L("Descargando…", "Downloading…", "Téléchargement…", "Baixando…"));
     fetchNews = plazaNews;
-    snprintf(path, sizeof(path), "https://themeplaza.art/download/%lu", (unsigned long) t->id);
-    u32 st = httpFetch(path, zip, len, PLAZA_ZIP);
-    if (st != 200 || *len < 4 || memcmp(*zip, "PK\3\4", 4)) {          // this console cannot: the server brings it
-        free(*zip);
-        snprintf(path, sizeof(path), "/eshopu/plaza/file?id=%lu", (unsigned long) t->id);
-        st = httpFetch(path, zip, len, PLAZA_ZIP);
-    }
+    snprintf(path, sizeof(path), "/eshopu/plaza/file?id=%lu", (unsigned long) t->id);
+    const u32 st = httpFetch(path, zip, len, PLAZA_ZIP);
     fetchNews = NULL;
     if (st != 200 || *len < 4 || memcmp(*zip, "PK\3\4", 4)) {
         done();
@@ -259,7 +255,7 @@ static void plazaShow(void)
         hidScanInput();
         const u32 k = hidKeysDown();
         int x, y, go = (k & KEY_A) != 0;
-        if (k & (KEY_LEFT | KEY_RIGHT)) { plazaButton ^= 1; sfxRow(SFX_MOVE, plazaButton ? 2 : 0); }
+        if (k & (KEY_LEFT | KEY_RIGHT)) { plazaButton ^= 1; sfx(SFX_MOVE); }
         if (k & (KEY_B | KEY_START)) { sfx(SFX_BACK); break; }
         if (tapped(&x, &y) && inside(x, y, 0, 196, 320, 44)) { plazaButton = x >= 160; go = 1; }
         if (go) sfx(SFX_OK);
@@ -304,19 +300,19 @@ static void plazaRun(void)
         if (k & (KEY_B | KEY_START)) { sfx(SFX_BACK); break; }
         if (plazaCount && plazaPages > 1 && k & KEY_DOWN && plazaSel == plazaCount - 1 && !plazaScroll.loose) page = 1;       // the list goes on
         else if (plazaCount && plazaPages > 1 && k & KEY_UP && !plazaSel && !plazaScroll.loose) { page = -1; end = 1; }
-        else plazaSel = scrollKeys(&plazaScroll, plazaSel, plazaCount);
+        else plazaSel = scrollKeys(&plazaScroll, again, plazaSel, plazaCount);
         if (again & (KEY_LEFT | KEY_RIGHT) && plazaCount) {
             const int was = plazaSel;
             plazaScroll.loose = 0;
             plazaSel += again & KEY_RIGHT ? 3 : -3;
             plazaSel = plazaSel < 0 ? 0 : plazaSel >= plazaCount ? plazaCount - 1 : plazaSel;
-            if (plazaSel != was) sfxRow(SFX_MOVE, plazaSel);
+            if (plazaSel != was) sfx(SFX_MOVE);
             else if (k & (KEY_LEFT | KEY_RIGHT)) sfx(SFX_EDGE);
         }
         scrollTouch(&plazaScroll, plazaCount);
         if (tapped(&x, &y)) {
             const int i = scrollTapped(&plazaScroll, plazaCount, x, y);
-            if (i >= 0) { open = i == plazaSel; plazaSel = i; if (!open) sfxRow(SFX_MOVE, i); }     // once: about it, again: open it
+            if (i >= 0) { open = i == plazaSel; plazaSel = i; if (!open) sfx(SFX_MOVE); }     // once: about it, again: open it
             else if (y >= 195 && y < 225) { page = x < 54 ? -1 : x >= 266 ? 1 : 0; search = x >= 54 && x < 158; sort = x >= 158 && x < 266; }
         }
         if (search) { sfx(SFX_POP); plazaSearch(); }

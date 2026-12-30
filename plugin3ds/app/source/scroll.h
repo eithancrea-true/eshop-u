@@ -59,23 +59,23 @@ static int scrollTapped(const Scroll *s, int count, int x, int y)
     return in / s->pitch;
 }
 
-// The chosen row after the buttons, held or not. Past an end: the other one, but only with a new press.
-static int scrollKeys(Scroll *s, int sel, int count)
+// The chosen row after the buttons, held or not (`again` is hidKeysDownRepeat's answer, which it gives only once per frame). Past an end: the other one, but only with a new press.
+static int scrollKeys(Scroll *s, u32 again, int sel, int count)
 {
-    const u32 k = hidKeysDown(), again = hidKeysDownRepeat();
+    const u32 k = hidKeysDown();
     if (!(again & (KEY_UP | KEY_DOWN)) || !count) return sel;
     if (s->loose && !scrollSeen(s, sel)) {                      // from what is seen
         s->loose = 0;
         for (sel = 0; sel < count - 1 && scrollY(s, sel) < 0; sel++);
         s->mark = sel * s->pitch;
-        sfxRow(SFX_MOVE, sel);
+        sfx(SFX_MOVE);
         return sel;
     }
     s->loose = 0;
     const int was = sel, down = (again & KEY_DOWN) != 0;
     if (down) sel = sel < count - 1 ? sel + 1 : k & KEY_DOWN ? 0 : sel;
     else sel = sel ? sel - 1 : k & KEY_UP ? count - 1 : sel;
-    if (sel != was) sfxRow(SFX_MOVE, sel);
+    if (sel != was) sfx(SFX_MOVE);
     else if (!s->ended) sfx(SFX_EDGE);
     s->ended = sel == was;                                      // held at the end: said once
     return sel;
@@ -86,7 +86,7 @@ static void scrollStep(Scroll *s, int sel, int count)           // once per pict
     const u64 now = osGetTime();
     const float most = scrollMost(s, count);
     const int notch = (int) floorf(s->at / s->pitch + 0.5f);    // under the stylus, each row that goes by clicks
-    if (s->loose && notch != s->notch && s->at >= 0 && s->at <= most) sfxRow(SFX_TICK, notch);
+    if (s->loose && notch != s->notch && s->at >= 0 && s->at <= most) sfx(SFX_TICK);
     s->notch = notch;
     float want = s->pad + sel * s->pitch + s->row / 2.0f - s->height / 2.0f, dt = (now - s->last) / 1000.0f;
     want = want < 0 ? 0 : want > most ? most : want;
