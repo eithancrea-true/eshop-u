@@ -460,6 +460,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             new, known = self.server.shelf.have(device, ids) if ids else (0, False)
             log(f'  themes on the card: {len(ids)}, new here: {new}' + (', known console' if known else ''))
             return self.send_body(200, json.dumps({'ok': 1, 'new': new}))
+        if path == '/eshopu/plaza/install':  # eShop-U Config: one of them, for the HOME Menu's own list
+            device, ident = self.headers.get('X-EshopU-Console') or '', q.get('id') or ''
+            if not re.fullmatch(r'[1-9]\d{9,19}', device) or not re.fullmatch(r'[1-9]\d{0,8}', ident) or q.get('region') not in ('USA', 'EUR', 'JPN'):
+                return self.send_body(400, '')
+            r = themesoap3ds.for_app(int(ident), q['region'], device, self.headers.get('X-EshopU-Themes') or '', self.client_address[0], self.server.shelf, log)
+            return self.send_body(*r, 'application/octet-stream')
         if path.startswith('/eshopu/plaza'):  # eShop-U Config: Theme Plaza's themes
             r = plaza3ds.answer(path, q)
             if r:

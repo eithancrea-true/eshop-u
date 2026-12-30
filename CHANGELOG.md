@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.6.8
+
+### Wii U
+
+- Same as 1.6.7, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- New: **Store** in eShop-U Config chooses which store the eShop opens, eShop-U's or Nintendo's, without uninstalling anything.
+- New: themes installed from eShop-U Config's **Theme Plaza** go to the HOME Menu's own list, like the Theme Shop's, and need no restart.
+- The [guide](docs/3DS.md#uninstall) explains how to uninstall eShop-U, and more errors.
+
+If you host your own 3DS server with a Theme Plaza key, download its package again: installing themes from the app needs it.
+
 ## 1.6.7
 
 ### Wii U

@@ -22,6 +22,9 @@ int badgeInstall(void);                            // the game's part; another p
 int badgeShop(const char *host);                   // its purchases (NIM's half of the Theme Shop): like themesInstall, or 2: already there
 int badgeRemove(int *shop);                        // *shop: NIM's half went too
 
+enum { ASIDE_THEMES = 1, ASIDE_SHOP = 2, ASIDE_APPLET = 4 };   // the patches that keep Nintendo's own eShop from working
+int patchesAside(int *which);                      // takes them off; *which: the ones there were. 0: SD error
+
 int zoneStatus(int version, const char *host);     // Nintendo Zone (USA). version: the title's, 0 without it
 int zoneInstall(int version, const char *host);    // like themesInstall (18 characters at most, no port)
 int zoneRemove(void);

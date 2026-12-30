@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.6.7"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.6.8"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)
@@ -40,7 +40,7 @@ void operator delete[](void *p, size_t) noexcept { free(p); }
 
 // The switches of the eShop-U Config app, read before anything else. Debug (off unless the user turns it on) is what
 // shows texts over the eShop and writes logs.
-static EshopuOptions options = {0, 1, 1, ""};
+static EshopuOptions options = {0, 1, 1, 0, 0, ""};
 static void osd(const std::string &text) { if (options.debug) CTRPluginFramework::OSD::Notify(text); }
 
 static bool spanish;   // the console's language; every other one gets English
@@ -2161,6 +2161,7 @@ namespace CTRPluginFramework
         settings.WaitTimeToBoot = Seconds(2);
         settings.UseGameHidMemory = false; // the eShop has no svcMapMemoryBlock pattern CTRPF can hook
         loadServer();   // the eShop-U Config app's choices (sdmc:/3ds/eshopu/config.ini), or the global server
+        if (options.nintendo) return;   // eShop-U Config: the eShop as Nintendo made it
         dbg("eShopU: PatchProcess");
         appletIpsServer();
         skipSysupdateCheck();
@@ -2213,6 +2214,12 @@ namespace CTRPluginFramework
         // Not with the eShop's frames: the "add funds" screen opens while it draws none. This loop then never
         // rests by itself, and the eShop would get no CPU time: loopRest does it.
         menu->SynchronizeWithFrame(false);
+        if (options.nintendo) {         // nothing of ours; the plugin only waits for the eShop to close
+            menu->Callback(loopRest);
+            menu->Run();
+            delete menu;
+            return 0;
+        }
         spanish = !strcmp(noticeLanguage(), "es");
         osd("eShop-U: plugin v" PLUGIN_VERSION);
         if (eshopuServerErr > 0) osd(T("eShop-U: invalid config.ini, using the global server", "eShop-U: config.ini no valido, se usa el servidor global"));

@@ -40,7 +40,7 @@ static size_t readFile(const char *path, u8 *out, size_t size)
     return n;
 }
 
-static int isIps(const u8 *d, size_t n) { return n >= 16 && n < IPS_MAX && !memcmp(d, "PATCH", 5) && !memcmp(d + n - 3, "EOF", 3); }
+static int isIps(const u8 *d, size_t n) { return n >= 15 && n < IPS_MAX && !memcmp(d, "PATCH", 5) && !memcmp(d + n - 3, "EOF", 3); }
 
 static const u8 *find(const u8 *d, size_t n, const char *what)
 {
@@ -385,6 +385,36 @@ int badgeRemove(int *shop)
     if (remove(BADGE_DIR "/code.ips")) return 0;
     *shop = (nim == P_OLD || nim == P_ON) && homeStatus("-") == P_OFF;    // the Theme Shop goes on using NIM's
     return !*shop || remove(NIM_PATH) == 0;
+}
+
+// ---- Nintendo's own eShop ------------------------------------------------------------------------
+// It downloads through NIM and pays in the applet, so neither can go to our server. Other people's patches stay.
+int patchesAside(int *which)
+{
+    int s = homeStatus("-"), ok = 1;
+    *which = s == P_ON || s == P_OLD ? ASIDE_THEMES : 0;
+    s = urlStatus(NIM_PATH, "-");
+    if (s == P_ON || s == P_OLD) *which |= ASIDE_SHOP;
+    mkdir("sdmc:/eshopu", 0777);
+    mkdir("sdmc:/eshopu/themes", 0777);
+    EshopuServer any;
+    eshopuServerGlobal(&any);
+    const size_t b = readFile(appletFile, fileB, IPS_MAX);
+    if (b && b < IPS_MAX && eshopuAppletServer(fileB, b, &any)) {
+        const size_t a = readFile(APPLET_FROM, fileA, IPS_MAX);          // only this console can make it: never without a copy
+        if (a && a < IPS_MAX && eshopuAppletServer(fileA, a, &any)) *which |= ASIDE_APPLET;
+        else if (readFile(appletFile, fileB, IPS_MAX) == b && saveChecked(APPLET_FROM, fileB, b)) *which |= ASIDE_APPLET;
+        else ok = 0;
+    }
+    for (int k = 0; k < 3 && *which & ASIDE_THEMES; k++) {
+        char path[64];
+        homePath(path, sizeof(path), PROGRAMS[k].low, 1);
+        s = urlStatus(path, "-");
+        if (s == P_ON || s == P_OLD) ok &= homeOnly(path, 0);
+    }
+    if (*which & ASIDE_SHOP) ok &= remove(NIM_PATH) == 0;
+    if (*which & ASIDE_APPLET) ok &= remove(appletFile) == 0;
+    return ok;
 }
 
 // ---- Nintendo Zone -----------------------------------------------------------------------------

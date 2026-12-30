@@ -12,6 +12,8 @@
 //   debug=0                  ; 1: status texts over the eShop and logs in /eshopu
 //   notices=1                ; 0: no notifications in the HOME menu's list
 //   miis=1                   ; 0: the server's special Miis are not left in StreetPass Mii Plaza
+//   nintendo=0               ; 1: the plugin changes nothing and the eShop is Nintendo's
+//   aside=0                  ; the app's: the patches it took off for that, to put them back (patches.h)
 //   zone=                    ; optional: Nintendo Zone's server (no port); empty = the address above
 //
 // The plugin writes the addresses over the eShop's own strings, so they cannot be longer than
@@ -55,7 +57,7 @@ typedef struct {
 } EshopuServer;
 
 #define ESHOPU_MAX_ZONE     18   // what Nintendo Zone leaves for a name after https://
-typedef struct { int debug, notices, miis; char zone[ESHOPU_MAX_ZONE + 1]; } EshopuOptions;
+typedef struct { int debug, notices, miis, nintendo, aside; char zone[ESHOPU_MAX_ZONE + 1]; } EshopuOptions;
 
 enum {
     ESHOPU_CFG_OK = 0,
@@ -218,6 +220,9 @@ static inline void eshopuOptionsParse(const char *text, EshopuOptions *o)
     o->debug = eshopuOption(text, "debug", 0);
     o->notices = eshopuOption(text, "notices", 1);
     o->miis = eshopuOption(text, "miis", 1);
+    o->nintendo = eshopuOption(text, "nintendo", 0);
+    const char *aside = text ? strstr(text, "\naside=") : NULL;
+    o->aside = aside && aside[7] >= '0' && aside[7] <= '7' ? aside[7] - '0' : 0;
     o->zone[0] = 0;
     for (const char *p = text; p && *p; ) {
         if (!strncmp(p, "zone=", 5)) {
@@ -254,9 +259,11 @@ static inline int eshopuConfigFormat(const EshopuServer *s, const EshopuOptions 
         "debug=%d\n"
         "notices=%d\n"
         "miis=%d\n"
+        "nintendo=%d\n"
+        "aside=%d\n"
         "zone=%s\n",
         s->custom ? "custom" : "global", s->custom ? s->host : "",
-        s->custom ? s->samurai : "", s->custom ? s->ccif : "", o->debug, o->notices, o->miis, o->zone);
+        s->custom ? s->samurai : "", s->custom ? s->ccif : "", o->debug, o->notices, o->miis, o->nintendo, o->aside, o->zone);
 }
 
 #endif

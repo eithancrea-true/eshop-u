@@ -378,6 +378,42 @@ def on_card(said):
     return ids
 
 
+def for_app(ident, region, device, said, address, shelf, log):
+    """(status, bytes): a theme of Theme Plaza for eShop-U Config, which installs it as the HOME menu's Theme Shop would.
+    said: what the console has (see on_card). "ESHOPUT1", then the pack's title id (8 bytes), the content index, the
+    ticket's and the TMD's sizes, how many contents follow (4 bytes each), index and size of each, and all of them."""
+    try:
+        theme = plazashelf.add_by_code(ident, address)
+        open_plaza(theme)
+    except plaza3ds.Off as e:
+        log(f'  Theme Plaza {ident}: not for the list of themes now ({e.args[0]})')
+        return e.args[0], b''
+    index = theme['id'] % 1000000
+    with LOCK:
+        found = next(((t, p) for t, p in make_packs(region).items() if index in p['held'] and p['held'][index]['id'] == theme['id']), None)
+    if not found or not isinstance(found[1]['files'].get(f"{found[1]['contents'][index][0]:08X}"), pack3ds.Later):
+        return 503, b''
+    tid, p = found
+    shelf.have(device, on_card(said) | {theme['id']})
+    there = {(int(i), int(c, 16)) for t, rows in re.findall(r'([0-9A-Fa-f]{16}):([0-9A-Fa-f,-]*)', said) if t.upper() == tid
+             for i, c in re.findall(r'(\d{1,4})-([0-9A-Fa-f]{8})\b', rows)}
+    parts = []
+    for i in (0, index):
+        if (i, p['contents'][i][0]) in there:
+            continue
+        data = p['files'][f"{p['contents'][i][0]:08X}"]
+        if isinstance(data, pack3ds.Later):
+            data = bring(data, int(tid, 16), p, log)
+        if not data:
+            return 503, b''              # its author has just changed it: the next time is fine
+        parts.append((i, data))
+    chain, owned = pack3ds.certs(), shelf.owned(device)
+    ticket = pack3ds.ticket(int(tid, 16), p['ticket'], [0, *(i for i, t in p['held'].items() if t['id'] in owned)]) + chain['xs'] + chain['ca']
+    log(f"  theme {theme['id']} for eShop-U Config: {len(parts)} content(s), {sum(len(d) for _, d in parts)} bytes")
+    return 200, b'ESHOPUT1' + struct.pack('<QIIII', int(tid, 16), index, len(ticket), len(p['tmd']), len(parts)) + \
+        b''.join(struct.pack('<II', i, len(d)) for i, d in parts) + ticket + p['tmd'] + b''.join(d for _, d in parts)
+
+
 def tickets(asked, owned, store):
     """The pack's ticket: content 0 (names and icons) and the themes this console got. With a theme already in it the
     shop answers 009-1004 (already acquired) instead of downloading it."""

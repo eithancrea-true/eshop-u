@@ -5,6 +5,7 @@ Homebrew app that gets a 3DS ready for **eShop-U** from one place. Requirements 
 | Option | What it does |
 |---|---|
 | **Install everything** | The plugin and every patch the console can use |
+| **Store** | Which store the eShop opens: eShop-U or Nintendo's. With Nintendo's the plugin changes nothing, and Theme Shop, Add funds and Badge Arcade's purchases are paused until you go back. If you use Nimbus, choose Nintendo in it to use your account |
 | **eShop plugin** | Installs the newest version: the one in the app or the server's |
 | **Theme Shop** | Sends the HOME Menu's shop, and the purchases of other programs, to the chosen server. While it is on, the console always says there are no system updates |
 | **Add funds** | The purchase applet. The plugin prepares this patch the first time that screen opens in the eShop. It is private to each console: do not share it |
@@ -12,7 +13,7 @@ Homebrew app that gets a 3DS ready for **eShop-U** from one place. Requirements 
 | **Nintendo Zone** and **Zone server** | Opens the original app (Americas) with your server's pages |
 | **Server** | The global one or your own (`host[:port]`). The patches are made again when it changes |
 | **Special Miis** | On by default. The server's Miis arrive in StreetPass Mii Plaza when the eShop opens, or at once with **Get them now** |
-| **Theme Plaza** | Search themeplaza.art's themes, use one on the HOME Menu or save its `.zip` to `sd:/Themes`. Only with a server that has it |
+| **Theme Plaza** | Search themeplaza.art's themes, install them in the HOME Menu's own list (no restart) or save the `.zip` to `sd:/Themes`. Only with a server that has it |
 | **Notifications** | On by default. News, new programs and themes, a new plugin and finished downloads, in the HOME Menu's list |
 | **Debug** | Off by default. Shows the plugin's texts over the eShop and writes its logs to the SD card |
 
@@ -53,6 +54,8 @@ ccif=                    ; optional. Empty: https://ccif.<host>
 debug=0
 notices=1
 miis=1
+nintendo=0               ; 1: the eShop opens Nintendo's store
+aside=0                  ; the app's: the patches it took off for that
 zone=                    ; optional: Nintendo Zone's server, without port
 ```
 

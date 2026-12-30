@@ -225,6 +225,45 @@ static void plazaUse(PlazaTheme *t, u8 **file, u32 *fileLen)
     else plazaSay(C_ERR, "%s (%08lX)", L("La consola no aceptó el tema.", "The console did not take the theme.", "La console a refusé le thème.", "O console não aceitou o tema."), (unsigned long) why);
 }
 
+// In the HOME Menu's own list, as if it came from the Theme Shop. If the server cannot (an old one, or it has given too many
+// today), the other way: as the theme in use.
+static void plazaInstall(PlazaTheme *t, u8 **file, u32 *fileLen)
+{
+    static const char *const regions[] = {"JPN", "USA", "EUR"};
+    char number[24], path[80];
+    u8 region = 9, *data = NULL;
+    u32 len = 0, st = 0;
+    Result why = 0;
+    int step = 0;
+    busy(L("Descargando…", "Downloading…", "Téléchargement…", "Baixando…"));
+    if (R_SUCCEEDED(cfguInit())) { CFGU_SecureInfoGetRegion(&region); cfguExit(); }
+    char *said = themesOnCard(number);
+    if (said && region < 3) {
+        const char *extra[] = {"X-EshopU-Console", number, *said ? "X-EshopU-Themes" : NULL, said, NULL};
+        snprintf(path, sizeof(path), "/eshopu/plaza/install?id=%lu&region=%s", (unsigned long) t->id, regions[region]);
+        fetchNews = plazaNews;
+        st = httpFetchWith(path, extra, &data, &len, PLAZA_ZIP);
+        fetchNews = NULL;
+    }
+    free(said);
+    if (st != 200) {
+        free(data);
+        done();
+        if (ask(L("No se pudo añadir a tu lista", "Could not add it to your list", "Ajout impossible", "Não foi possível adicionar"),
+                L("¿Ponerlo ahora como tema en uso? Hay que reiniciar.", "Set it now as the theme in use? The console has to restart.",
+                  "L'appliquer maintenant ? Il faudra redémarrer.", "Usar agora como tema atual? É preciso reiniciar."))) plazaUse(t, file, fileLen);
+        return;
+    }
+    busy(L("Instalando el tema…", "Installing the theme…", "Installation du thème…", "Instalando o tema…"));
+    const int r = themeAdd(data, len, &step, &why);
+    free(data);
+    done();
+    if (r) plazaSay(C_OK, "%s", L("Instalado. Ajustes del menú HOME > Cambiar tema.", "Installed. HOME Menu Settings > Change Theme.",
+                                  "Installé. Paramètres HOME > Changer de thème.", "Instalado. Configurações HOME > Mudar tema."));
+    else plazaSay(C_ERR, "%s (%d: %08lX)", L("La consola no aceptó el tema.", "The console did not take the theme.", "La console a refusé le thème.", "O console não aceitou o tema."),
+                  step, (unsigned long) why);
+}
+
 static void plazaShow(void)
 {
     PlazaTheme *t = &plazaList[plazaSel];
@@ -260,7 +299,7 @@ static void plazaShow(void)
         if (tapped(&x, &y) && inside(x, y, 0, 196, 320, 44)) { plazaButton = x >= 160; go = 1; }
         if (go) sfx(SFX_OK);
         if (go && plazaButton) plazaSave(t, &data, &len);
-        else if (go) plazaUse(t, &data, &len);
+        else if (go) plazaInstall(t, &data, &len);
         render();
     }
     plazaView = 1;

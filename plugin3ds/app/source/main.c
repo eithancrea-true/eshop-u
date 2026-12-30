@@ -13,6 +13,7 @@
 #include "eshopu_moved.h"
 #include "eshopu_notices.h"
 #include "hometheme.h"
+#include "themeadd.h"
 #include "miis.h"
 #include "patches.h"
 #include "unpack.h"
@@ -29,7 +30,7 @@
 
 // ---- state -------------------------------------------------------------------------------------
 static EshopuServer server;
-static EshopuOptions options = {0, 1, 1, ""};
+static EshopuOptions options = {0, 1, 1, 0, 0, ""};
 static int serverErr;                 // config.ini problem (the global server is used meanwhile)
 static int badgeGame;                 // Badge Arcade (USA) with its update is on the SD card
 static int themes, applet, badge, zone;   // P_...
@@ -334,20 +335,23 @@ static void askMoved(void)
     newAddress = 1;
 }
 
-// Tells the server which HOME Menu themes are on the SD card. The console's permission for all of them is one ticket,
-// which the server makes from what it knows: one that does not know this console yet would take the older themes away.
-static void tellThemes(void)
+// The HOME Menu themes on the SD card, "<pack>:<index>-<content id>,...;<pack>:..." (malloc'ed, "" when there are none),
+// and this console's number for the shop. NULL: not known.
+static char *themesOnCard(char number[24])
 {
     static const u32 packs[] = {0x00008F00, 0x00009800, 0x00008200};   // Americas, Europe, Japan: ten packs in each
     AM_ContentInfo *info = calloc(128, sizeof(*info));
-    char *said = malloc(2048), number[24];
+    char *said = malloc(2048);
     size_t at = 0;
+    int fine = 0;
     u32 device = 0;
     s32 failed;
     if (info && said && R_SUCCEEDED(amInit())) {
         const Result known = AM_GetDeviceId(&failed, &device);
         amExit();
         if (R_SUCCEEDED(known) && device && R_SUCCEEDED(amAppInit())) {
+            fine = 1;
+            said[0] = 0;
             for (u32 i = 0; i < 30; i++) {
                 const u64 pack = 0x0004008C00000000ULL | packs[i / 10] | i % 10;
                 u32 count = 0, got = 0;
@@ -355,20 +359,29 @@ static void tellThemes(void)
                 if (R_FAILED(AMAPP_ListExistingDLCContentInfos(&got, info, 0, count < 128 ? count : 128, pack, MEDIATYPE_SD))) continue;
                 if (at < 1980) at += snprintf(said + at, 2048 - at, "%s%016llX:", at ? ";" : "", (unsigned long long) pack);
                 for (u32 j = 0; j < got && j < 128 && at < 2020; j++)
-                    if (info[j].index && info[j].index < 1024) at += snprintf(said + at, 2048 - at, "%u-%08lX,", info[j].index, (unsigned long) info[j].contentId);
+                    if (info[j].index < 1024) at += snprintf(said + at, 2048 - at, "%u-%08lX,", info[j].index, (unsigned long) info[j].contentId);
             }
             amExit();
         }
     }
-    if (at) {
+    free(info);
+    if (!fine) { free(said); return NULL; }
+    snprintf(number, 24, "%llu", 4ULL << 32 | device);     // as the console's own shop says it
+    return said;
+}
+
+// Tells the server which HOME Menu themes are on the SD card. The console's permission for all of them is one ticket,
+// which the server makes from what it knows: one that does not know this console yet would take the older themes away.
+static void tellThemes(void)
+{
+    char number[24], *said = themesOnCard(number);
+    if (said && *said) {
         u8 *answer = NULL;
         u32 len;
-        snprintf(number, sizeof(number), "%llu", 4ULL << 32 | device);     // as the console's own shop says it
         const char *extra[] = {"X-EshopU-Console", number, "X-EshopU-Themes", said, NULL};
         httpFetchWith("/eshopu/themes/have", extra, &answer, &len, 128);
         free(answer);
     }
-    free(info);
     free(said);
 }
 
@@ -453,7 +466,7 @@ static void text(float x, float y, float size, u32 color, u32 flags, float wrap,
 #include "scroll.h"
 
 // ---- UI ------------------------------------------------------------------------------------------
-enum { M_ALL, M_PLUGIN, M_THEMES, M_APPLET, M_BADGE, M_ZONE, M_SERVER, M_ZONESERVER, M_MIIS, M_NOTICES, M_DEBUG, M_PLAZA, M_COUNT };
+enum { M_ALL, M_STORE, M_PLUGIN, M_THEMES, M_APPLET, M_BADGE, M_ZONE, M_SERVER, M_ZONESERVER, M_MIIS, M_NOTICES, M_DEBUG, M_PLAZA, M_COUNT };
 #define ROWS (M_COUNT - !plazaThere)       // Theme Plaza: only with a server that has it
 static int sel;
 static const char *busyText;                       // a blocking action is running
@@ -470,6 +483,7 @@ static const char *rowName(int i)
 {
     switch (i) {
     case M_ALL:    return L("Instalar todo", "Install everything", "Tout installer", "Instalar tudo");
+    case M_STORE:  return L("Tienda", "Store", "Boutique", "Loja");
     case M_PLUGIN: return L("Plugin de la eShop", "eShop plugin", "Plugin de l'eShop", "Plugin da eShop");
     case M_THEMES: return L("Tienda de Temas", "Theme Shop", "Boutique de thèmes", "Loja de Temas");
     case M_APPLET: return L("Añadir fondos", "Add funds", "Ajouter des fonds", "Adicionar fundos");
@@ -504,6 +518,12 @@ static void rowValue(int i, char *out, size_t size, int *color)
         const u32 v = installedVer();
         snprintf(out, size, v ? "v%s" : "%s", v ? verText(v) : L("Sin instalar", "Not installed", "Non installé", "Não instalado"));
         *color = !v ? C_ERR : newest() > v ? C_WARN : C_OK;
+    } else if (i == M_STORE) {
+        snprintf(out, size, "%s", options.nintendo ? "Nintendo" : "eShop-U");
+        *color = options.nintendo ? C_WARN : C_OK;
+    } else if (options.nintendo && (((i == M_THEMES || i == M_APPLET) && patchOf(i) != P_OTHER) || i == M_BADGE)) {
+        const int back = i == M_THEMES ? options.aside & ASIDE_THEMES : i == M_APPLET ? options.aside & ASIDE_APPLET : badge == P_ON || badge == P_OLD;
+        snprintf(out, size, "%s", back ? L("En pausa", "Paused", "En pause", "Em pausa") : patchText(P_OFF));
     } else if (i == M_SERVER) {
         snprintf(out, size, "%s", server.custom ? server.host : "Global");
         *color = serverErr ? C_ERR : C_TEXT;
@@ -564,7 +584,9 @@ static void drawTop(C3D_RenderTarget *target, float eye)
     if (!msgs[0].text[0] && !msgs[1].text[0])
         text(200, 204, 0.5f, COL(C_SUB), C2D_AlignCenter, 0, "%s", restart ?
              L("Reinicia la consola para aplicar los cambios.", "Restart the console to apply the changes.",
-               "Redémarrez la console pour appliquer.", "Reinicie o console para aplicar.") :
+               "Redémarrez la console pour appliquer.", "Reinicie o console para aplicar.") : options.nintendo ?
+             L("La eShop abre la tienda de Nintendo.", "The eShop opens Nintendo's store.",
+               "L'eShop ouvre la boutique de Nintendo.", "A eShop abre a loja da Nintendo.") :
              L("Tu cuenta es la de la consola (PNID).", "Your account is the console's (PNID).",
                "Votre compte est celui de la console (PNID).", "Sua conta é a do console (PNID)."));
     else for (int i = 0; i < 2; i++)
@@ -849,9 +871,11 @@ static void serverMoved(void)
 {
     serverVer = 0;
     scanPatches();
-    if (themes == P_OLD) putThemes();
-    if (applet == P_OLD) putApplet();
-    if (badge == P_OLD) putBadge();
+    if (!options.nintendo) {
+        if (themes == P_OLD) putThemes();
+        if (applet == P_OLD) putApplet();
+        if (badge == P_OLD) putBadge();
+    }
     if (zone == P_OLD && zoneHost()[0]) putZone();
     busy(L("Avisando al servidor de tus temas…", "Telling the server about your themes…",
            "Envoi de la liste des thèmes au serveur…", "Avisando o servidor sobre seus temas…"));
@@ -1151,6 +1175,51 @@ static void pickZone(void)
     }
 }
 
+// ---- the store that opens --------------------------------------------------------------------------
+static int useEshopu(void)
+{
+    const int aside = options.aside;
+    options.nintendo = options.aside = 0;
+    if (!saveConfig(&server)) { options.nintendo = 1; options.aside = aside; sdError(); return 0; }
+    scanPatches();
+    say(C_OK, "%s", L("La eShop vuelve a abrir eShop-U.", "The eShop opens eShop-U again.", "L'eShop ouvre de nouveau eShop-U.", "A eShop volta a abrir o eShop-U."));
+    if (aside & ASIDE_APPLET && (applet == P_OFF || applet == P_OLD)) putApplet();
+    if (aside & ASIDE_THEMES && themes == P_OFF) putThemes();
+    scanPatches();
+    if (badge == P_OLD) putBadge();
+    return 1;
+}
+
+static void useNintendo(void)
+{
+    if (!ask(rowName(M_STORE), L("La eShop abrirá la tienda de Nintendo. Temas, Añadir fondos y las compras de Badge Arcade quedan en pausa.\n\nSi usas "
+                                 "Nimbus, elige Nintendo en él para entrar con tu cuenta.",
+                                 "The eShop will open Nintendo's store. Themes, Add funds and Badge Arcade's purchases are paused.\n\nIf you use "
+                                 "Nimbus, choose Nintendo in it to use your account.",
+                                 "L'eShop ouvrira la boutique de Nintendo. Thèmes, fonds et achats de Badge Arcade en pause.\n\nSi vous utilisez "
+                                 "Nimbus, choisissez-y Nintendo pour votre compte.",
+                                 "A eShop abrirá a loja da Nintendo. Temas, fundos e compras do Badge Arcade ficam em pausa.\n\nSe você usa o "
+                                 "Nimbus, escolha Nintendo nele para usar sua conta."))) return;
+    if (installedVer() && installedVer() < bundledVer) installPlugin(1);          // an older one does not know this option
+    options.nintendo = 1;
+    if (!saveConfig(&server)) { options.nintendo = 0; sdError(); return; }
+    int which = 0;
+    const int ok = patchesAside(&which);
+    options.aside = which;
+    if (which & (ASIDE_THEMES | ASIDE_SHOP)) restart = 1;
+    if (!saveConfig(&server) || !ok) { sdError(); return; }
+    say(C_OK, "%s", restart ? L("Tienda de Nintendo elegida. Reinicia la consola.", "Nintendo's store chosen. Restart the console.",
+                                "Boutique de Nintendo choisie. Redémarrez.", "Loja da Nintendo escolhida. Reinicie o console.") :
+                              L("La eShop abre la tienda de Nintendo.", "The eShop opens Nintendo's store.", "L'eShop ouvre la boutique de Nintendo.", "A eShop abre a loja da Nintendo."));
+}
+
+static void pickStore(void)
+{
+    if (!options.nintendo) useNintendo();
+    else if (ask(rowName(M_STORE), L("¿Volver a eShop-U? Los parches en pausa se ponen otra vez.", "Go back to eShop-U? The paused patches are put back.",
+                                     "Revenir à eShop-U ? Les patchs en pause sont remis.", "Voltar ao eShop-U? Os patches em pausa são recolocados."))) useEshopu();
+}
+
 static void installAll(void)
 {
     if (!ask(rowName(M_ALL), themesNote())) return;
@@ -1242,7 +1311,14 @@ static void pickMiis(void)
 
 static void runMenu(int i)
 {
+    if (options.nintendo && (i == M_ALL || i == M_THEMES || i == M_APPLET || i == M_BADGE)) {     // they are for eShop-U's
+        pickStore();
+        if (options.nintendo) return;
+        scanPatches();
+        if (i != M_ALL) return;
+    }
     if (i == M_ALL) installAll();
+    else if (i == M_STORE) pickStore();
     else if (i == M_PLUGIN) installPlugin(0);
     else if (i == M_SERVER) pickServer();
     else if (i == M_ZONESERVER) pickZone();

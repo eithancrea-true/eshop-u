@@ -8,7 +8,7 @@ static PlazaTheme plazaList[PLAZA_MOST];
 static int plazaCount, plazaSel, plazaPage = 1, plazaPages, plazaSort;
 static u32 plazaTotal;
 static char plazaWords[128], plazaNote[128];
-static int plazaNoteColor, plazaButton;     // the button chosen in a theme: 0 use, 1 save
+static int plazaNoteColor, plazaButton;     // the button chosen in a theme: 0 install, 1 save
 static C3D_Tex plazaTex[2];                 // a theme's two screens
 static int plazaPicture;                    // they are there
 static Scroll plazaScroll = {.pitch = 56, .row = 52, .pad = 3, .height = 194};
@@ -132,7 +132,7 @@ static void drawPlazaBottom(void)
         else text(160, 90, 0.5f, COL(C_SUB), C2D_AlignCenter, 280, "%s", L("Este tema no trae una imagen que se pueda mostrar.", "This theme has no picture that can be shown.",
                   "Pas d'image affichable dans ce thème.", "Este tema não traz uma imagem que possa ser mostrada."));
         rect(0, 196, 320, 44, RGBA(0x1B, 0x1B, 0x20, 0xE0));
-        drawButton(8, 201, 148, 34, plazaButton == 0, L("Usar este tema", "Use this theme", "Utiliser", "Usar este tema"));
+        drawButton(8, 201, 148, 34, plazaButton == 0, L("Instalar", "Install", "Installer", "Instalar"));
         drawButton(164, 201, 148, 34, plazaButton == 1, L("Guardar en la SD", "Save to the SD", "Garder sur la SD", "Salvar no SD"));
         return;
     }

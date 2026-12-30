@@ -92,6 +92,16 @@ On an official console, SpotPass fetched these programs while it slept. That ser
 
 A program that fails is tried up to five times. The list is in `sd:/eshopu/later.txt`.
 
+### Switch to Nintendo's eShop
+
+You can go back to Nintendo's own store without uninstalling anything. It no longer sells programs, but it still downloads your purchases again and has their updates.
+
+1. In **eShop-U Config** (1.6.8 or newer), choose **Store** and accept. Theme Shop, Add funds and Badge Arcade's purchases are paused.
+2. Leave the app with START and restart the console if it asks.
+3. If you use Nimbus, open it and choose **Nintendo**. Then open the eShop.
+
+To return, choose **Pretendo** in Nimbus, choose **Store** again in eShop-U Config and restart. The paused patches are put back.
+
 ### Menu and Add funds
 
 **Menu**, at the top of the eShop, has the wish list, your ratings, **Add Funds** and **Settings / Other**. The balance is simulated: it never costs real money.
@@ -107,6 +117,8 @@ The **Videos** category has trailers and Nintendo Direct presentations of the or
 ### Theme Shop
 
 It opens from the HOME Menu's settings, in **Change Theme**. **All Themes** has the whole list, with each theme's author; the ones you already have say **Already Owned**.
+
+**Theme Plaza**, in eShop-U Config, installs themes in the same place: they appear in **Change Theme** without restarting.
 
 <img src="screenshots/3ds/all-themes.jpg" alt="All Themes in the Theme Shop" width="400">
 
@@ -167,6 +179,47 @@ Nothing is written to the console's NAND memory. Turn it off, put the SD card in
 ### Ask for help
 
 [Open an issue](https://github.com/eithancrea-true/eshop-u/issues) with the error code, your console's model and region, the Luma3DS version and a photo of eShop-U Config's main screen. Do not send the patch files of your SD card: [some identify your console](#privacy).
+
+## Uninstall
+
+If you only want Nintendo's store back, [switch to it](#switch-to-nintendos-eshop) instead: nothing has to be removed.
+
+eShop-U never writes to the system in the NAND memory. It is made of files on the SD card and one app, so removing them leaves the console as it was. The programs and themes you installed stay.
+
+### From the console
+
+1. Open **eShop-U Config**. If **Store** says Nintendo, change it to eShop-U first, so that every patch can be seen.
+2. Choose **Theme Shop**, **Add funds**, **Badge Arcade** and **Nintendo Zone**, one by one, and accept removing each patch that is on.
+3. Leave with START and restart the console.
+4. With a file manager such as FBI's **SD** section, delete:
+   - `luma/plugins/0004001000021900/eshopu.3gx` (`0004001000022900` in Europe, `0004001000020900` in Japan)
+   - the folder `3ds/eshopu`
+   - the folder `eshopu`
+   - `3ds/eshopu-config.3dsx`, if you copied it
+5. Delete the app in **System Settings > Data Management > Nintendo 3DS > Software**, or in FBI's **Titles**. It is called eShop-U Config.
+
+### With a PC
+
+Turn the console off, put its SD card in the PC and delete the files and folders of step 4, and these if they are there:
+
+| File or folder | Part |
+|---|---|
+| `luma/sysmodules/0004013000002C02.ips` | Theme Shop and Badge Arcade |
+| `luma/titles/0004003000008F02/code.ips` (`0004003000009802` in Europe, `0004003000008202` in Japan) | Theme Shop and Nintendo Zone |
+| `luma/titles/000400300000CE02/code.ips` (`000400300000D602` in Europe, `000400300000C602` in Japan) | Add funds |
+| `luma/titles/0004000000153500/code.ips` | Badge Arcade. If there is a `code.ips.bak`, it is the patch you had before: rename it to `code.ips` to use it again |
+| `luma/titles/0004001000021B00/` | Nintendo Zone |
+
+Another program can use the same names for its own patches. If you installed other Luma3DS patches for those parts, remove eShop-U's from the console instead: the app never touches the others.
+
+Then turn the console on and do step 5.
+
+### What stays
+
+- **Programs** you installed: delete them in **System Settings > Data Management > Nintendo 3DS > Software**.
+- **Themes**: choose another theme first. The installed ones are in **Data Management > Nintendo 3DS > Add-On Content**, where one entry can have several themes.
+- **Nimbus** is not part of eShop-U. Keep it if you use Pretendo, or choose **Nintendo** in it to use Nintendo's servers.
+- **Plugin Loader**, in Rosalina (L + Down + SELECT), can be turned off if you have no other plugins.
 
 ## Privacy
 
