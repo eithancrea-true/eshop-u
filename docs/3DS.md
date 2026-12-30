@@ -127,6 +127,7 @@ First, open **eShop-U Config** and install its newest version if it offers one. 
 | **Error 005-4069** when the eShop opens | Versions before 1.6.3 failed on consoles whose country is not Mexico. Update the plugin |
 | **Error 005-4270** when buying plays in Badge Arcade | Its purchases are not set up. Update eShop-U Config to 1.6.4 or newer, choose **Update** next to **Badge Arcade** and restart |
 | The console stops with an error when **Add funds** opens, or freezes when you press HOME in the eShop | Version 1.6.0 did this. Update the plugin |
+| An **ErrDisp** error screen with process `hid` and code `0xd8601837` when **Add funds** or another system screen opens | A [known conflict](https://github.com/hax0kartik/wumiibo/issues/67) between **wumiibo** (the amiibo emulator) and 3GX plugins. If you use wumiibo, turn the console off, move `luma/sysmodules/0004013000004002.cxi` out of that folder and try again. Keep the file: putting it back turns wumiibo on again |
 | The eShop asks for a **Nintendo Network ID** when installing | Update the plugin to 1.6.7 or newer: no account is needed. If it shows a notice about linking the ID to the eShop, read it to the end and accept it; it appears once |
 | **Error 010-0000**, "not implemented yet" | The server did not know that request. Update the plugin and try again; if you use your own server, download its package again |
 | **Add funds** says that a code does not work | Use one from the eShop-U website, or any 16 digits that start with `0000`. The balance is simulated: never type a real card |
