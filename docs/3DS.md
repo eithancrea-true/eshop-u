@@ -123,6 +123,7 @@ First, open **eShop-U Config** and install its newest version if it offers one. 
 | **Error 007-2670** when the eShop opens, or the normal eShop opens | The plugin is not running: [see the steps](#error-007-2670-or-the-normal-eshop-opens) |
 | **Error 007-2720** when the eShop opens, but eShop-U's notifications arrive | Update the plugin to 1.6.7 or newer: [see the steps](#error-007-2720) |
 | **Error 007-2001** when the eShop opens | The server took too long to answer or sent something wrong. Wait a minute and open the eShop again |
+| **Error 007-2404** when the eShop opens or after its terms | The server did not have the text of that notice. The global server has it since 2026-12-30: open the eShop again. If you use your own server, download its package again |
 | **Error 005-4069** when the eShop opens | Versions before 1.6.3 failed on consoles whose country is not Mexico. Update the plugin |
 | **Error 005-4270** when buying plays in Badge Arcade | Its purchases are not set up. Update eShop-U Config to 1.6.4 or newer, choose **Update** next to **Badge Arcade** and restart |
 | The console stops with an error when **Add funds** opens, or freezes when you press HOME in the eShop | Version 1.6.0 did this. Update the plugin |
