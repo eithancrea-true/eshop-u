@@ -2,7 +2,7 @@
 
 eShop-U reopens the 3DS's **own Nintendo eShop** with homebrew. It is not a separate store app: a Luma3DS plugin points the original eShop to an eShop-U server, and small Luma3DS patches do the same for other parts of the console that lost their servers.
 
-> **Beta.** Tested on one Old Nintendo 3DS from the Americas (system 11.17, Luma3DS 13.5) and in the Azahar emulator. New 3DS and 2DS models, and consoles from Europe and Japan, have not been tried.
+> **Beta.** Developed on an Old Nintendo 3DS from the Americas (system 11.17, Luma3DS 13.5) and in the Azahar emulator. Users have confirmed that the eShop opens on a New 3DS XL from the Americas, a New 3DS XL from Europe and a New 2DS XL. Consoles from Japan have not been confirmed yet.
 
 | Part | What works |
 |---|---|
