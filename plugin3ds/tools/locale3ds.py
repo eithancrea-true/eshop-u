@@ -156,6 +156,9 @@ def answer(path):
         return {'language': {'iso_code': lang(), 'name': SHOWN[lang()]}}
     if path == '/ninja/ws/my/account/ctr/!migrate_without_nna':
         return {'account': {'country': country()}}
-    if path == '/ninja/ws/my/tax_location':   # only shown: nothing is paid (same number as GetTaxes'; no address is asked)
-        return {'tax_location': {'state': country(), 'state_code': country(), 'id': 71662}}
+    if path == '/ninja/ws/my/tax_location':
+        # The eShop asks for it before each download when its country is the United States or Canada, and stops with
+        # 007-2001 if a field is missing. Only shown: nothing is paid (same number as GetTaxes'; no address is asked).
+        return {'tax_location': {'id': 71662, 'postal_code': '00000', 'city': 'eShop-U', 'county': 'eShop-U',
+                                 'state': country(), 'state_code': country()}}
     return None
