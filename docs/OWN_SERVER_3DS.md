@@ -129,6 +129,8 @@ The same server revives the Nintendo Zone app of consoles from the Americas, wit
 
 The app's own **Search for Nintendo Zone** button lists your server and the other Zones it knows. While searching, the top screen does not change: press the arrow to leave the search.
 
+<img src="screenshots/3ds/zone-programs.jpg" alt="Programs in Nintendo Zone" width="400">
+
 - The app only connects to port 443. If your server uses another one, it also opens 443 for the Zone; if 443 is taken, the Zone stays off and the server's window says so.
 - The address has **18 characters** at most and no port.
 

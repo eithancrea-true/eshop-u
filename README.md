@@ -32,6 +32,8 @@ reviews, with the look and feel of the original store.
 
 ## Screenshots
 
+### Wii U
+
 <p align="center">
   <img src="docs/screenshots/gamepad.jpg" alt="eShop-U on the Wii U GamePad" width="640">
 </p>
@@ -44,6 +46,19 @@ reviews, with the look and feel of the original store.
 | **Search and charts:** Homebrew App Store apps with ratings, downloads and author. | **My Menu:** your Mii and account, simulated balance, wish list, ratings and history. |
 | <img src="docs/screenshots/add-funds.jpg" alt="Add Funds" width="400"> | |
 | **Add Funds:** a simulation only. No real money is charged, and real card numbers are refused. | |
+
+### Nintendo 3DS
+
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/3ds/categories.jpg" alt="Categories in the 3DS eShop" width="400"> | <img src="docs/screenshots/3ds/program.jpg" alt="A program in the 3DS eShop" width="400"> |
+| **Nintendo eShop:** the console's own shop, with homebrew sorted by category. | **Programs:** browse and sort each category. They install to the HOME Menu. |
+| <img src="docs/screenshots/3ds/theme-shop.jpg" alt="Theme Shop" width="400"> | <img src="docs/screenshots/3ds/theme-plaza.jpg" alt="Theme Plaza in eShop-U Config" width="400"> |
+| **Theme Shop:** the HOME Menu's own shop, with free themes. | **Theme Plaza:** search its themes in eShop-U Config. |
+| <img src="docs/screenshots/3ds/zone.jpg" alt="eShop-U Zone in the Nintendo Zone app" width="400"> | <img src="docs/screenshots/3ds/config.jpg" alt="eShop-U Config" width="400"> |
+| **Nintendo Zone:** the original app, with eShop-U's pages (Americas only). | **eShop-U Config:** installs the plugin and the patches. |
+
+More pictures in the [3DS guide](docs/3DS.md#good-to-know).
 
 ## What it does
 

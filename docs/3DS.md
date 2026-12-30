@@ -80,6 +80,8 @@ A server you choose yourself is never changed. Full guide: [OWN_SERVER_3DS.md](O
 
 The eShop compares the version number inside each installed program with the server's. Many authors never change that number, even in new releases; those programs cannot show up as updates. The program's page still lets you download it again.
 
+<img src="screenshots/3ds/home.jpg" alt="Settings / Other in the 3DS eShop" width="400">
+
 ### Download later
 
 On an official console, SpotPass fetched these programs while it slept. That service only accepts files registered and signed by Nintendo, so eShop-U does not use it. The plugin does the work instead:
@@ -89,6 +91,24 @@ On an official console, SpotPass fetched these programs while it slept. That ser
 - Nothing downloads while the console sleeps in the HOME Menu or another program.
 
 A program that fails is tried up to five times. The list is in `sd:/eshopu/later.txt`.
+
+### Menu and Add funds
+
+**Menu**, at the top of the eShop, has the wish list, your ratings, **Add Funds** and **Settings / Other**. The balance is simulated: it never costs real money.
+
+<img src="screenshots/3ds/menu.jpg" alt="The menu of the 3DS eShop" width="400">
+
+### Videos
+
+The **Videos** category has trailers and Nintendo Direct presentations of the original eShop. They play from the Internet Archive's Wayback Machine.
+
+<img src="screenshots/3ds/videos.jpg" alt="Videos in the 3DS eShop" width="400">
+
+### Theme Shop
+
+It opens from the HOME Menu's settings, in **Change Theme**. **All Themes** has the whole list, with each theme's author; the ones you already have say **Already Owned**.
+
+<img src="screenshots/3ds/all-themes.jpg" alt="All Themes in the Theme Shop" width="400">
 
 ### System updates
 
