@@ -101,10 +101,14 @@ First, open **eShop-U Config** and install its newest version if it offers one. 
 | What you see | What to do |
 |---|---|
 | **Error 007-2670** when the eShop opens, or the normal eShop opens | The plugin is not running: [see the steps](#error-007-2670-or-the-normal-eshop-opens) |
+| **Error 007-2720** when the eShop opens, but eShop-U's notifications arrive | Update the plugin to 1.6.7 or newer: [see the steps](#error-007-2720) |
 | **Error 007-2001** when the eShop opens | The server took too long to answer or sent something wrong. Wait a minute and open the eShop again |
 | **Error 005-4069** when the eShop opens | Versions before 1.6.3 failed on consoles whose country is not Mexico. Update the plugin |
 | **Error 005-4270** when buying plays in Badge Arcade | Its purchases are not set up. Update eShop-U Config to 1.6.4 or newer, choose **Update** next to **Badge Arcade** and restart |
 | The console stops with an error when **Add funds** opens, or freezes when you press HOME in the eShop | Version 1.6.0 did this. Update the plugin |
+| The eShop asks for a **Nintendo Network ID** when installing | Update the plugin to 1.6.7 or newer: no account is needed. If it shows a notice about linking the ID to the eShop, read it to the end and accept it; it appears once |
+| **Error 010-0000**, "not implemented yet" | The server did not know that request. Update the plugin and try again; if you use your own server, download its package again |
+| **Add funds** says that a code does not work | Use one from the eShop-U website, or any 16 digits that start with `0000`. The balance is simulated: never type a real card |
 | **Add funds** cannot be installed in eShop-U Config | Open the eShop, enter **Add funds** once, and go back to eShop-U Config |
 | The Theme Shop "could not obtain the data" | Consoles from Europe, Australia and Japan need 1.6.2 or newer: update, choose **Install everything** and restart |
 | The console always says there are no system updates | It is normal while Theme Shop or Badge Arcade is on: [System updates](#system-updates) |
@@ -123,6 +127,16 @@ The console is still trying the old eShop, usually because the plugin is not ins
 4. In Nimbus, choose Pretendo. Then restart the console and open the eShop again.
 
 If it still fails, turn on **Debug** in eShop-U Config and open the eShop. If a small text with the plugin's version appears, the plugin is running and the problem is likely the connection: try another network. If it does not appear, the plugin is not loading: update Luma3DS and repeat the steps.
+
+### Error 007-2720
+
+The console reaches eShop-U and refuses its certificate. Update the plugin to 1.6.7 or newer: the eShop then accepts it by itself.
+
+With an older plugin, or if the Theme Shop or **Add funds** still fail, Nimbus's patches are not working. Installing Nimbus is not enough: it copies its patches when you open it.
+
+1. Update [Nimbus](https://github.com/PretendoNetwork/nimbus/releases), open it once and choose Pretendo.
+2. Hold SELECT while turning the console on, check that **Enable loading external FIRMs and modules** and **Enable game patching** are on, and press START to save.
+3. When the console has started, open the eShop again.
 
 ### The console does not start after installing the patches
 

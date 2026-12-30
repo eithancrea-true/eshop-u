@@ -312,12 +312,13 @@ def small(data):
                 return b''
             out = io.BytesIO()
             rgb = im.convert('RGB')
+            rgb.info.pop('transparency', None)        # some pictures say which colour is see-through: it cannot be saved with 256 colours
             rgb.quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(out, 'PNG')
             if out.getvalue()[24] != 8:              # so few colours that it packs them: the console reads 8-bit ones only
                 out = io.BytesIO()
                 rgb.save(out, 'PNG')
                 return out.getvalue()
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+    except (OSError, ValueError, TypeError, SyntaxError, Image.DecompressionBombError):
         return b''
     return out.getvalue() if out.tell() < len(data) else data
 

@@ -1,5 +1,21 @@
 # Release notes
 
+## 1.6.7
+
+### Wii U
+
+- Same as 1.6.6, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- Fixed: **error 007-2720** when Nimbus's patches were not active. The eShop now accepts eShop-U's certificate by itself. The Theme Shop and Add funds still need Nimbus.
+- Fixed: consoles without a Nintendo or Pretendo Network ID were asked for one when installing. It is no longer needed.
+- Fixed on the server: **error 010-0000**, "not implemented yet", mostly on consoles from Japan and Australia and on those whose region was changed.
+- Fixed on the server: some of Theme Plaza's icons were missing in eShop-U Config.
+- The [guide](docs/3DS.md) explains more errors.
+
+If you host your own 3DS server, download its package again.
+
 ## 1.6.6
 
 ### Wii U

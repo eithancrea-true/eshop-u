@@ -10,7 +10,7 @@ account is used from another country. Amounts are kept in hundredths, also for c
 import re
 import threading
 
-from texts3ds import ABOUT_ES, LANGS, TEXTS
+from texts3ds import ABOUT_ES, AGREEMENT_ES, LANGS, TEXTS
 
 # currency: (what one US dollar is worth, before the amount, has cents, price of 5 Badge Arcade plays in hundredths)
 # MXN and USD plays cost what the game shows there; the others are the dollar's price, rounded.
@@ -137,6 +137,10 @@ def country_detail():
         'name': NAMES.get(c, c), 'iso_code': c, 'default_language_code': languages()[0]['iso_code'], 'language_selectable': True}}
 
 
+def tax_location():
+    return {'id': 71662, 'postal_code': '00000', 'city': 'eShop-U', 'county': 'eShop-U', 'state': country(), 'state_code': country()}
+
+
 SERVER = {'kind': 'Propio', 'host': ''}      # shown in "About"; set when the server starts
 
 
@@ -152,6 +156,9 @@ def answer(path):
         if m.group(1):
             body += '\nPlugin: v' + m.group(1)
         return {'text': {'body': body + '\n' + t('Servidor') + ': ' + t(SERVER['kind']) + '\n' + SERVER['host']}}
+    if re.fullmatch(r'/samurai/ws/[A-Z]{2}/eshop_message/agreement_[a-z_]{1,40}', path):
+        # Some consoles are asked to agree before the shop opens (Japan, Australia, and others whose region was changed).
+        return {'text': {'body': t('AGREEMENT') if lang() != 'es' else AGREEMENT_ES}}
     if path == '/ninja/ws/my/language':
         return {'language': {'iso_code': lang(), 'name': SHOWN[lang()]}}
     if path == '/ninja/ws/my/account/ctr/!migrate_without_nna':
@@ -159,6 +166,7 @@ def answer(path):
     if path == '/ninja/ws/my/tax_location':
         # The eShop asks for it before each download when its country is the United States or Canada, and stops with
         # 007-2001 if a field is missing. Only shown: nothing is paid (same number as GetTaxes'; no address is asked).
-        return {'tax_location': {'id': 71662, 'postal_code': '00000', 'city': 'eShop-U', 'county': 'eShop-U',
-                                 'state': country(), 'state_code': country()}}
+        return {'tax_location': tax_location()}
+    if re.fullmatch(r'/ninja/ws/[A-Z]{2}/tax_locations', path):          # the purchase applet: the places of a postal code
+        return {'tax_locations': {'tax_location': [tax_location()], 'length': 1, 'offset': 0, 'total': 1}}
     return None

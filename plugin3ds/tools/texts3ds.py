@@ -133,3 +133,17 @@ _ABOUT = {
 }
 TEXTS['ABOUT'] = tuple(_ABOUT[x] + _LINK for x in LANGS[1:])
 ABOUT_ES = _ABOUT['es'] + _LINK
+
+# The notice some consoles must agree to before the shop opens. The lines fit the lower screen, like the ones above.
+_AGREEMENT = {
+    'es': 'Esta tienda es de eShop-U, no de\nNintendo.\n\nPara funcionar, la consola envía\nal servidor de eShop-U lo que ves\ny descargas aquí. Se usa para tu\nsaldo simulado, tu lista de deseos\ny tu historial.\n\nNo se envía nada a Nintendo.',
+    'en': 'This shop is run by eShop-U, not\nby Nintendo.\n\nTo work, your console sends the\neShop-U server what you see and\ndownload here. It is used for your\nsimulated balance, your wish list\nand your history.\n\nNothing is sent to Nintendo.',
+    'fr': "Cette boutique est gérée par\neShop-U, pas par Nintendo.\n\nPour fonctionner, la console envoie\nau serveur d'eShop-U ce que vous\nvoyez et téléchargez ici, pour votre\nsolde simulé, votre liste de\nsouhaits et votre historique.\n\nRien n'est envoyé à Nintendo.",
+    'de': 'Dieser Shop wird von eShop-U\nbetrieben, nicht von Nintendo.\n\nDie Konsole sendet dem Server von\neShop-U, was du hier ansiehst und\nherunterlädst: für dein simuliertes\nGuthaben, deine Wunschliste und\ndeinen Verlauf.\n\nNichts geht an Nintendo.',
+    'it': 'Questo negozio è gestito da\neShop-U, non da Nintendo.\n\nPer funzionare, la console invia al\nserver di eShop-U ciò che vedi e\nscarichi qui: serve per il saldo\nsimulato, la lista dei desideri e\nla cronologia.\n\nNulla viene inviato a Nintendo.',
+    'pt': 'Esta loja é do eShop-U, não da\nNintendo.\n\nPara funcionar, o console envia ao\nservidor do eShop-U o que você vê\ne baixa aqui. Serve para o saldo\nsimulado, a lista de desejos e o\nhistórico.\n\nNada é enviado à Nintendo.',
+    'nl': 'Deze winkel is van eShop-U, niet\nvan Nintendo.\n\nDe console stuurt naar de server\nvan eShop-U wat je hier bekijkt en\ndownloadt, voor je gesimuleerde\nsaldo, je verlanglijst en je\ngeschiedenis.\n\nEr gaat niets naar Nintendo.',
+    'ja': 'このショップは任天堂ではなく\neShop-Uが運営しています。\n\n本体は、ここで見たものや\nダウンロードしたものを\neShop-Uのサーバーに送ります。\n仮想の残高、ほしいものリスト、\n履歴のために使います。\n\n任天堂には何も送りません。',
+}
+TEXTS['AGREEMENT'] = tuple(_AGREEMENT[x] for x in LANGS[1:])
+AGREEMENT_ES = _AGREEMENT['es']

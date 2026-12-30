@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.6.6"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.6.7"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)
@@ -95,6 +95,43 @@ static void skipSysupdateCheck(void)
         count++;
     }
     if (!count) dbg("eShopU: sysupdate check NOT FOUND");
+}
+
+// The servers' certificates are eShop-U's own, which the console does not know: without Nimbus's patches it refuses them
+// (007-2720). So the eShop's connections ask HTTP not to look at the certificate, as the plugin's do, right before each one
+// starts (httpc SetSSLOpt). Only the eShop's connections. The new code lives in the eShop, in the unused rest of the wrapper that
+// skipSysupdateCheck() replaced: Luma takes the plugin out of memory while an applet is open, and connections go on.
+static void acceptCertificates(void)
+{
+    using namespace CTRPluginFramework;
+    static const u32 dead[] = {0xE3A01000, 0xE5C01000, 0xE3A00000, 0xE12FFF1E};
+    static const u32 option[] = {0xE92D4010, 0xEE1D4F70, 0xE59F3020, 0xE5A43080, 0xE284C004};   // (session, context, options)
+    static const u32 begin[] = {0xE92D4010, 0xEE1D4F70, 0xE59F201C, 0xE5A42080, 0xE5841004};    // (session, context)
+    u32 cave = findCode(dead, 4), set = findCode(option, 5);
+    while (set && *(const u32 *) (set + 0x30) != 0x002B0080) set = findCode(option, 5, set + 4);
+    if (!cave || !set) { dbg("eShopU: certificates NOT FOUND (%08lX %08lX)", (unsigned long) cave, (unsigned long) set); return; }
+    cave += 16;
+    for (u32 i = 0; i < 6; i++) {               // the rest of that wrapper, up to its end: nothing else may be there
+        const u32 w = ((const u32 *) cave)[i];
+        if ((w & 0xFFFF4000) == 0xE92D4000) { dbg("eShopU: certificates: no room"); return; }
+    }
+    const u32 code[] = {
+        0xE92D4013,                                             // push {r0, r1, r4, lr}
+        0xE3A02C02,                                             // mov  r2, #0x200     (do not verify)
+        0xEB000000 | (((set - (cave + 8) - 8) >> 2) & 0xFFFFFF),   // bl   SetSSLOpt
+        0xE8BD4013,                                             // pop  {r0, r1, r4, lr}
+        0xEE1D4F70,                                             // mrc  p15, 0, r4, c13, c0, 3   (the instruction replaced below)
+        0xE12FFF1E,                                             // bx   lr
+    };
+    if (!Process::Patch(cave, (void *) code, sizeof(code))) return;
+    int n = 0;
+    for (u32 at = findCode(begin, 5); at; at = findCode(begin, 5, at + 4)) {
+        const u32 header = *(const u32 *) (at + 0x2C);
+        if (header != 0x00090040 && header != 0x000A0040) continue;    // BeginRequest, BeginRequestAsync
+        const u32 bl = 0xEB000000 | (((cave - (at + 4) - 8) >> 2) & 0xFFFFFF);
+        if (Process::Patch(at + 4, (void *) &bl, 4)) n++;
+    }
+    dbg("eShopU: certificates accepted in %d calls, code at %08lX", n, (unsigned long) cave);
 }
 
 // Patch every copy of a nim:s IPC wrapper (found by its first code words, and checked by the IPC
@@ -278,13 +315,12 @@ static void hookFriends(void)
     patchWrapper("frd ResultToErrorCode", twoParam, 6, 0x3C, 0x00270040, j3, 2);
 }
 
-// ---- Account service (act:u) fallback, for emulators ---------------------------------------
-// The eShop reads the console's network account (NNID) from ACT:
-// GetAccountInfo(slot, buffer, size, block). Emulators stub ACT: every block comes back zeroed,
-// which the eShop takes as "no account" and opens the Nintendo Network ID applet. Same approach as
-// Friends: real call first, test account only when the block came back empty.
+// ---- Account service (act:u): consoles without a network account ----------------------------
+// The eShop reads the console's network account (NNID) from ACT: GetAccountInfo(slot, buffer, size, block). Without
+// one it does not install anything: it opens the Nintendo Network ID applet, and creating an account there often
+// fails. eShop-U needs none (the server knows the console by the plugin's token), so when ACT has nothing to say, the
+// plugin answers with an account of its own. A real one is never changed. Emulators have none either.
 static Handle *actHandle;
-static bool emulatedAccount;   // set when ACT answered with an empty account (emulator)
 
 extern "C" Result eshopuGetAccountInfo(u32 slot, void *buf, u32 size, u32 block)
 {
@@ -296,20 +332,19 @@ extern "C" Result eshopuGetAccountInfo(u32 slot, void *buf, u32 size, u32 block)
     cmd[4] = (size << 4) | 0xC;
     cmd[5] = (u32) buf;
     Result r = svcSendSyncRequest(*actHandle);
-    if (R_FAILED(r)) return r;
-    r = cmd[1];
-    // A real ACT replies with the mapped buffer as a translate parameter; Azahar's stub replies
-    // with the result only and leaves the buffer untouched.
-    if (R_FAILED(r) || !buf || (cmd[0] & 0x3F) != 0) return r;
-    emulatedAccount = true;
+    if (R_SUCCEEDED(r)) r = cmd[1];
+    if (!buf || !size || (block != 0x08 && block != 0x0B && block != 0x0C)) return r;
+    // Older emulators leave the buffer as it was and answer with the result only (no translate parameter).
+    const bool answered = R_SUCCEEDED(r) && (cmd[0] & 0x3F) != 0;
+    if (answered && (block == 0x0C ? size >= 4 && *(u32 *) buf != 0 : *(char *) buf != 0)) return r;
     memset(buf, 0, size);
     switch (block) {
-    case 0x08: strncpy((char *) buf, "eShopUTest", size); break;           // account ID (network account)
-    case 0x0B: strncpy((char *) buf, homeCountry(), size); break;          // country
+    case 0x08: strncpy((char *) buf, "eShop-U", size - 1); break;          // account ID (network account)
+    case 0x0B: strncpy((char *) buf, homeCountry(), size - 1); break;      // country
     case 0x0C: if (size >= 4) *(u32 *) buf = kTestPrincipalId; break;      // principal ID (= Friends)
-    default: break;
     }
-    return r;
+    dbg("eShopU: no network account, block %02lX answered", (unsigned long) block);
+    return 0;
 }
 
 // The eShop gets an NNID "independent service token" (0x201 bytes) for its servers through the
@@ -364,7 +399,7 @@ static bool saveLink(const char *secret, const char *name)
 static u32 principalId(void)
 {
     static u32 pid __attribute__((aligned(4)));
-    if (pid || !actHandle || emulatedAccount) return pid;
+    if (pid || !actHandle) return pid;
     u32 *cmd = getThreadCommandBuffer();
     cmd[0] = 0x000600C2;   // GetAccountInfo(current account, size, block 0x0C = principal id)
     cmd[1] = 0xFE;
@@ -407,7 +442,7 @@ static char tokenText[48];   // who this console is for the eShop-U server
 extern "C" int eshopuTokenFake(char *out, const char *clientId)
 {
     if (!linkLoaded) loadLink();
-    dbg("eShopU: token request (emulated account: %d, linked: %d)", (int) emulatedAccount, linkSecret[0] != 0);
+    dbg("eShopU: token request (linked: %d)", linkSecret[0] != 0);
     if (!out || !clientId) return 0;
     if (linkSecret[0]) snprintf(tokenText, sizeof(tokenText), "eshopu1:%s", linkSecret);   // linked with a code
     else if (principalId()) snprintf(tokenText, sizeof(tokenText), "eshopu2:%lu", (unsigned long) principalId());
@@ -1347,7 +1382,7 @@ static void hookDiag(void)
     static const u32 dead[] = {0xE3A01000, 0xE5C01000, 0xE3A00000, 0xE12FFF1E};
     u32 cave = findCode(dead, 4);
     if (!cave) return;
-    cave += 16;
+    cave += 40;   // after acceptCertificates()'s code
     const u32 stub[] = {0xE51FF004, (u32) &eshopuDiagHook};
     Process::Patch(cave, (void *) stub, sizeof(stub));
     int n = 0, skipped = 0;
@@ -1902,12 +1937,18 @@ static void fundsSay(const char *title, const std::string &text)
     CTRPluginFramework::Keyboard(std::string(title) + "\n\n" + text, {"OK"}).Open();
 }
 
+static bool onEmulator(void)   // only they know this question (Citra, Azahar)
+{
+    s64 answer = 0;
+    return R_SUCCEEDED(svcGetSystemInfo(&answer, 0x20000, 0)) && answer != 0;
+}
+
 static void fundsScreen(void)   // from the plugin's own thread
 {
     using namespace CTRPluginFramework;
     if (fundsAsk != 1) return;
     fundsAsk = 2;
-    if (!emulatedAccount) {
+    if (!onEmulator()) {
         Keyboard notice(T("Add Funds\n\nThis is eShop-U's simulated balance: nothing is\ncharged and what you type is not kept.\n\n"
                           "Never type a real card's details.\nUse a code from eShop-U's website, or make up\none: 16 digits starting with 0000.",
                           "Añadir fondos\n\nEs un saldo simulado de eShop-U: no se cobra\nnada y no se guarda lo que escribas.\n\n"
@@ -2123,6 +2164,7 @@ namespace CTRPluginFramework
         dbg("eShopU: PatchProcess");
         appletIpsServer();
         skipSysupdateCheck();
+        acceptCertificates();
         fakeNim57();
         skipNimSync();
         hookFunds();
