@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800">
+  <title>eShop-U for 3DS</title>
+  <defs>
+    <!-- same flat orange to purple gradient as the icon -->
+    <linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248">
+      <stop offset="0" stop-color="#FFA41B"/>
+      <stop offset="0.55" stop-color="#F2506E"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="egrad" gradientUnits="userSpaceOnUse" x1="36" y1="86" x2="112" y2="174">
+      <stop offset="0" stop-color="#FFA41B"/>
+      <stop offset="0.55" stop-color="#F2506E"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <clipPath id="bagClip">
+      <path d="M70 70 H186 Q200 70 202 84 L212 180 Q213 196 197 196 H59 Q43 196 44 180 L54 84 Q56 70 70 70 Z"/>
+    </clipPath>
+  
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B1626"/><stop offset="1" stop-color="#120F1A"/></linearGradient>
+    <linearGradient id="hill" gradientUnits="userSpaceOnUse" x1="700" y1="100" x2="1600" y2="800"><stop offset="0" stop-color="#FFA41B"/><stop offset=".5" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+    <linearGradient id="three" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="100"><stop offset="0" stop-color="#FFA41B"/><stop offset=".55" stop-color="#F2506E"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+  </defs>
+  <rect width="1600" height="800" fill="url(#back)"/>
+  <circle cx="1460" cy="420" r="560" fill="url(#hill)"/>
+  <circle cx="1460" cy="420" r="440" fill="#fff" fill-opacity=".09"/>
+  <!-- the project's logo -->
+  <g transform="translate(70 145) scale(1.17)">  <!-- Wordmark: flat strokes (no font needed). Baseline y=170, x-height 80, round bowls with flat cut ends. -->
+  <g fill="none" stroke-width="18" stroke-linecap="butt" stroke-linejoin="round">
+    <!-- tilted e -->
+    <path d="M40 130 H104 A32 31 0 1 0 96.5 150" stroke="url(#egrad)" transform="rotate(-20 72 130)"/>
+    <g stroke="#FFFFFF">
+      <!-- S -->
+      <path d="M188.2 71.8 A28 25.5 0 1 0 164 110 A30 25.5 0 1 1 138 148.3"/>
+      <!-- h -->
+      <path d="M226 50 V170 M226 125 A26 26 0 0 1 278 125 V170"/>
+      <!-- o -->
+      <ellipse cx="338" cy="130" rx="31" ry="31"/>
+      <!-- p -->
+      <path d="M400 90 V214"/>
+      <ellipse cx="430" cy="130" rx="30" ry="31"/>
+    </g>
+  </g>
+
+  <!-- icon: bag with the U coming out under it -->
+  <g transform="translate(460 21) scale(0.82)">
+    <path d="M92 86 V62 A36 36 0 0 1 164 62 V86" fill="none" stroke="url(#grad)" stroke-width="16"/>
+    <path d="M70 70 H186 Q200 70 202 84 L212 180 Q213 196 197 196 H59 Q43 196 44 180 L54 84 Q56 70 70 70 Z" fill="url(#grad)"/>
+    <path d="M94 112 V200 A34 34 0 0 0 162 200 V112" fill="none" stroke="url(#grad)" stroke-width="24"/>
+    <path d="M94 112 V200 A34 34 0 0 0 162 200 V112" fill="none" stroke="#FFFFFF" stroke-width="24" clip-path="url(#bagClip)"/>
+  </g>
+</g>
+  <!-- "for 3DS": own letters, wide flat strokes with cut ends -->
+  <g transform="translate(116 475)" fill="none" stroke-linejoin="round">
+    <g stroke="#FFFFFF" stroke-width="15" transform="translate(-14 6.5)">
+      <path d="M58 -8 H50 A20 20 0 0 0 30 12 V107 M8 40 H56"/>
+      <circle cx="102" cy="70" r="29.5"/>
+      <path d="M160 33 V107 M160 72 A31 31 0 0 1 194 41"/>
+    </g>
+    <g stroke-width="27" transform="translate(240 0)">
+      <path d="M0 0 H84 A25 25 0 0 1 84 50 H22 M84 50 A25 25 0 0 1 84 100 H0" stroke="url(#three)"/>
+      <path d="M163 -13.5 V113.5 M163 0 H218 A50 50 0 0 1 218 100 H163" stroke="#fff"/>
+      <path d="M422 0 H336 A25 25 0 0 0 336 50 H395 A25 25 0 0 1 395 100 H309" stroke="#fff"/>
+    </g>
+  </g>
+  <text x="110" y="686" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#A9A3B8">Unofficial homebrew project. Not affiliated with Nintendo.</text>
+  <!-- a folding console, drawn for eShop-U -->
+  <g transform="translate(0 -14)">
+    <rect x="1040" y="136" width="472" height="306" rx="34" fill="#221C30"/>
+    <rect x="1040" y="456" width="472" height="250" rx="34" fill="#2B243C"/>
+    <rect x="1092" y="432" width="368" height="34" rx="12" fill="#17121F"/>
+    <rect x="1076" y="164" width="400" height="240" rx="8" fill="#FFF7F2"/>
+    <circle cx="1276" cy="560" r="330" fill="url(#hill)" fill-opacity=".16" clip-path="url(#top)"/>
+    <clipPath id="top"><rect x="1076" y="164" width="400" height="240" rx="8"/></clipPath>
+    <g transform="translate(1173 176) scale(.81)"><path d="M92 86 V62 A36 36 0 0 1 164 62 V86" fill="none" stroke="url(#grad)" stroke-width="16"/>
+<path d="M70 70 H186 Q200 70 202 84 L212 180 Q213 196 197 196 H59 Q43 196 44 180 L54 84 Q56 70 70 70 Z" fill="url(#grad)"/>
+<path d="M94 112 V200 A34 34 0 0 0 162 200 V112" fill="none" stroke="url(#grad)" stroke-width="24"/>
+<path d="M94 112 V200 A34 34 0 0 0 162 200 V112" fill="none" stroke="#fff" stroke-width="24" clip-path="url(#bagClip)"/></g>
+    <rect x="1124" y="502" width="292" height="164" rx="8" fill="#FFF7F2"/><rect x="1140" y="520" width="56" height="56" rx="12" fill="#FFA41B"/><g fill="#fff" fill-opacity=".92"><path d="M1160 537 L1181 548 L1160 559 Z"/></g><rect x="1208" y="520" width="56" height="56" rx="12" fill="#F2506E"/><g fill="#fff" fill-opacity=".92"><circle cx="1236" cy="548" r="12"/></g><rect x="1276" y="520" width="56" height="56" rx="12" fill="#7C3AED"/><g fill="#fff" fill-opacity=".92"><rect x="1293" y="537" width="22" height="22" rx="5"/></g><rect x="1344" y="520" width="56" height="56" rx="12" fill="#2FB6A8"/><g fill="#fff" fill-opacity=".92"><path d="M1372 535 L1386 559 H1358 Z"/></g><rect x="1140" y="588" width="56" height="56" rx="12" fill="#3B82F6"/><g fill="#fff" fill-opacity=".92"><circle cx="1168" cy="616" r="12"/></g><rect x="1208" y="588" width="56" height="56" rx="12" fill="#F97316"/><g fill="#fff" fill-opacity=".92"><rect x="1225" y="605" width="22" height="22" rx="5"/></g><rect x="1276" y="588" width="56" height="56" rx="12" fill="#A855F7"/><g fill="#fff" fill-opacity=".92"><path d="M1304 603 L1318 627 H1290 Z"/></g><rect x="1344" y="588" width="56" height="56" rx="12" fill="#22C55E"/><g fill="#fff" fill-opacity=".92"><path d="M1364 605 L1385 616 L1364 627 Z"/></g>
+    <circle cx="1082" cy="548" r="23" fill="#120F1A"/><circle cx="1082" cy="548" r="15" fill="#4A4060"/>
+    <path d="M1074 606 h16 v14 h14 v16 h-14 v14 h-16 v-14 h-14 v-16 h14 Z" fill="#120F1A"/>
+    <g fill="#120F1A"><circle cx="1464" cy="530" r="10"/><circle cx="1464" cy="574" r="10"/><circle cx="1442" cy="552" r="10"/><circle cx="1486" cy="552" r="10"/></g>
+    <rect x="1446" y="622" width="36" height="9" rx="4.5" fill="#120F1A"/><rect x="1446" y="642" width="36" height="9" rx="4.5" fill="#120F1A"/>
+  </g>
+</svg>

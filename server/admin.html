@@ -44,6 +44,10 @@
   .shots img.icon-preview { width:72px; height:72px; object-fit:contain; background:#eef0f4; }
   .shots img.icon-preview.icon-wide { width:122px; height:72px; }
   .image-guide { margin:4px 0 12px; font-size:12px; line-height:1.5; }
+  .app img.theme-pic { width:133px; height:80px; border-radius:10px; object-fit:cover; }
+  .theme-edit { display:grid; grid-template-columns:320px 1fr; gap:24px; } .theme-look { text-align:center; } .theme-look img { image-rendering:auto; display:block; } .theme-look p { justify-content:center; }
+  .theme-top { width:320px; height:192px; border-radius:10px 10px 0 0; } .theme-bottom { width:256px; height:192px; margin:4px auto 0; border-radius:0 0 10px 10px; }
+  @media (max-width:800px) { .theme-edit { grid-template-columns:1fr; } .theme-top { margin:0 auto; } }
   .mii-edit { display:grid; grid-template-columns:270px 1fr; gap:24px; } .card:has(.mii-edit) { overflow:visible; } .mii-look { position:sticky; top:124px; align-self:start; text-align:center; }
   .mii-pic { background:var(--surface); border:1px solid var(--line); border-radius:14px; object-fit:contain; } .mii-look .mii-pic { width:270px; height:270px; } .mii-look #m-body { width:130px; height:130px; margin-top:8px; }
   .app img.mii-pic { width:80px; height:80px; border-radius:10px; background:var(--surface); }
@@ -135,8 +139,8 @@ async function start() {
   };
 }
 
-const TABS_SERVER = [["overview", "Overview"], ["users", "Users"], ["items", "Apps"], ["items3ds", "3DS apps"], ["miis3ds", "3DS Miis"], ["news", "News"], ["reviews", "Reviews"], ["store", "Store"]];
-const TABS_GLOBAL = [["overview", "Overview"], ["items", "Global apps"], ["items3ds", "Global 3DS apps"], ["miis3ds", "Global 3DS Miis"], ["news", "Global news"], ["store", "Default store"], ["publish", "Publish"]];
+const TABS_SERVER = [["overview", "Overview"], ["users", "Users"], ["items", "Apps"], ["items3ds", "3DS apps"], ["themes3ds", "3DS themes"], ["miis3ds", "3DS Miis"], ["news", "News"], ["reviews", "Reviews"], ["store", "Store"]];
+const TABS_GLOBAL = [["overview", "Overview"], ["items", "Global apps"], ["items3ds", "Global 3DS apps"], ["themes3ds", "Global 3DS themes"], ["miis3ds", "Global 3DS Miis"], ["news", "Global news"], ["store", "Default store"], ["publish", "Publish"]];
 function shell() {
   const TABS = MODE === "global" ? TABS_GLOBAL : TABS_SERVER;
   $("#app").innerHTML = `<header><b>eShop-<span>U</span> ${MODE === "global" ? "global admin" : "admin"}</b><nav>${TABS.map(([k, l]) => `<a data-t="${k}">${l}</a>`).join("")}</nav>
@@ -258,6 +262,18 @@ const VIEWS = {
     $("#add3").onclick = () => editItem3ds(null, j);
     ghBindAll("3ds", "items3ds");
     document.querySelectorAll("[data-edit3]").forEach(b => b.onclick = () => editItem3ds(j.items.find(i => i.id === b.dataset.edit3), j));
+  },
+
+  async themes3ds() {
+    const j = await api("themes3ds"), shown = j.themes.filter(t => !t.off).length;
+    $("#main").innerHTML = `<div class="card"><div class="flex"><h2 style="margin:0;flex:1">HOME Menu themes (${shown} in the Theme Shop)</h2><button class="pri" id="addt">Add theme</button></div>
+      <p class="muted">Free themes for the 3DS Theme Shop, next to the ones that come with eShop-U. ${MODE === "global" ? "Publish the site to send the changes to the consoles" : "Your 3DS server takes the changes in less than a minute"}.
+      Only your own themes, or ones whose author agreed, made with pictures you may share: no Nintendo games or characters, and no photos or memes from the internet without a free license.</p>
+      <div class="apps">${j.themes.map(t => `<div class="app"><img class="theme-pic" src="${esc(t.top)}" alt="">
+        <div class="app-info"><b>${esc(t.name)}</b> ${t.off ? `<span class="pill">Hidden</span>` : `<span class="pill ok">In the shop</span>`}<br><span class="muted">${esc(t.author)}${t.music ? " · With music" : ""}${t.permission ? "" : " · Permission missing"}</span>
+        <div class="flex app-actions"><button data-theme3="${t.id}">Edit</button></div></div></div>`).join("") || `<p class="muted">No themes of yours yet.</p>`}</div></div>`;
+    $("#addt").onclick = () => editTheme3ds(null);
+    document.querySelectorAll("[data-theme3]").forEach(b => b.onclick = () => editTheme3ds(j.themes.find(t => t.id === +b.dataset.theme3)));
   },
 
   async miis3ds() {
@@ -543,6 +559,56 @@ function editItem3ds(it, all) {
       await api("item3ds_save", q);
       toast("Saved"); go("items3ds");
     } catch (e) { prog.hidden = true; if (e.message !== "login") err.textContent = e.message; }
+  };
+}
+
+// ------------------------------------------------------------------ HOME Menu themes (3DS)
+function editTheme3ds(it) {
+  const isNew = !it, now = Object.assign({}, it || {});      // now: what was uploaded, not saved yet
+  $("#main").innerHTML = `<div class="card"><h2>${isNew ? "Add theme" : "Edit " + esc(it.name)}</h2><form id="hf">
+    <div class="theme-edit"><div class="theme-look" id="h-look"></div><div>
+      <label for="h-file">Theme (.zip${isNew ? "" : ", only to replace it"})</label><input type="file" id="h-file" accept=".zip">
+      <p class="muted">The usual .zip of 3DS themes: <code>body_LZ.bin</code>, <code>info.smdh</code>, <code>preview.png</code> and, with music, <code>bgm.bcstm</code>.</p>
+      <label for="h-shot">Another preview (optional, both screens in one picture: 400×480 or 412×480)</label><input type="file" id="h-shot" accept="image/png,image/jpeg">
+      <div class="row"><div><label for="h-name">Name</label><input id="h-name" maxlength="40" value="${esc(now.name || "")}"></div>
+        <div><label for="h-by">Author</label><input id="h-by" maxlength="30" value="${esc(now.author || "")}"></div></div>
+      <label for="h-about">Description</label><input id="h-about" maxlength="120" value="${esc(now.description || "")}">
+      <label for="h-url">Author's page (optional)</label><input id="h-url" maxlength="240" value="${esc(now.source || "")}" placeholder="https://example.com">
+      <label for="h-ok">Pictures and permission</label><textarea id="h-ok" maxlength="500" style="min-height:80px" placeholder="Where the pictures come from, who allowed you to share the theme, and when">${esc(now.permission || "")}</textarea>
+      <p class="muted">Only you see this note.</p>
+      <label class="flex" style="font-size:14px;margin-top:16px"><input type="checkbox" id="h-on" style="width:auto" ${isNew || !it.off ? "checked" : ""}> Show in the Theme Shop</label>
+      <p class="muted">Hidden, nobody new can get it, and the consoles that already have it keep it.</p></div></div>
+    <p class="flex" style="margin-top:18px"><button class="pri" id="h-save">Save</button><button type="button" id="h-back">Back</button>
+      ${isNew ? "" : `<span style="flex:1"></span><button type="button" class="bad" id="h-del">Delete</button>`}</p>
+    <div class="err" id="h-err" role="alert"></div></form></div>`;
+  const look = () => { $("#h-look").innerHTML = now.top ? `<img class="theme-top" src="${esc(now.top)}" alt="Top screen"><img class="theme-bottom" src="${esc(now.bottom)}" alt="Bottom screen">
+    <p class="flex"><img src="${esc(now.icon)}" width="48" height="48" alt="Icon"> <span class="muted">${now.music ? "With music" : "Without music"}</span></p>` : `<p class="muted">Choose the .zip to see the theme here.</p>`; };
+  look();
+  const send = async (input, kind) => {
+    const f = input.files[0], err = $("#h-err"), save = $("#h-save");
+    if (!f) return;
+    err.textContent = ""; save.disabled = true; save.textContent = "Reading the file…";
+    try {
+      const u = await upload("theme", kind, f);
+      for (const k of ["file", "music", "top", "bottom", "icon"]) if (k in u) now[k] = u[k];
+      for (const [k, box] of [["name", "#h-name"], ["author", "#h-by"], ["description", "#h-about"]]) if (u[k] && !$(box).value) $(box).value = u[k];
+      look();
+    } catch (e) { if (e.message !== "login") { err.textContent = e.message; input.value = ""; } }
+    if ($("#h-save")) { save.disabled = false; save.textContent = "Save"; }
+  };
+  $("#h-file").onchange = async e => { await send(e.target, "theme"); if ($("#h-shot") && $("#h-shot").files[0]) send($("#h-shot"), "themeshot"); };
+  $("#h-shot").onchange = e => send(e.target, "themeshot");
+  $("#h-back").onclick = () => go("themes3ds");
+  if (!isNew) $("#h-del").onclick = () => confirm("Delete " + it.name + "? Consoles that have it may lose it when the Theme Shop updates. To keep it for them, hide it instead.") &&
+    act(async () => { await api("theme3ds_del", { id: it.id }); go("themes3ds"); }, "Theme deleted");
+  $("#hf").onsubmit = async ev => {
+    ev.preventDefault();
+    $("#h-err").textContent = "";
+    try {
+      await api("theme3ds_save", { id: isNew ? 0 : it.id, name: $("#h-name").value, author: $("#h-by").value, description: $("#h-about").value, source: $("#h-url").value,
+        permission: $("#h-ok").value, on: $("#h-on").checked, file: now.file, music: now.music, top: now.top, bottom: now.bottom, icon: now.icon });
+      toast(MODE === "global" ? "Saved. Publish the site to send it" : "Saved"); go("themes3ds");
+    } catch (e) { if (e.message !== "login") $("#h-err").textContent = e.message; }
   };
 }
 

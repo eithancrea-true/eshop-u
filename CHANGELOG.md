@@ -1,5 +1,25 @@
 # Release notes
 
+## 1.6.5
+
+### Wii U
+
+- Same as 1.6.4, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- The **Theme Shop** now has more than a thousand themes from [Theme Plaza](https://themeplaza.art), with its permission.
+- New **Theme Plaza** section in eShop-U Config: search all of its themes, see both screens, use one on the HOME Menu or save it to the SD card. Each theme shows its icon, and the chosen one its top screen.
+- eShop-U Config looks better: the main menu is a large list that scrolls, also with the stylus, and the menus have sounds.
+- The website has a [Theme Shop](http://eshop-u.surge.sh/themes/) page to search Theme Plaza's themes and download them.
+- Fixed on the server: **error 007-2001** when downloading on United States consoles.
+
+### Your own server
+
+- Theme Plaza's themes need a key of your own from its administrators, in `keys/themeplaza.txt`. Without it, that section does not appear.
+
+- New **3DS themes** section in the admin portal: upload a HOME Menu theme (`.zip`), see both screens, write who allowed it, and show, hide or delete it. Your 3DS server offers it in the Theme Shop by itself.
+
 ## 1.6.4
 
 ### Wii U

@@ -18,7 +18,7 @@ Only offer homebrew of your own, or with a license that allows redistribution. N
 
 - A PC with Python 3 and Pillow (`pip install pillow`), always on while the store is in use.
 - `openssl` (included with Git for Windows, in Git Bash; and with Linux and macOS).
-- `eshop-u-3ds-server-v1.6.4.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
+- `eshop-u-3ds-server-v1.6.5.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
 - A 3DS with Luma3DS, Nimbus, the eShop-U plugin and the **eShop-U Config** app.
 
 ## 1. Choose the address
@@ -162,11 +162,17 @@ Without it, the Theme Shop does not open and everything else works.
 
 `plugin3ds/tools/make_own_themes.py` draws eShop-U's own themes. To add another one:
 
-```
-python plugin3ds/tools/add_theme.py theme.zip --permission "who allowed it, when and where"
-```
+1. In the admin portal, open **3DS themes** and choose **Add theme**.
+2. Choose the usual `.zip` of 3DS themes: `body_LZ.bin`, `info.smdh`, `preview.png` and, with music, `bgm.bcstm`.
+3. Check the name and the author, write where the pictures come from and who allowed you to share it, and save. Without permission it can only be saved hidden.
 
-Only add your own themes, or ones whose author agreed. Never Nintendo's.
+The server offers it in less than a minute. **Hidden**, nobody new can get it and the consoles that have it keep it; **deleted**, they may lose it.
+
+Without the portal: `python plugin3ds/tools/add_theme.py theme.zip --permission "who allowed it, when and where"`
+
+Only add your own themes, or ones whose author agreed, made with pictures you may share. Never Nintendo's games or characters.
+
+**Theme Plaza** (more themes in the Theme Shop, and its section in eShop-U Config) is optional and needs a key: ask [its administrators](https://themeplaza.art) for one of your own and save it as `keys/themeplaza.txt`. Never share it; the consoles do not see it. On a machine on the internet it goes next to the consoles' data, as `themeplaza.txt`.
 
 ## Badge Arcade
 
@@ -193,7 +199,7 @@ Download the new zip and extract it to another folder. Then copy these from the 
 
 | What | Where |
 |---|---|
-| Your news, programs and Miis | `shop/` and `shop_cache/` |
+| Your news, programs, themes and Miis | `shop/` and `shop_cache/` |
 | The certificate | `plugin3ds/tools/my-cert/` |
 | Accounts, lists, balance and reviews | `plugin3ds/tools/dev_data.json` |
 | The Theme Shop's file and your own themes | `plugin3ds/tools/themes/spotpass.bin` and your folders in `plugin3ds/tools/themes/` |
@@ -239,7 +245,7 @@ The name has 25 characters at most (18 for Nintendo Zone), and its subdomains (`
 
 The installer creates a certificate and a service without administrator rights that starts with the machine, and keeps a daily copy of the consoles' data for two weeks.
 
-The package takes the programs, news, scrolling text and Miis from `shop/`. The admin portal is not installed on the machine: keep it on your PC and, after a change, make the package and install it again.
+The package takes the programs, news, scrolling text, themes and Miis from `shop/`. The admin portal is not installed on the machine: keep it on your PC and, after a change, make the package and install it again.
 
 Run `install.sh` again with a newer package to update it; the consoles' data and the certificate stay. Logs: `journalctl -u eshop-u-3ds`.
 

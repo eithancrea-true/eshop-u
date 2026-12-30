@@ -3,5 +3,6 @@
  "name": "Marea",
  "author": "eShop-U",
  "description": "Olas tranquilas al atardecer.",
- "music": ""
+ "music": "",
+ "retired": true
 }

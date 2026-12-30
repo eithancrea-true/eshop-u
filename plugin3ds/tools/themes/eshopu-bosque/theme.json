@@ -3,5 +3,6 @@
  "name": "Bosque",
  "author": "eShop-U",
  "description": "Un pinar con niebla por la mañana.",
- "music": ""
+ "music": "",
+ "retired": true
 }

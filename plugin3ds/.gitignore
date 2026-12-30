@@ -20,6 +20,8 @@ tools/themes/spotpass.bin
 themes/*.3dsx
 tools/themes/certs.bin
 tools/themes/.cache/
+tools/themes/panel-*/
+tools/themes/panel.stamp
 deploy/*.tar.gz
 nzone/romfs/
 nzone/www/

@@ -21,6 +21,7 @@ page in the browser cannot act as the admin.
 import base64
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
@@ -30,6 +31,7 @@ import time
 
 import cia3ds
 import mii3ds
+import theme3ds
 
 BASE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SHOP = os.path.join(BASE, "shop")
@@ -256,15 +258,17 @@ def send(h, obj, code=200):
 
 
 def upload(h):
-    """Raw body upload: /admin/api/upload?id=<item>&kind=file|cia|icon|banner|shot&name=<file name>."""
+    """Raw body upload: /admin/api/upload?id=<item>&kind=file|cia|theme|themeshot|icon|banner|shot&name=<file name>."""
     from urllib.parse import parse_qs, urlsplit
     q = {k: v[0] for k, v in parse_qs(urlsplit(h.path).query).items()}
     item, kind, name = q.get("id", ""), q.get("kind", ""), os.path.basename(q.get("name", ""))
     n = int(h.headers.get("Content-Length") or 0)
-    if not ID_RE.match(item) or kind not in ("file", "cia", "icon", "banner", "shot") or not FILE_RE.match(name):
+    if not ID_RE.match(item) or kind not in ("file", "cia", "theme", "themeshot", "icon", "banner", "shot") or not FILE_RE.match(name):
         return send(h, {"ok": 0, "err": "Invalid file name (use only letters, numbers, . _ -)."}, 400)
     if n <= 0 or n > MAX_UPLOAD:
         return send(h, {"ok": 0, "err": "Invalid file size."}, 413)
+    if kind in ("theme", "themeshot"):
+        return upload_theme(h, kind, n)
     ext = os.path.splitext(name)[1].lower()
     if kind == "file":
         if ext not in DEST_EXT["apps"] + DEST_EXT["plugins"]:
@@ -309,6 +313,37 @@ def upload(h):
     os.replace(target + ".part", target)
     if kind == "file":
         out.update({"file": name, "sha256": sha.hexdigest(), "dest": "plugins" if ext == ".wps" else "apps"})
+    return send(h, out)
+
+
+def upload_theme(h, kind, n):
+    """A theme's .zip, or another preview for it: checked, and its files left ready for api_theme3ds_save."""
+    if n > 16 * 1024 * 1024:
+        h.close_connection = True
+        return send(h, {"ok": 0, "err": "A theme can have up to 16 MB."}, 413)
+    data = h.rfile.read(n)
+    if len(data) < n:
+        return send(h, {"ok": 0, "err": "Upload incomplete."}, 400)
+    try:
+        if kind == "theme":
+            t = theme3ds.read(io.BytesIO(data))
+        else:
+            t = {"pictures": theme3ds.screens(data), "mark": "theme-" + hashlib.sha256(data).hexdigest()[:12]}
+    except ValueError as e:
+        return send(h, {"ok": 0, "err": str(e)}, 400)
+    out = {"ok": 1, **{k: t[k] for k in ("name", "description", "author", "music") if k in t}}
+    folder = os.path.join(SHOP, "img", t["mark"])
+    os.makedirs(folder, exist_ok=True)
+    with lock:
+        for name, picture in t["pictures"].items():
+            with open(os.path.join(folder, name), "wb") as f:
+                f.write(picture)
+            out[name[:-4]] = "/img/%s/%s" % (t["mark"], name)
+        if "pack" in t:
+            os.makedirs(os.path.join(SHOP, "files"), exist_ok=True)
+            out["file"] = t["mark"] + ".zip"
+            with open(os.path.join(SHOP, "files", out["file"]), "wb") as f:
+                f.write(t["pack"])
     return send(h, out)
 
 
@@ -812,10 +847,70 @@ def api_mii3ds_read(q):
     return {"ok": 1, "mii": mii3ds.unpack(data)}
 
 
+# ---- HOME Menu themes for the 3DS Theme Shop (catalog.json "themes3ds"): the 3DS server offers them
+def api_themes3ds(q):
+    c = catalog()
+    return {"ok": 1, "themes": c.get("themes3ds", [])}
+
+
+def api_theme3ds_save(q):
+    c = catalog()
+    themes = c.setdefault("themes3ds", [])
+    old = next((t for t in themes if q.get("id") and t.get("id") == q["id"]), None)
+    if q.get("id") and not old:
+        raise ValueError("That theme no longer exists.")
+    t = dict(old or {})
+    for k, most in (("name", 40), ("author", 30), ("description", 120), ("source", 240), ("permission", 500)):
+        if k in q:
+            t[k] = " ".join(str(q[k]).split())[:most]
+    if t.get("source") and not re.match(r"^https?://", t["source"], re.I):
+        raise ValueError("The author's page must start with http:// or https://.")
+    for k in ("file", "top", "bottom", "icon"):
+        if q.get(k):
+            want = r"theme-[0-9a-f]{12}\.zip" if k == "file" else r"/img/theme-[0-9a-f]{12}/%s\.png" % k
+            path = os.path.join(SHOP, *(["files", str(q[k])] if k == "file" else str(q[k]).strip("/").split("/")))
+            if not re.fullmatch(want, str(q[k])) or not os.path.isfile(path):
+                raise ValueError("Upload the theme's .zip again.")
+            t[k] = str(q[k])
+    if q.get("file"):
+        t["music"] = bool(q.get("music"))
+    if not all(t.get(k) for k in ("file", "top", "bottom", "icon")):
+        raise ValueError("Upload the theme's .zip first.")
+    if not t.get("name") or not t.get("author"):
+        raise ValueError("Name and author are required.")
+    t["off"] = not q["on"] if "on" in q else bool(t.get("off"))
+    if not t["off"] and not t.get("permission"):
+        raise ValueError("Write who made the pictures and who allowed you to share the theme. Without that, save it hidden.")
+    if any(o is not old and o.get("file") == t["file"] for o in themes):
+        raise ValueError("That theme is already here.")
+    t["was"] = bool(t.get("was") or not t["off"])       # a console may have it: hidden, it stays for those that do
+    if old:
+        themes[themes.index(old)] = t
+    else:      # a number is never used twice: the consoles know each theme by it
+        t["id"] = max([int(c.get("themes3ds_last") or 0), theme3ds.FIRST - 1] + [x["id"] for x in themes]) + 1
+        if t["id"] > theme3ds.LAST:
+            raise ValueError("There is no room for more themes.")
+        c["themes3ds_last"] = t["id"]
+        t["created"] = time.strftime("%Y-%m-%d")
+        themes.insert(0, t)
+    write_json(CATALOG, c)
+    theme3ds.sweep(SHOP, themes, time.time() - 86400)
+    return {"ok": 1, "theme": t}
+
+
+def api_theme3ds_del(q):
+    c = catalog()
+    c["themes3ds"] = [t for t in c.get("themes3ds", []) if t.get("id") != q.get("id")]
+    write_json(CATALOG, c)
+    theme3ds.sweep(SHOP, c["themes3ds"], time.time() - 86400)
+    return {"ok": 1}
+
+
 API = {"overview": api_overview, "users": api_users, "ban": api_ban, "user_del": api_user_del,
        "items": api_items, "item_save": api_item_save, "item_del": api_item_del, "item_move": api_item_move,
        "featured_move": api_featured_move,
        "items3ds": api_items3ds, "item3ds_save": api_item3ds_save, "item3ds_del": api_item3ds_del,
+       "themes3ds": api_themes3ds, "theme3ds_save": api_theme3ds_save, "theme3ds_del": api_theme3ds_del,
        "miis3ds": api_miis3ds, "mii3ds_save": api_mii3ds_save, "mii3ds_del": api_mii3ds_del, "mii3ds_read": api_mii3ds_read,
        "news": api_news, "news_save": api_news_save, "news_del": api_news_del,
        "draft_save": api_draft_save, "draft_del": api_draft_del, "draft_publish": api_draft_publish,

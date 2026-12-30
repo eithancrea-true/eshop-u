@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1374 340" width="2061" height="510">
+  <title>eShop-U for 3DS</title>
+  <defs>
+    <!-- same flat orange to purple gradient as the icon -->
+    <linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="44" y1="20" x2="212" y2="248">
+      <stop offset="0" stop-color="#FFA41B"/>
+      <stop offset="0.55" stop-color="#F2506E"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="egrad" gradientUnits="userSpaceOnUse" x1="36" y1="86" x2="112" y2="174">
+      <stop offset="0" stop-color="#FFA41B"/>
+      <stop offset="0.55" stop-color="#F2506E"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <clipPath id="bagClip">
+      <path d="M70 70 H186 Q200 70 202 84 L212 180 Q213 196 197 196 H59 Q43 196 44 180 L54 84 Q56 70 70 70 Z"/>
+    </clipPath>
+    <linearGradient id="three" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="110" y2="100">
+      <stop offset="0" stop-color="#FFA41B"/>
+      <stop offset="0.55" stop-color="#F2506E"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect width="1374" height="340" fill="#FFFFFF"/>
+  <g transform="translate(38 41)">
+
+  <!-- Wordmark: flat strokes (no font needed). Baseline y=170, x-height 80, round bowls with flat cut ends. -->
+  <g fill="none" stroke-width="18" stroke-linecap="butt" stroke-linejoin="round">
+    <!-- tilted e -->
+    <path d="M40 130 H104 A32 31 0 1 0 96.5 150" stroke="url(#egrad)" transform="rotate(-20 72 130)"/>
+    <g stroke="#23262D">
+      <!-- S -->
+      <path d="M188.2 71.8 A28 25.5 0 1 0 164 110 A30 25.5 0 1 1 138 148.3"/>
+      <!-- h -->
+      <path d="M226 50 V170 M226 125 A26 26 0 0 1 278 125 V170"/>
+      <!-- o -->
+      <ellipse cx="338" cy="130" rx="31" ry="31"/>
+      <!-- p -->
+      <path d="M400 90 V214"/>
+      <ellipse cx="430" cy="130" rx="30" ry="31"/>
+    </g>
+  </g>
+
+  <!-- icon: bag with the U coming out under it -->
+  <g transform="translate(460 21) scale(0.82)">
+    <path d="M92 86 V62 A36 36 0 0 1 164 62 V86" fill="none" stroke="url(#grad)" stroke-width="16"/>
+    <path d="M70 70 H186 Q200 70 202 84 L212 180 Q213 196 197 196 H59 Q43 196 44 180 L54 84 Q56 70 70 70 Z" fill="url(#grad)"/>
+    <path d="M94 112 V200 A34 34 0 0 0 162 200 V112" fill="none" stroke="url(#grad)" stroke-width="24"/>
+    <path d="M94 112 V200 A34 34 0 0 0 162 200 V112" fill="none" stroke="#FFFFFF" stroke-width="24" clip-path="url(#bagClip)"/>
+  </g>
+
+  <!-- "for 3DS": own letters, wide flat strokes with cut ends, on the same baseline (y=170) -->
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#23262D" stroke-width="15" transform="translate(664 63)">
+      <path d="M58 -8 H50 A20 20 0 0 0 30 12 V107 M8 40 H56"/>
+      <circle cx="102" cy="70" r="29.5"/>
+      <path d="M160 33 V107 M160 72 A31 31 0 0 1 194 41"/>
+    </g>
+    <g stroke="#23262D" stroke-width="24" transform="translate(892 62) scale(.88 .96)">
+      <path d="M0 0 H84 A25 25 0 0 1 84 50 H22 M84 50 A25 25 0 0 1 84 100 H0" stroke="url(#three)"/>
+      <path d="M160 0 H215 A50 50 0 0 1 215 100 H160 Z" stroke-linejoin="miter"/>
+      <path d="M416 0 H330 A25 25 0 0 0 330 50 H389 A25 25 0 0 1 389 100 H303"/>
+    </g>
+  </g>
+  </g>
+</svg>

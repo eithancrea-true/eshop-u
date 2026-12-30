@@ -11,7 +11,7 @@ eShop-U reopens the 3DS's **own Nintendo eShop** with homebrew. It is not a sepa
 | **Download later** | Downloads with the lid closed, or the next time the eShop opens. [Details](#download-later) |
 | **Add funds** | The console's original screen with a simulated balance. **No real money; card numbers are refused and nothing typed is stored** |
 | **DS and DSi programs** | A small selection of homebrew, wrapped as HOME Menu programs |
-| **Theme Shop** | The HOME Menu's own shop, with free themes made for eShop-U |
+| **Theme Shop** | The HOME Menu's own shop, with free themes from [Theme Plaza](https://themeplaza.art) and others that their authors sent |
 | **Nintendo Badge Arcade** | Americas version 1.3.1, with plays bought with the simulated balance |
 | **Nintendo Zone** | The original app, with pages from your server (Americas only) |
 | **StreetPass Mii Plaza** | Special Miis sent by the server |
@@ -140,6 +140,7 @@ Nothing is written to the console's NAND memory. Turn it off, put the SD card in
 - eShop-U Config installs updates only with eShop-U's signature. A server cannot change them.
 - `sd:/luma/titles/000400300000CE02/code.ips` (`D602` in Europe, `C602` in Japan) and `sd:/eshopu/themes/applet.ips` identify your console to eShop-U. Never share them.
 - eShop-U Config tells the server which eShop-U themes are on your SD card, with the console number the Theme Shop already uses, so that you keep them when you change servers. The number is kept only as a keyed hash.
+- eShop-U Config's **Theme Plaza** section takes its searches from your server, and the pictures and themes straight from themeplaza.art, which sees your IP address as any website does.
 - On an own server, its owner can see what your console asks for. Only use servers of people you trust.
 
 ## Credits
@@ -148,6 +149,7 @@ Nothing is written to the console's NAND memory. Turn it off, put the SD card in
 - [Pretendo Network](https://pretendo.network) and Nimbus
 - [Universal-DB](https://db.universal-team.net) (Universal-Team), and the author of each program
 - [Badge Arcade Reclawed](https://github.com/giunzione/badge-arcade-reclawed) (giunzione, MIT)
+- [Theme Plaza](https://themeplaza.art), which let eShop-U offer its themes, and the author of each one
 - [BadgeCade](https://github.com/Home-Arcade/badgecade-themeshop) (theme pack code, GPL-2.0-or-later) and shopdeck (Aftendo)
 - [NetPass](https://gitlab.com/3ds-netpass/netpass-server) (Mii format, GPL-3.0) and [3DS-Theme-Editor](https://github.com/usagirei/3DS-Theme-Editor) (theme layout, MIT)
 - [pycgfx](https://github.com/skyfloogle/pycgfx) (banner conversion, MIT)

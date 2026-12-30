@@ -3,5 +3,6 @@
  "name": "Aurora",
  "author": "eShop-U",
  "description": "Luces del norte sobre la nieve.",
- "music": ""
+ "music": "",
+ "retired": true
 }

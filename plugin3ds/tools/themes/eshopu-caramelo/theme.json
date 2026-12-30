@@ -3,5 +3,6 @@
  "name": "Caramelo",
  "author": "eShop-U",
  "description": "Rayas y bolas de colores.",
- "music": ""
+ "music": "",
+ "retired": true
 }

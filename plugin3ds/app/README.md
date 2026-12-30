@@ -12,6 +12,7 @@ Homebrew app that gets a 3DS ready for **eShop-U** from one place. Requirements 
 | **Nintendo Zone** and **Zone server** | Opens the original app (Americas) with your server's pages |
 | **Server** | The global one or your own (`host[:port]`). The patches are made again when it changes |
 | **Special Miis** | On by default. The server's Miis arrive in StreetPass Mii Plaza when the eShop opens, or at once with **Get them now** |
+| **Theme Plaza** | Search themeplaza.art's themes, use one on the HOME Menu or save its `.zip` to `sd:/Themes`. Only with a server that has it |
 | **Notifications** | On by default. News, new programs and themes, a new plugin and finished downloads, in the HOME Menu's list |
 | **Debug** | Off by default. Shows the plugin's texts over the eShop and writes its logs to the SD card |
 

@@ -3,5 +3,6 @@
  "name": "Ciudad",
  "author": "eShop-U",
  "description": "Edificios con luces al caer la noche.",
- "music": ""
+ "music": "",
+ "retired": true
 }

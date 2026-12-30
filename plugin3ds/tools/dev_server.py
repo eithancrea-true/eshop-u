@@ -10,7 +10,7 @@ Accounts (linking a 3DS, shared wish lists) come from the eShop-U global server;
 every console keeps its own lists here. With --verbose (always on for 127.0.0.1) requests are logged in
 full, which includes the consoles' tokens.
 """
-import argparse, datetime, hmac, io, re, shutil, http.server, json, os, secrets, ssl, sys, threading, time, urllib.parse, urllib.request
+import argparse, datetime, hmac, io, re, shutil, http.server, json, os, secrets, socket, ssl, sys, threading, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -24,6 +24,9 @@ import themes3ds                # noqa: E402  (the HOME menu's Theme Shop)
 import themesoap3ds             # noqa: E402  (... and its downloads)
 import plays3ds                  # noqa: E402  (Badge Arcade's plays)
 import miis3ds
+import panelthemes3ds
+import plazashelf                # noqa: E402
+import plaza3ds                  # noqa: E402  (Theme Plaza, for eShop-U Config)
 import notices3ds
 import selfapp3ds
 import sign3ds
@@ -334,9 +337,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         for name, value in headers:
             self.send_header(name, value)
         self.send_header('Content-Length', str(len(data)))
-        self.end_headers()
-        if self.command != 'HEAD':
-            self.wfile.write(data)
+        # headers and body together: apart, the console waits for one before it asks for the rest
+        self._headers_buffer.append(b'\r\n' + (data if self.command != 'HEAD' else b''))
+        self.flush_headers()
         log(f'  -> {code} {self.path.split("?")[0]} {len(data)} bytes' + (f' {data[:300]!r}' if self.server.verbose else ''))
         return True
 
@@ -457,6 +460,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             new, known = self.server.shelf.have(device, ids) if ids else (0, False)
             log(f'  themes on the card: {len(ids)}, new here: {new}' + (', known console' if known else ''))
             return self.send_body(200, json.dumps({'ok': 1, 'new': new}))
+        if path.startswith('/eshopu/plaza'):  # eShop-U Config: Theme Plaza's themes
+            r = plaza3ds.answer(path, q)
+            if r:
+                return self.send_body(*r)
         if path == '/eshopu/miis':          # special Miis for StreetPass Mii Plaza
             return self.send_body(200, miis3ds.answer(self.server.stores), 'application/octet-stream')
         if path == '/eshopu/server':        # the global server's new address, signed by its owner (Includes/eshopu_moved.h)
@@ -484,7 +491,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             j = store.api('link_' + path.rsplit('/', 1)[1], **({'req': q.get('req', '')} if path.endswith('poll') else {}))
             return self.send_body(200 if j else 502, json.dumps(j or {'ok': 0, 'err': 'net'}, separators=(',', ':')))
         if path.startswith('/p01/'):   # the HOME menu's Theme Shop (SpotPass pages)
-            r = themes3ds.answer(path, self.headers.get('User-Agent'))
+            r = themes3ds.answer(path, self.headers.get('User-Agent'), self.client_address[0], q)
             if r:
                 self.close_connection = True
                 if r[0] == 200:
@@ -741,6 +748,7 @@ class Server(http.server.ThreadingHTTPServer):
 
     def finish_request(self, request, address):
         request.settimeout(30)
+        request.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         try:
             request = self.tls.wrap_socket(request, server_side=True)
         except OSError as e:   # ssl.SSLError is one
@@ -755,6 +763,26 @@ class Server(http.server.ThreadingHTTPServer):
             except OSError:
                 pass
             request.close()
+
+
+class Web(http.server.BaseHTTPRequestHandler):
+    """The website's Theme Shop asks here for Theme Plaza's lists (--web), without TLS and through its own relay
+    (reviews/worker.js): nothing private goes this way, and nothing else is answered."""
+    timeout = 20
+
+    def do_GET(self):
+        path, _, query = self.path.partition('?')
+        code, body = plaza3ds.web(dict(urllib.parse.parse_qsl(query))) if path == '/eshopu/plaza/web' else (404, '')
+        data = body.encode()
+        self.send_response(code)
+        for name, value in (('Content-Type', 'application/json; charset=utf-8'), ('Access-Control-Allow-Origin', '*'),
+                            ('Cache-Control', 'public, max-age=600' if code == 200 else 'no-store'), ('Content-Length', str(len(data)))):
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *a):
+        pass
 
 
 def service_name(prefix, host):
@@ -800,6 +828,7 @@ def main():
     ap.add_argument('--slow', type=int, default=0, metavar='KB', help='send programs at this many KB/s (to look at the download screen)')
     ap.add_argument('--names', default='', metavar='SAMURAI,CCIF,EOU', help='the other names of this server, with their port')
     ap.add_argument('--global', dest='is_global', action='store_true', help='this is the global server (shown in "About")')
+    ap.add_argument('--web', type=int, default=0, metavar='PORT', help="answer the website's Theme Shop on this port, without TLS")
     ap.add_argument('--no-zone', action='store_true', help='without the Nintendo Zone pages')
     ap.add_argument('--proxy-samurai', action='store_true')
     ap.add_argument('--accounts', default='http://127.0.0.1:8799',
@@ -829,6 +858,15 @@ def main():
     srv.catalog = Catalog(srv.stores)
     srv.catalog.reviews = Reviews(srv.store)
     srv.catalog.load()        # the published store is read before the first console comes
+    try:
+        panelthemes3ds.sync(srv.stores, log)
+    except Exception as e:  # noqa: BLE001 - the server starts with the themes it has
+        log(f'  themes of the panel: {type(e).__name__}')
+    panelthemes3ds.watch(srv.stores, log)
+    plazashelf.watch(themesoap3ds.open_plaza, log)
+    if a.web:
+        door = http.server.ThreadingHTTPServer(('127.0.0.1' if local else '0.0.0.0', a.web), Web)
+        threading.Thread(target=door.serve_forever, daemon=True).start()
     themesoap3ds.packs()      # packing the themes takes seconds: the eShop's first request gave up (error 007-2001)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1   # the 3DS speaks old TLS

@@ -4,7 +4,7 @@ An own server is optional: the plugin already uses `eshop-u.surge.sh` by default
 
 For the Nintendo 3DS eShop, see [OWN_SERVER_3DS.md](OWN_SERVER_3DS.md).
 
-The GitHub release includes `eshop-u-server-v1.6.4.zip` with the runnable server, storefront files, admin portal, and guides. Extract the ZIP and run the command below from its folder.
+The GitHub release includes `eshop-u-server-v1.6.5.zip` with the runnable server, storefront files, admin portal, and guides. Extract the ZIP and run the command below from its folder.
 
 With your own server, global apps and news from the default store are also added to your store; your `/admin` manages only your own server.
 
@@ -45,6 +45,7 @@ What the portal does:
 | Users | Every console that opens the store (account, Mii, IP, visits). **Block**: the store shows them a notice and they cannot download or write reviews. You can also block the whole console (its IP) |
 | Programs | Add, edit, remove, or reorder programs in the catalog: upload the `.wuhb`, `.rpx` or `.wps`, icon, banner and screenshots. Set price, version, release date, genre, license, website, category, featured status and icon shape. Curated sections retain their own order |
 | 3DS apps | Add your own Nintendo 3DS programs (`.cia`) for the 3DS eShop |
+| 3DS themes | Add HOME Menu themes (`.zip`) to the 3DS Theme Shop. It needs Pillow: `python -m pip install pillow` |
 | 3DS Miis | Send special Miis with your message to StreetPass Mii Plaza |
 | News | Publish, edit and delete news for the Wii U, the 3DS or both, or save private drafts with an optional planned time |
 | Reviews | Read and delete reviews |

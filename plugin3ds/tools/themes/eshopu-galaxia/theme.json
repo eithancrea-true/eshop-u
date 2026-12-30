@@ -3,5 +3,6 @@
  "name": "Galaxia",
  "author": "eShop-U",
  "description": "Planetas y estrellas de colores.",
- "music": ""
+ "music": "",
+ "retired": true
 }

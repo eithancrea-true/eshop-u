@@ -211,7 +211,21 @@ def ncch(title_id: int, files: dict[str, bytes], product_code: str = "CTR-N-BCTH
 
 # --- TMD ---
 
-def content_id(index: int, data: bytes) -> int:
+class Later:
+    """A content that is not here: only what the lists say about it. Its bytes are brought when a console asks for them."""
+
+    def __init__(self, theme, facts):
+        self.theme, self.id, self.sha, self.size = theme, int(facts["id"], 16), bytes.fromhex(facts["sha"]), int(facts["size"])
+
+    def __len__(self):
+        return self.size
+
+
+def sha(data) -> bytes:
+    return data.sha if isinstance(data, Later) else hashlib.sha256(data).digest()
+
+
+def content_id(index: int, data) -> int:
     """A content's id follows its data: a theme that didn't change keeps its id
     in a new pack version, so a console updating the pack keeps the installed
     file (a new id for every content removed every downloaded theme, and the
@@ -219,6 +233,8 @@ def content_id(index: int, data: bytes) -> int:
     changed content gets a new id (the console skips a content whose id it
     already has). Top bit set: never an old (version << 16 | index) id, nor a
     by-index file name."""
+    if isinstance(data, Later):
+        return data.id
     digest = hashlib.sha256(index.to_bytes(2, "big") + data).digest()
     return int.from_bytes(digest[:4], "big") | 0x80000000
 
@@ -229,7 +245,7 @@ def tmd(title_id: int, version: int, contents: list[tuple[int, bytes]], required
     content) and the contents in ``required`` are required, so the console
     installs them with the pack; other themes are optional (DLC) contents."""
     # ``flagged``: marked encrypted (0x1) without being encrypted, for testing
-    chunks = b"".join(struct.pack(">IHHQ", content_id(index, data), index, (0x4000 if index and index not in required else 0) | (1 if index in flagged else 0), len(data)) + hashlib.sha256(data).digest()
+    chunks = b"".join(struct.pack(">IHHQ", content_id(index, data), index, (0x4000 if index and index not in required else 0) | (1 if index in flagged else 0), len(data)) + sha(data)
                       for index, data in contents)
     info = struct.pack(">HH", 0, len(contents)) + hashlib.sha256(chunks).digest()
     info_records = info + b"\0" * (0x24 * 63)

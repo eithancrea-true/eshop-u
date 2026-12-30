@@ -6,10 +6,10 @@ TARGET   := eshopu-config
 APP_NAME := eShop-U Config
 APP_DESC := Sets up eShop-U: plugin, patches and server
 APP_AUTH := eShop-U
-APP_VERSION ?= 1.6.4
+APP_VERSION ?= 1.6.5
 # The .cia's own version number. It only goes up, one more in each release: consoles refuse a lower or equal one.
 # (Before 1.6.0 it was made from APP_VERSION, and the last one, 1.10.1, was 1185.)
-APP_BUILD ?= 1190
+APP_BUILD ?= 1191
 include $(DEVKITARM)/3ds_rules
 
 ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
@@ -36,13 +36,18 @@ romfs/badge.ips: ../badge/build/0004000000153500/code.ips
 ../badge/build/0004000000153500/code.ips: ../badge/build_patch.py ../badge/reclawed/usa-v1.3.1.toml ../badge/accounts-usa-v1.3.1.toml ../badge/plays-usa-v1.3.1.toml
 	python3 ../badge/build_patch.py
 
+# its sounds
+romfs/sfx.bin: art/make_sfx.py
+	@mkdir -p romfs
+	python3 $< $@
+
 # Nintendo Zone's page without a connection (../nzone/make_offline.py)
 romfs/zone-offline.jpg: art/zone-offline.jpg
 	@mkdir -p romfs
 	cp $< $@
 
-$(TARGET).elf: source/main.c source/zonepatch.h source/zonefind.h source/miis.c source/miis.h source/patches.c source/patches.h source/svc_ex.s ../Includes/eshopu_config.h ../Includes/eshopu_notices.h ../Includes/eshopu_config_smdh.h
-	$(CC) $(CFLAGS) source/main.c source/miis.c source/patches.c source/svc_ex.s $(LDFLAGS) -lcitro2d -lcitro3d -lctru -lm -o $@
+$(TARGET).elf: source/main.c source/plaza.h source/plazaview.h source/plazapics.h source/scroll.h source/sfx.h source/hometheme.c source/hometheme.h source/unpack.c source/unpack.h source/zonepatch.h source/zonefind.h source/miis.c source/miis.h source/patches.c source/patches.h source/svc_ex.s ../Includes/eshopu_config.h ../Includes/eshopu_notices.h ../Includes/eshopu_config_smdh.h
+	$(CC) $(CFLAGS) source/main.c source/hometheme.c source/miis.c source/patches.c source/unpack.c source/svc_ex.s $(LDFLAGS) -lcitro2d -lcitro3d -lctru -lm -o $@
 
 $(TARGET).smdh: icon.png Makefile
 	smdhtool --create "$(APP_NAME)" "$(APP_DESC)" "$(APP_AUTH)" icon.png $@
@@ -51,7 +56,7 @@ $(TARGET).smdh: icon.png Makefile
 ../Includes/eshopu_config_smdh.h: $(TARGET).smdh
 	python3 -c "d = open('$<', 'rb').read(); print('static const unsigned char eshopu_config_smdh[%d] = {' % len(d) + ','.join(map(str, d)) + '};')" > $@
 
-$(TARGET).3dsx: $(TARGET).elf $(TARGET).smdh romfs/gfx/sprites.t3x romfs/eshopu.3gx romfs/badge.ips romfs/zone-offline.jpg
+$(TARGET).3dsx: $(TARGET).elf $(TARGET).smdh romfs/gfx/sprites.t3x romfs/eshopu.3gx romfs/badge.ips romfs/zone-offline.jpg romfs/sfx.bin
 	3dsxtool $< $@ --smdh=$(TARGET).smdh --romfs=romfs
 
 clean:

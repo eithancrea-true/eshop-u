@@ -3,5 +3,6 @@
  "name": "Mosaico",
  "author": "eShop-U",
  "description": "Azulejos azules con un toque naranja.",
- "music": ""
+ "music": "",
+ "retired": true
 }

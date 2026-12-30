@@ -3,5 +3,6 @@
  "name": "Arrecife",
  "author": "eShop-U",
  "description": "Peces y corales bajo el mar.",
- "music": ""
+ "music": "",
+ "retired": true
 }

@@ -12,8 +12,10 @@
 #include "eshopu_config.h"
 #include "eshopu_moved.h"
 #include "eshopu_notices.h"
+#include "hometheme.h"
 #include "miis.h"
 #include "patches.h"
+#include "unpack.h"
 #include "zonefind.h"
 
 #ifndef APP_VERSION
@@ -62,6 +64,8 @@ static void findLanguage(void)
 
 // ---- messages (top screen) ---------------------------------------------------------------------
 enum { C_TEXT, C_SUB, C_OK, C_WARN, C_ERR, C_INFO };
+#include "sfx.h"
+static void sfxFor(int color) { if (color == C_OK) sfx(SFX_GOOD); else if (color == C_ERR || color == C_WARN) sfx(SFX_BAD); }
 static struct { char text[96]; int color; } msgs[2];
 
 static void say(int color, const char *fmt, ...)
@@ -72,6 +76,7 @@ static void say(int color, const char *fmt, ...)
     vsnprintf(msgs[1].text, sizeof(msgs[1].text), fmt, ap);
     va_end(ap);
     msgs[1].color = color;
+    sfxFor(color);
 }
 
 // ---- SD card -----------------------------------------------------------------------------------
@@ -233,9 +238,10 @@ static int isTarget(int i)   // install for every eShop the console has (all thr
 // ---- eShop-U server ----------------------------------------------------------------------------
 // GET https://<server>/<path>, or a whole http:// address, into a malloc'ed buffer (NUL-terminated, *len bytes). HTTP status or 0.
 // extra: more header fields (name, value, name, value, NULL), or NULL.
+static void (*fetchNews)(u32 bytes);    // called as a long download advances, or NULL
 static u32 httpFetchWith(const char *path, const char *const *extra, u8 **data, u32 *len, u32 max)
 {
-    char url[160];
+    char url[400];
     if (path[0] == '/') snprintf(url, sizeof(url), "https://%s%s", server.host, path);
     else snprintf(url, sizeof(url), "%s", path);
     httpcContext ctx;
@@ -251,6 +257,7 @@ static u32 httpFetchWith(const char *path, const char *const *extra, u8 **data, 
         R_SUCCEEDED(httpcSetKeepAlive(&ctx, HTTPC_KEEPALIVE_DISABLED)) &&
         R_SUCCEEDED(httpcBeginRequest(&ctx)) && R_SUCCEEDED(httpcGetResponseStatusCodeTimeout(&ctx, &status, 10000000000ULL))) {
         Result r;
+        void (*const news)(u32) = threadGetCurrent() ? NULL : fetchNews;      // only the main thread draws
         do {
             if (total == cap) {
                 if (cap >= max) break;
@@ -260,8 +267,9 @@ static u32 httpFetchWith(const char *path, const char *const *extra, u8 **data, 
                 buf = nb;
             }
             u32 got = 0;
-            r = httpcDownloadData(&ctx, buf + total, cap - total, &got);
+            r = httpcDownloadData(&ctx, buf + total, news && cap - total > 0x10000 ? 0x10000 : cap - total, &got);
             total += got;
+            if (news && got) news(total);
         } while (r == (Result) HTTPC_RESULTCODE_DOWNLOADPENDING);
     }
     httpcCloseContext(&ctx);
@@ -364,11 +372,22 @@ static void tellThemes(void)
     free(said);
 }
 
+static volatile int plazaThere;       // this server has Theme Plaza's themes
+
+static void askPlaza(void)
+{
+    u8 *answer = NULL;
+    u32 len;
+    plazaThere = httpFetch("/eshopu/plaza", &answer, &len, 0x4000) == 200 && answer && !strncmp((char *) answer, "PLAZA ", 6);
+    free(answer);
+}
+
 static void askServer(void *arg)
 {
     (void) arg;
     askMoved();
     tellThemes();
+    askPlaza();
     char path[96];
     snprintf(path, sizeof(path), "/eshopu/notices?lang=%s", noticeLanguage());
     if (httpGet("/eshopu/app/version", appAnswer, sizeof(appAnswer)) != 200) appAnswer[0] = 0;
@@ -431,15 +450,17 @@ static void text(float x, float y, float size, u32 color, u32 flags, float wrap,
     else C2D_DrawText(&t, C2D_WithColor | flags, x, y, 0.5f, size, size, color);
 }
 
+#include "scroll.h"
+
 // ---- UI ------------------------------------------------------------------------------------------
-enum { M_ALL, M_PLUGIN, M_THEMES, M_APPLET, M_BADGE, M_ZONE, M_SERVER, M_ZONESERVER, M_MIIS, M_NOTICES, M_DEBUG, M_COUNT };
+enum { M_ALL, M_PLUGIN, M_THEMES, M_APPLET, M_BADGE, M_ZONE, M_SERVER, M_ZONESERVER, M_MIIS, M_NOTICES, M_DEBUG, M_PLAZA, M_COUNT };
+#define ROWS (M_COUNT - !plazaThere)       // Theme Plaza: only with a server that has it
 static int sel;
 static const char *busyText;                       // a blocking action is running
 static const char *dlgTitle, *dlgBody, *dlgYes, *dlgNo;   // a question with two answers
 static int dlgChoice = 1;                          // 1: the first one highlighted
 
-#define ROW_H 18
-#define ROW_Y(i) (3 + (i) * 20)
+static Scroll menuScroll = {.pitch = 45, .row = 41, .pad = 4, .height = 217};
 
 static const char *yes(void) { return L("Sí", "Yes", "Oui", "Sim"); }
 static const char *no(void) { return "No"; }
@@ -454,6 +475,7 @@ static const char *rowName(int i)
     case M_APPLET: return L("Añadir fondos", "Add funds", "Ajouter des fonds", "Adicionar fundos");
     case M_BADGE:  return "Badge Arcade";
     case M_ZONE:   return "Nintendo Zone";
+    case M_PLAZA:  return "Theme Plaza";
     case M_ZONESERVER: return L("Servidor de la Zone", "Zone server", "Serveur Zone", "Servidor da Zone");
     case M_MIIS:   return L("Miis especiales", "Special Miis", "Mii spéciaux", "Miis especiais");
     case M_NOTICES: return L("Notificaciones", "Notifications", "Notifications", "Notificações");
@@ -492,7 +514,12 @@ static void rowValue(int i, char *out, size_t size, int *color)
         const int on = i == M_NOTICES ? options.notices : i == M_MIIS ? options.miis : options.debug;
         snprintf(out, size, "%s", on ? L("Sí", "On", "Oui", "Sim") : L("No", "Off", "Non", "Não"));
         *color = !on ? C_SUB : i == M_DEBUG ? C_WARN : C_OK;
-    } else if (i != M_ALL) {
+    } else if (i == M_PLAZA) {
+        snprintf(out, size, "%s", L("Buscar temas", "Browse themes", "Voir les thèmes", "Buscar temas"));
+        *color = C_INFO;
+    } else if (i == M_ALL) {
+        snprintf(out, size, "%s", L("El plugin y los parches, de una vez", "The plugin and the patches, at once", "Le plugin et les patchs, d'un coup", "O plugin e os patches, de uma vez"));
+    } else {
         snprintf(out, size, "%s", patchText(patchOf(i)));
         *color = patchColor(patchOf(i));
     }
@@ -500,11 +527,14 @@ static void rowValue(int i, char *out, size_t size, int *color)
 
 // The top screen, once for each eye. `eye` is -1 (left) or 1 (right) times the 3D slider. A layer's depth is in
 // pixels: positive goes behind the screen, negative comes out of it.
+static int plazaView;             // 0: the menu, 1: Theme Plaza's list, 2: one of its themes
+static void drawPlazaTop(void);
 static void drawTop(C3D_RenderTarget *target, float eye)
 {
 #define AT(x, depth) ((x) + eye * (depth))
     C2D_TargetClear(target, BACK);
     C2D_SceneBegin(target);
+    if (plazaView) { drawPlazaTop(); return; }
     const float t = (float) (osGetTime() % 6283) / 1000.0f, up = 2.5f * sinf(t);
     // the wall, far behind: a few quiet squares
     for (int i = 0; i < 6; i++)
@@ -548,21 +578,8 @@ static void drawButton(float x, float y, float w, float h, int selected, const c
     text(x + w / 2, y + (h - 18) / 2 + 1, 0.55f, selected ? RGB(0x20, 0x14, 0x06) : COL(C_TEXT), C2D_AlignCenter, 0, "%s", label);
 }
 
-static void drawBottom(void)
+static void drawOver(void)      // the question, or what is being done
 {
-    C2D_TargetClear(bottomTarget, BACK);
-    C2D_SceneBegin(bottomTarget);
-    for (int i = 0; i < M_COUNT; i++) {
-        const int on = i == sel && !busyText && !dlgTitle;
-        char value[40];
-        int color;
-        rowValue(i, value, sizeof(value), &color);
-        roundRect(8, ROW_Y(i), 304, ROW_H, 7, on ? ORANGE : CARD);
-        text(18, ROW_Y(i) + 1, 0.5f, on ? RGB(0x20, 0x14, 0x06) : COL(C_TEXT), 0, 0, "%s", rowName(i));
-        text(302, ROW_Y(i) + 2, strlen(value) > 18 ? 0.42f : 0.46f, on ? RGB(0x20, 0x14, 0x06) : COL(color), C2D_AlignRight, 0, "%s", value);
-    }
-    text(160, 225, 0.42f, COL(C_SUB), C2D_AlignCenter, 0, "%s", L("A: elegir   START: salir", "A: choose   START: exit",
-         "A : choisir   START : quitter", "A: escolher   START: sair"));
     if (!busyText && !dlgTitle) return;
     rect(0, 0, 320, 240, RGBA(0, 0, 0, 0xB0));
     if (busyText) {
@@ -575,6 +592,33 @@ static void drawBottom(void)
     if (dlgBody) text(26, 60, 0.47f, COL(C_SUB), 0, 270, "%s", dlgBody);
     drawButton(26, 174, 128, 34, dlgChoice == 1, dlgYes);
     drawButton(166, 174, 128, 34, dlgChoice == 0, dlgNo);
+}
+
+#include "plazaview.h"
+
+static void drawBottom(void)
+{
+    C2D_TargetClear(bottomTarget, BACK);
+    C2D_SceneBegin(bottomTarget);
+    if (plazaView) { drawPlazaBottom(); drawOver(); return; }
+    Scroll *const s = &menuScroll;
+    scrollStep(s, sel, ROWS);
+    for (int i = 0; i < ROWS; i++) if (scrollSeen(s, i)) roundRect(6, scrollY(s, i), 304, s->row, 8, CARD);
+    roundRect(6, floorf(s->pad + s->mark - s->at + 0.5f), 304, s->row, 8, ORANGE);       // it goes from row to row
+    for (int i = 0; i < ROWS; i++) {
+        if (!scrollSeen(s, i)) continue;
+        const int on = fabsf(s->mark - i * s->pitch) < s->pitch / 2.0f;
+        const float y = scrollY(s, i);
+        char value[80];
+        int color;
+        rowValue(i, value, sizeof(value), &color);
+        text(18, y + 2, 0.62f, on ? RGB(0x20, 0x14, 0x06) : COL(C_TEXT), 0, 0, "%s", rowName(i));
+        fitText(18, y + 22, 0.5f, on ? RGB(0x20, 0x14, 0x06) : COL(color), 0, 284, value);
+    }
+    scrollEdges(s, ROWS);
+    text(160, 222, 0.44f, COL(C_SUB), C2D_AlignCenter, 0, "%s", L("A: elegir   START: salir", "A: choose   START: exit",
+         "A : choisir   START : quitter", "A: escolher   START: sair"));
+    drawOver();
 }
 
 static void render(void)
@@ -628,11 +672,12 @@ static int choose(const char *title, const char *body, const char *first, const 
     dlgTitle = title; dlgBody = body; dlgYes = first; dlgNo = second;
     dlgChoice = 1;
     int answer = -1;
+    if (osGetTime() - sfxAt > 150) sfx(SFX_POP);            // else the button that opened it was heard
     while (aptMainLoop()) {
         hidScanInput();
         u32 k = hidKeysDown();
         int x, y;
-        if (k & (KEY_LEFT | KEY_RIGHT)) dlgChoice ^= 1;
+        if (k & (KEY_LEFT | KEY_RIGHT)) { dlgChoice ^= 1; sfxRow(SFX_MOVE, dlgChoice ? 0 : 2); }
         if (k & KEY_A) { answer = dlgChoice; break; }
         if (k & (KEY_B | KEY_START)) break;
         if (tapped(&x, &y)) {
@@ -642,6 +687,7 @@ static int choose(const char *title, const char *body, const char *first, const 
         render();
     }
     dlgTitle = dlgBody = NULL;
+    sfx(answer == 1 ? SFX_OK : SFX_BACK);
     return answer;
 }
 
@@ -810,6 +856,9 @@ static void serverMoved(void)
     busy(L("Avisando al servidor de tus temas…", "Telling the server about your themes…",
            "Envoi de la liste des thèmes au serveur…", "Avisando o servidor sobre seus temas…"));
     tellThemes();
+    askPlaza();
+    plazaCount = 0;
+    if (sel >= ROWS) sel = 0;
     done();
 }
 
@@ -1189,6 +1238,8 @@ static void pickMiis(void)
         L("Los Miis especiales ya no llegarán.", "Special Miis will not come any more.", "Les Mii spéciaux ne viendront plus.", "Os Miis especiais não chegarão mais."));
 }
 
+#include "plaza.h"
+
 static void runMenu(int i)
 {
     if (i == M_ALL) installAll();
@@ -1196,6 +1247,7 @@ static void runMenu(int i)
     else if (i == M_SERVER) pickServer();
     else if (i == M_ZONESERVER) pickZone();
     else if (i == M_MIIS) pickMiis();
+    else if (i == M_PLAZA) { plazaRun(); return; }
     else if (i == M_NOTICES || i == M_DEBUG) toggleOption(i);
     else togglePatch(i);
     scanPatches();
@@ -1215,6 +1267,9 @@ int main(void)
     textBuf = C2D_TextBufNew(4096);
     sheet = C2D_SpriteSheetLoad("romfs:/gfx/sprites.t3x");
     httpcInit(0);
+    sfxStart();
+    LightLock_Init(&picLock);
+    hidSetRepeatParameters(20, 6);
 
     findLanguage();
     loadConfig();
@@ -1237,19 +1292,21 @@ int main(void)
         hidScanInput();
         u32 k = hidKeysDown();
         if (k & KEY_START) {
+            sfx(SFX_BACK);
             if (restart && ask(L("¿Reiniciar ahora?", "Restart now?", "Redémarrer maintenant ?", "Reiniciar agora?"),
                                L("Los parches se aplican al reiniciar la consola.", "The patches apply when the console restarts.",
                                  "Les patchs s'appliquent au redémarrage.", "Os patches são aplicados ao reiniciar.")))
                 APT_HardwareResetAsync();
             break;
         }
-        if (k & KEY_DOWN) sel = (sel + 1) % M_COUNT;
-        if (k & KEY_UP) sel = (sel + M_COUNT - 1) % M_COUNT;
+        sel = scrollKeys(&menuScroll, sel, ROWS);
+        scrollTouch(&menuScroll, ROWS);
         int x, y, go = (k & KEY_A) != 0;
-        if (tapped(&x, &y))
-            for (int i = 0; i < M_COUNT; i++)
-                if (inside(x, y, 8, ROW_Y(i), 304, ROW_H)) { sel = i; go = 1; }
-        if (go) runMenu(sel);
+        if (tapped(&x, &y)) {
+            const int i = scrollTapped(&menuScroll, ROWS, x, y);
+            if (i >= 0) { sel = i; go = 1; }
+        }
+        if (go) { sfx(SFX_OK); runMenu(sel); }
         if (asked && newAddress) {
             newAddress = 0;
             serverMoved();
@@ -1264,10 +1321,13 @@ int main(void)
     }
 
     if (asking) {
-        if (!asked) { busyText = L("Cerrando…", "Closing…", "Fermeture…", "Fechando…"); render(); render(); }
+        picStop = 1;
+        if (!asked || picThreads[0]) { busyText = L("Cerrando…", "Closing…", "Fermeture…", "Fechando…"); render(); render(); }
         threadJoin(asking, U64_MAX);
         threadFree(asking);
     }
+    picsEnd();
+    sfxEnd();
     httpcExit();
     if (sheet) C2D_SpriteSheetFree(sheet);
     C2D_TextBufDelete(textBuf);

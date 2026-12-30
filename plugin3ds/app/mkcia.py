@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 BASE = os.path.join(HERE, 'cia', 'base.bin')
 NCCH_HEAD = 21 * 0x200            # header, extended header and access descriptor, logo
-SERVICES = (b'am:net', b'am:u', b'am:app')   # to install its own updates (Luma3DS does not check them; other systems may)
+SERVICES = (b'am:net', b'am:u', b'am:app', b'csnd:SND')   # its sounds, and to install its own updates (Luma3DS does not check them; other systems may)
 PAGE, MEDIA = 0x1000, 0x200
 
 

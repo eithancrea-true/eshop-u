@@ -11,5 +11,6 @@
   "light": "#7fe0e4",
   "text": "#ffffff",
   "paper": "#e2f7f8"
- }
+ },
+ "retired": true
 }

@@ -29,19 +29,23 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 .bar { position: absolute; left: 0; right: 0; top: 0; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: linear-gradient(#ffa54a, #f58220); color: #fff; font-weight: 800; }
 .bar span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(130,50,0,.55); }
 .bar button { min-width: 28px; height: 20px; padding: 0 7px; border: 0; border-radius: 10px; background: #fff; color: #a84400; font-weight: 800; font-size: 11px; }
-.find { position: absolute; left: 8px; right: 8px; top: 33px; box-sizing: border-box; width: 304px; height: 24px; padding: 0 9px; border: 1px solid #dba872; border-radius: 12px; background: #fff; color: #45413c; font: 12px "Nunito", "Segoe UI", sans-serif; user-select: text; -webkit-user-select: text; }
+.sort { position: absolute; right: 8px; top: 33px; box-sizing: border-box; width: 104px; height: 24px; padding: 0 4px; border: 1px solid #dba872; border-radius: 12px; background: #fff; color: #45413c; font: 700 11px "Nunito", "Segoe UI", sans-serif; }
+.find { position: absolute; left: 8px; top: 33px; box-sizing: border-box; width: 195px; height: 24px; padding: 0 9px; border: 1px solid #dba872; border-radius: 12px; background: #fff; color: #45413c; font: 12px "Nunito", "Segoe UI", sans-serif; user-select: text; -webkit-user-select: text; }
 .rows { position: absolute; left: 0; right: 0; top: 62px; bottom: 0; overflow-y: auto; padding: 0 8px 6px; scrollbar-width: thin; scrollbar-color: #e0964e transparent; }
 .row { display: flex; align-items: center; gap: 9px; box-sizing: border-box; width: 100%; height: 56px; margin: 0 0 5px; padding: 3px 9px 3px 4px; border: 1px solid #ecd3b5; border-radius: 9px; background: #fff; text-align: left; box-shadow: 0 1px 2px rgba(120,80,30,.18); }
 .row.on { border-color: #e56a00; box-shadow: 0 0 0 2px #ffb469; }
-.row img { width: 48px; height: 48px; border-radius: 7px; } .row div { flex: 1; min-width: 0; }
+.row img { width: 48px; height: 48px; border-radius: 7px; background: #fbead6; } .row div { flex: 1; min-width: 0; }
 .row b, .row small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .row b { font-size: 13px; } .row small { color: #77706a; font-size: 11px; }
 .free { padding: 2px 8px; border-radius: 9px; background: #e4f4e2; color: #20682a; font-weight: 800; font-size: 11px; }
 .none { padding: 40px 10px; text-align: center; font-weight: 700; }
 .acts { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 7px; padding: 8px; background: rgba(255,255,255,.9); }
 .btn { display: block; box-sizing: border-box; flex: 1; height: 34px; line-height: 32px; padding: 0 6px; border: 1px solid #d9b48a; border-radius: 9px; background: linear-gradient(#fff, #f7ead9); text-align: center; text-decoration: none; font-weight: 800; }
 .btn.go { flex: 2; border-color: #a84400; background: linear-gradient(#d96400, #b84c00); }
+.scr .btn { line-height: 32px; }
 .scr .btn.go { color: #fff; }
 .sheet { position: absolute; inset: 28px 0 50px; overflow-y: auto; padding: 8px 12px; background: rgba(255,250,243,.95); }
 .sheet p { margin: 0 0 7px; } .sheet a { color: #a84400; font-weight: 700; }
 .code { margin: 8px 0 8px; padding: 11px 4px; border: 2px dashed #e56a00; border-radius: 10px; background: #fff; text-align: center; font: 800 19px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .4px; user-select: all; -webkit-user-select: all; }
+.more { height: 40px; line-height: 40px; text-align: center; color: #6b645d; }
+.full, .fan img { background: #fbead6; }
 .sm { color: #6b645d; font-size: 11px; }

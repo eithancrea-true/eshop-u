@@ -26,13 +26,20 @@ from xml.sax.saxutils import escape
 import locale3ds as loc
 import themepack3ds as pack3ds
 import plays3ds
+import plaza3ds
+import plazashelf
 import themebody3ds
 import themes3ds
 import wallet3ds
 
 CACHE = os.path.join(themes3ds.FOLDER, '.cache')
 PRODUCT = 'CTR-M-EU%d%s'           # a pack's product code
+SIZE_MOST = 64 << 20                 # told for a whole pack: nobody downloads all of it
+TMDS = 40                           # a pack's last versions: it can change between two questions of a console
+PAST = 8                            # and what was in the last ones, for a visit that began before a change
+VISIT = 1800
 LOCK = threading.Lock()
+PINS = {}             # address -> [time, {title id: version}]: the packs as they were when its visit began
 CHECKED = {}          # address -> (theme id, time) of the last download code accepted
 packs_made = {}
 REGION = {}           # address -> the console's region, for the purchases and codes, which do not say it
@@ -59,13 +66,42 @@ def theme_files(theme):
     return files
 
 
+def open_plaza(theme):
+    """The two pictures of a Theme Plaza theme's page. The first time, the theme goes in its pack too."""
+    shown, new = plazashelf.prepare(theme, PRODUCT, print)
+    if new:
+        with LOCK:
+            make_packs()
+    return shown
+
+
+def bring(content, tid, p, log):
+    """The bytes of a content that is not here, made from the theme Theme Plaza has now. None if it cannot be."""
+    ident = content.theme['plaza']
+    try:
+        data = pack3ds.ncch(tid, plaza3ds.parts(ident), p['product'])
+        if hashlib.sha256(data).digest() == content.sha:
+            return data
+        log(f'  Theme Plaza {ident}: its author changed it, reading it again')       # the console would refuse it: next time
+        plazashelf.prepare(content.theme, PRODUCT, log, again=True)
+        with LOCK:
+            make_packs()
+    except plaza3ds.Off as e:
+        log(f'  Theme Plaza {ident}: no ({e.args[0]})')
+    return None
+
+
 def pack_version(tid, contents):
-    """A pack's version: one more each time what is in it changes (kept in tools/themes/versions.json)."""
-    path, known = os.path.join(themes3ds.FOLDER, 'versions.json'), {}
-    if os.path.isfile(path):
-        with open(path, encoding='utf-8') as f:
-            known = json.load(f)
-    key, now = f'{tid:016X}', hashlib.sha256(b''.join(hashlib.sha256(d).digest() for _, d in contents)).hexdigest()
+    """A pack's version: one more each time what is in it changes (kept in tools/themes/versions.json, or with the
+    consoles' data)."""
+    path, known = os.path.join(themes3ds.KEPT, 'theme_versions.json' if themes3ds.KEPT != themes3ds.FOLDER else 'versions.json'), {}
+    for place in dict.fromkeys((os.path.join(themes3ds.FOLDER, 'versions.json'), path)):      # it never goes back
+        if os.path.isfile(place):
+            with open(place, encoding='utf-8') as f:
+                for tid_, row in json.load(f).items():
+                    if row['version'] >= known.get(tid_, {}).get('version', 0):
+                        known[tid_] = row
+    key, now = f'{tid:016X}', hashlib.sha256(b''.join(pack3ds.sha(d) for _, d in contents)).hexdigest()
     if known.get(key, {}).get('sum') != now:
         known[key] = {'version': known.get(key, {}).get('version', 0) + 1, 'sum': now}
         with open(path + '.tmp', 'w', encoding='utf-8') as f:
@@ -76,33 +112,73 @@ def pack_version(tid, contents):
 
 def packs(region=None):
     """The packs of a region, or of all of them. {title id: {tmd, files {content id: data}, contents {index: (id, size)}, themes {index: theme}, version}}"""
+    if packs_made and (LOCK.locked() or time.time() - packs_made['looked'] < 1 and packs_made['at'][1:] == (plazashelf.stamp(), plazashelf.turn())):
+        # being made again, or just looked at: the ones there are
+        return {t: p for t, p in packs_made['packs'].items() if region in (None, p['region'])}
     with LOCK:
-        changed = themes3ds.changed()
-        if packs_made.get('at') == changed:
-            return {t: p for t, p in packs_made['packs'].items() if region in (None, p['region'])}
-        groups, result = {}, {}
-        for theme in themes3ds.themes(retired=True):
+        return make_packs(region)
+
+
+def renew(work):
+    """Changes the themes' folders with work(), and packs them again before anybody sees the change."""
+    with LOCK:
+        work()
+        make_packs()
+
+
+def make_packs(region=None):
+    changed = themes3ds.changed(), plazashelf.stamp(), plazashelf.turn()
+    if packs_made.get('at') != changed:
+        old, groups, result = packs_made.get('packs', {}), {}, {}
+        for theme in themes3ds.shop(retired=True):
             groups.setdefault(theme['id'] // 1000000, {})[theme['id'] % 1000000] = theme
         for number, themes in groups.items():
             if not 0 <= number <= 9 or not all(0 < i < 1024 for i in themes):
                 continue
-            held = {i: theme_files(t) for i, t in themes.items()}
-            icons = {t['id']: themes3ds.rgb565_tiled(themes3ds.picture(t, 'icon.png')) for t in themes.values()}
-            for shop, (base, letter, _) in pack3ds.PACKS.items():      # each region's HOME menu only sees its own
-                tid, code = base + number, PRODUCT % (number, letter)
-                contents = [(0, pack3ds.ncch(tid, pack3ds.index_files(themes, lambda t: icons[t['id']], shop), code))]
-                for index in range(1, max(themes) + 1):   # no gaps: an unused number holds a small filler
-                    contents.append((index, pack3ds.ncch(tid, held.get(index, {'empty': b'eShop-U'}), code)))
-                seed = b'eShop-U pack 2 %d' % number + (b'' if shop == 'USA' else b' ' + shop.encode())
-                version = pack_version(tid, contents)
-                result[f'{tid:016X}'] = {
-                    'region': shop, 'version': version, 'held': themes, 'themes': {i: t for i, t in themes.items() if not t.get('retired')}, 'code': code.replace('-', ''),
-                    'ticket': 0x0004 << 48 | int(hashlib.sha256(seed).hexdigest(), 16) % (1 << 47),
-                    'tmd': pack3ds.tmd(tid, version, contents),
-                    'files': {f'{pack3ds.content_id(i, d):08X}': d for i, d in contents},
-                    'contents': {i: (pack3ds.content_id(i, d), len(d)) for i, d in contents}}
+            # Theme Plaza's change with each one that somebody opens, the ones here hardly ever
+            sign = (plazashelf.stamp(), plazashelf.turn()) if any(t.get('plaza') for t in themes.values()) else changed[0]
+            tids = {shop: f'{base + number:016X}' for shop, (base, _, _) in pack3ds.PACKS.items()}
+            if all(t in old and old[t]['sign'] == sign for t in tids.values()):
+                result.update({t: old[t] for t in tids.values()})
+            else:
+                result.update(make_pack(number, themes, sign, old))
         packs_made.update(at=changed, packs=result)
-        return {t: p for t, p in result.items() if region in (None, p['region'])}
+    packs_made['looked'] = time.time()
+    return {t: p for t, p in packs_made['packs'].items() if region in (None, p['region'])}
+
+
+def make_pack(number, themes, sign, old):
+    """{title id: pack}: one for each region's HOME menu, which only sees its own."""
+    result, icons = {}, {}
+    held = {i: theme_files(t) for i, t in themes.items() if not t.get('plaza')}
+    listed = hashlib.sha256(repr([(i, t['name'], t.get('description')) for i, t in sorted(themes.items())]).encode()).hexdigest()
+    for shop, (base, letter, _) in pack3ds.PACKS.items():
+        tid, code = base + number, PRODUCT % (number, letter)
+        before = old.get(f'{tid:016X}')
+        if before and not held and before['listed'] == listed:         # only which ones are ready has changed
+            index = before['index']
+        else:
+            icons = icons or {t['id']: themes3ds.icon(t) for t in themes.values()}
+            index = pack3ds.ncch(tid, pack3ds.index_files(themes, lambda t: icons[t['id']], shop), code)
+        contents, filler = [(0, index)], pack3ds.ncch(tid, {'empty': b'eShop-U'}, code)
+        for i in range(1, max(themes) + 1):   # no gaps: an unused number, or a theme nobody has opened yet, holds a small filler
+            contents.append((i, plazashelf.content(themes[i], tid) or filler if themes.get(i, {}).get('plaza') else
+                             pack3ds.ncch(tid, held[i], code) if i in held else filler))
+        seed = b'eShop-U pack 2 %d' % number + (b'' if shop == 'USA' else b' ' + shop.encode())
+        ids = {i: pack3ds.content_id(i, d) for i, d in contents}
+        version = pack_version(tid, contents)
+        made = pack3ds.tmd(tid, version, contents)
+        now = {i: (ids[i], len(d)) for i, d in contents}
+        old_ones = before or {'tmds': {}, 'past': {}, 'indexes': {}}
+        indexes = dict([*((k, d) for k, d in old_ones['indexes'].items() if k != f'{ids[0]:08X}'), (f'{ids[0]:08X}', index)][-2:])
+        result[f'{tid:016X}'] = {
+            'past': dict([*old_ones['past'].items(), (version, now)][-PAST:]), 'indexes': indexes,
+            'sign': sign, 'listed': listed, 'index': index,
+            'region': shop, 'version': version, 'held': themes, 'themes': {i: t for i, t in themes.items() if not t.get('retired')}, 'code': code.replace('-', ''), 'product': code,
+            'ticket': 0x0004 << 48 | int(hashlib.sha256(seed).hexdigest(), 16) % (1 << 47),
+            'tmd': made, 'tmds': dict([*old_ones['tmds'].items(), (version, made)][-TMDS:]),
+            'files': {**indexes, **{f'{ids[i]:08X}': d for i, d in contents}}, 'contents': now}
+    return result
 
 
 def tag(name, value):
@@ -151,20 +227,43 @@ def account_status(asked, host, amount):
     return body + '<IVSSyncFlag>false</IVSSyncFlag><CountryAttribits>15</CountryAttribits>'
 
 
+def version_now(address, tid, p, index=None):
+    """The pack's version for this console: the one there was when its visit began, also if the pack changed since. The
+    HOME menu keeps the pack's list during the visit and leaves the shop ("could not obtain the data") when a theme says
+    another version. A theme that was not ready then (index) needs the new one."""
+    pin = PINS.get(address) if address else None
+    version = pin[1].get(tid) if pin and time.time() - pin[0] < VISIT else None
+    if version not in p['past']:
+        return p['version']
+    if index is not None and p['past'][version].get(index) != p['contents'][index]:
+        del pin[1][tid]
+        return p['version']
+    pin[0] = time.time()
+    return version
+
+
 def list_titles(asked):
-    currency = loc.currency()
-    found = [(t.upper(), packs()[t.upper()]) for t in asked.get('TitleId', []) if t.upper() in packs()]
+    currency, known, address = loc.currency(), packs(), asked.get('from')
+    found = [(t.upper(), known[t.upper()]) for t in asked.get('TitleId', []) if t.upper() in known]
+    if address and len(asked.get('TitleId', [])) > 1:         # a visit begins with all of them
+        for a in [a for a, v in PINS.items() if time.time() - v[0] > VISIT]:
+            del PINS[a]
+        PINS[address] = [time.time(), {tid: p['version'] for tid, p in found}]
     body = tag('ListResultTotalSize', len(found))
     for tid, p in found:
-        body += '<Titles>' + tag('TitleId', tid) + attribute('MaxUserFileSize', sum(s for _, s in p['contents'].values())) + \
-            attribute('Version', p['version']) + price(int(tid[-2:], 16) + 1, currency, 1) + '</Titles>'
+        body += '<Titles>' + tag('TitleId', tid) + attribute('MaxUserFileSize', min(sum(s for _, s in p['contents'].values()), SIZE_MOST)) + \
+            attribute('Version', version_now(address, tid, p)) + price(int(tid[-2:], 16) + 1, currency, 1) + '</Titles>'
     return body
 
 
-def list_sets(asked):
+def list_sets(asked, owned=frozenset(), row='Contents'):
     """The themes. With a download code the console looks for the code's kind (type_code) instead of a theme: it wants
     just that theme, of the type DATA_ITEM and with a price in GUNIT (what a code pays with), or it says 009-1204."""
-    currency = loc.currency()
+    currency, filters = loc.currency(), asked.get('filters', [])
+    # Theme Collection (get a theme again): only this console's, also the retired ones. With all of them there, it could
+    # not download any: they were not in its ticket
+    one = any(f.get('FilterType') == '==' and f.get('Name') in ('ITEM_CODE', 'sys.ItemCode') for f in filters)
+    mine = not one and any(f.get('Name') == 'PricingSelection' and f.get('Value') == 'RELEASED' for f in filters)
     names = asked.get('Attributes', [])
     rows = []
     texts = {v for k, part in asked.items() if k != 'from' for x in part for v in (x.values() if isinstance(x, dict) else [x])}
@@ -172,33 +271,62 @@ def list_sets(asked):
     last = CHECKED.get(asked.get('from'), (0, 0))
     if not coded and 'sys.ItemType' in names and time.time() - last[1] < 300:      # only the code screen asks for it
         coded = {last[0]}
+    known = packs()
     for tid in (packs(region_of(asked)) if coded else asked.get('TitleId', [])):
-        p = packs().get(tid.upper())
-        for index, theme in sorted(p['themes'].items()) if p else []:
+        p = known.get(tid.upper())
+        version = version_now(asked.get('from'), tid.upper(), p) if p else 0
+        held = {i: t for i, t in p['held'].items() if t['id'] in owned and not (t.get('plaza') and t.get('retired'))} if p else {}
+        for index, theme in sorted(({**p['themes'], **held} if one else held if mine and not coded else p['themes']).items()) if p else []:
             if coded and theme['id'] not in coded:
                 continue
             values = {'sys.ItemType': 'DATA_ITEM',
-                      'PUBLISHER_NAME': theme['author'], 'ITEM_CODE': f"{theme['id']:08d}", 'TitleVersion': p['version'],
+                      'PUBLISHER_NAME': theme['author'], 'ITEM_CODE': f"{theme['id']:08d}", 'TitleVersion': version,
                       'sys.ItemCode': f"{p['code']}{index:08d}", 'sys.AllowContentOverlap': 'N',
-                      'NewSince': int(os.path.getmtime(os.path.join(theme['path'], 'theme.json'))) * 1000,
+                      'NewSince': (theme.get('since') or int(os.path.getmtime(os.path.join(theme['path'], 'theme.json')))) * 1000,
                       'NA_FORMAT_VERSION': 1, 'MaxUserFileSize': p['contents'][index][1]}
             wanted = {'ITEM_CODE': values['ITEM_CODE'], 'sys.ItemCode': values['sys.ItemCode']}
             if any(f.get('FilterType') == '==' and f.get('Name') in wanted and wanted[f['Name']] != f.get('Value')
                    for f in asked.get('filters', [])):
                 continue
-            body = '<Contents>' + tag('TitleId', tid.upper()) + '<Contents><TitleIncluded>true</TitleIncluded>' + \
+            if one:
+                values['TitleVersion'] = version_now(asked.get('from'), tid.upper(), p, index)
+            if one and theme.get('plaza'):        # somebody is getting it: the download comes in some seconds
+                plaza3ds.soon(theme['plaza'])
+            body = f'<{row}>' + tag('TitleId', tid.upper()) + '<Contents><TitleIncluded>true</TitleIncluded>' + \
                 tag('ContentIndex', index) + '</Contents>'
             for name in names:
                 lang = name[-2:].lower() if name[-2:].lower() in loc.LANGS else None      # NA_NAME_ES...
                 value = loc.t(theme['name'], lang) if name.startswith('NA_NAME_') else index if name.startswith('NA_ICON_INDEX_') else \
                     loc.t(theme.get('description') or theme['name'], lang) if name.startswith('NA_DESCRIPTION_SHORT_') else \
-                    loc.t('Tema gratuito de eShop-U', lang) if name.startswith('NA_DISCLAIMER_') else values.get(name)
+                    (loc.t('Tema gratuito de eShop-U', lang) if not theme.get('from') else theme['from']) if name.startswith('NA_DISCLAIMER_') else values.get(name)
                 if value is not None:
                     body += attribute(name, value)
             # no age rating: ESRB and the others never rated these themes, so none is claimed
-            rows.append(body + (price(theme['id'], 'GUNIT', 0, 1) if coded else price(theme['id'], currency, 0)) + '</Contents>')
+            rows.append((theme['id'], body + (price(theme['id'], 'GUNIT', 0, 1) if coded else price(theme['id'], currency, 0)) + f'</{row}>'))
+    # (the filters say the order: All Themes wants the highest numbers first. Here: ours, the front page's two, and Theme
+    # Plaza's as they are in the catalogue, the most downloaded first)
+    if any(f.get('Name') == 'ITEM_CODE' and f.get('OrderByType') == 'descending' for f in asked.get('filters', [])):
+        first = [t['id'] for t, _ in plazashelf.front()]
+        rows.sort(key=lambda r: (0, 0, -r[0]) if r[0] // 1000000 == 9 else (1, first.index(r[0]), 0) if r[0] in first else (2, -(r[0] // 1000000), r[0]))
+    rows = [r[1] for r in rows]
     start, many = int((asked.get('ListResultOffset') or ['0'])[0]), int((asked.get('ListResultLimit') or ['200'])[0])
     return tag('ListResultTotalSize', len(rows)) + ''.join(rows[start:start + many])
+
+
+CARD_ROWS = ('Items', 'Contents', 'ECardItems')     # how the answer to ListECardItems may name its rows: see card_items
+CARD = {'try': 0, 'waiting': False}
+
+
+def card_items(asked, log):
+    """What a download code is worth: the console asks with the code's kind (ECardIdentifier, our type_code).
+    Nobody has written down this answer. It is taken to be like ListItems' (plays3ds.py); while no console has got a theme
+    with it, each new attempt uses the next form."""
+    if CARD['waiting']:
+        CARD['try'] = (CARD['try'] + 1) % len(CARD_ROWS)
+    CARD['waiting'], row = True, CARD_ROWS[CARD['try']]
+    body = list_sets(asked, row=row)
+    log(f"  code: kind {asked.get('ECardIdentifierKind')}, answered as {row}, {body.count('<TitleIncluded>')} theme(s)")
+    return body
 
 
 def content_sizes(asked):
@@ -212,6 +340,8 @@ def content_sizes(asked):
 
 def theme_code(theme):
     """The theme's download code: always the same, made like the programs'. The website shows it (site_themes.py)."""
+    if theme.get('plaza'):
+        return plaza3ds.code(theme['plaza'])
     return wallet3ds.auto_code(f"theme {theme['id']:08d}")
 
 
@@ -220,9 +350,18 @@ def type_code(theme):
     return f"{theme['id']:09d}"
 
 
-def by_code(code, region):
-    """(title id, pack, content index, theme) of a download code, or None."""
+def by_code(code, region, address, log):
+    """(title id, pack, content index, theme) of a download code, or None. Any theme of Theme Plaza has one: it comes in
+    the first time that somebody types it."""
     code = wallet3ds.clean(code)
+    ident = plaza3ds.of_code(code)
+    if ident:
+        try:
+            theme = plazashelf.add_by_code(ident, address)
+            open_plaza(theme)               # its size is told now
+        except plaza3ds.Off as e:
+            log(f'  Theme Plaza {ident}: its code cannot be used now ({e.args[0]})')
+            return None
     return next(((tid, p, i, t) for tid, p in packs(region).items() for i, t in p['themes'].items() if code and theme_code(t) == code), None)
 
 
@@ -308,9 +447,10 @@ def soap(service, body, host, log, shelf, address):
     if service == 'ecs' and device:
         shelf.seen(address, device)
     amount = shelf.balance(device) if device else 0      # play money, whole
-    answers = {('cas', 'ListTitlesEx'): list_titles, ('cas', 'ListContentSetsEx'): list_sets, ('cas', 'GetContentSizes'): content_sizes,
+    answers = {('cas', 'ListTitlesEx'): list_titles, ('cas', 'ListContentSetsEx'): lambda a: list_sets(a, shelf.owned(device) if device else ()), ('cas', 'GetContentSizes'): content_sizes,
                ('ecs', 'AccountGetETickets'): lambda a: tickets(a, shelf.owned(device), shelf.store), ('ecs', 'GetTaxes'): taxes, ('ecs', 'AccountCheckBalance'): lambda a: money(a, amount),
                ('ecs', 'CurrencyAccountsCheckBalance'): lambda a: money(a, amount),
+               ('cas', 'ListECardItems'): lambda a: card_items(a, log),
                ('cas', 'ListItems'): lambda a: plays3ds.list_items(a, tag, attribute),
                ('nus', 'GetSystemTitleHash'): lambda a: tag('TitleHash', SYSTEM_HASH), ('nus', 'GetSystemUpdate'): lambda a: no_update(a, host), ('ecs', 'GetAccountStatus'): lambda a: account_status(a, host, amount),
                ('ecs', 'AccountListETicketIds'): lambda a: '<ServiceStandbyMode>false</ServiceStandbyMode>' +
@@ -332,14 +472,16 @@ def answer(method, path, body, host, log, shelf, address, session):
         except (ET.ParseError, StopIteration, IndexError, ValueError) as e:
             log(f'  {m.group(1)}: bad request ({type(e).__name__})')
             return 400, '', 'text/plain'
-    m = re.fullmatch(r'/ccs/download/(\w{16})/(?:(tmd)(?:\.\d+)?|(\w{8}))', path)
+    m = re.fullmatch(r'/ccs/download/(\w{16})/(?:(tmd)(?:\.(\d{1,5}))?|(\w{8}))', path)
     if m:
         p = packs().get(m.group(1).upper())
-        data = p and (p['tmd'] if m.group(2) else p['files'].get(m.group(3).upper()))
+        data = p and (p['tmds'].get(int(m.group(3) or 0), p['tmd']) if m.group(2) else p['files'].get(m.group(4).upper()))
+        if isinstance(data, pack3ds.Later):
+            data = bring(data, int(m.group(1), 16), p, log)
         return (200, data, 'application/octet-stream') if data else (404, b'', 'text/plain')
     form = urllib.parse.parse_qs(body.decode('latin-1')) if path.startswith('/ninja/') else {}
     region = REGION.get(address) or loc.region()
-    coded = by_code((form.get('card_number') or [''])[0], region) if form else None
+    coded = by_code((form.get('card_number') or [''])[0], region, address, log) if form else None
     if coded and path == '/ninja/ws/redeemable_card/!check':
         tid, p, index, theme = coded
         size = {'title_id': tid, 'content_size': p['contents'][index][1], 'title_version': p['version']}
@@ -363,6 +505,7 @@ def answer(method, path, body, host, log, shelf, address, session):
             log('  no such theme here')
             return 404, json.dumps({'error': {'code': '2404', 'message': loc.t('eShop-U: tema no encontrado')}}), 'application/json'
         kept = shelf.add(session, address, got)
+        CARD['waiting'] = False
         log(f'  themes got: {got}' + ('' if kept else ', but the console is not known: not in its ticket'))
         if not kept:
             return 400, json.dumps({'error': {'code': '3010', 'message': loc.t('eShop-U: vuelve a abrir la Tienda de Temas')}}), 'application/json'

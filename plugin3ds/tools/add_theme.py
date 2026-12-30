@@ -80,7 +80,7 @@ def add(path, permission, source='', name='', author='', description='', music='
     shot = Image.open(io.BytesIO(files['preview.png'])).convert('RGB')
     if shot.width < 400 or shot.height < 480:
         raise ValueError('preview.png must have both screens (400x480 or 412x480)')
-    known = themes3ds.themes(every=True)
+    known = [t for t in themes3ds.themes(every=True) if not os.path.basename(t['path']).startswith('panel-')]
     if any(t['name'] == name and t['author'] == author for t in known):
         raise ValueError('this theme is already here')
     number = max([t['id'] for t in known], default=9000000) + 1

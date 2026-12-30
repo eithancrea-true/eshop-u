@@ -30,7 +30,7 @@ def modules(start='dev_server'):
     return sorted(seen)
 
 
-SKIP = re.compile(r'(^|/)(__pycache__|\.cache|[^/]*\.(pem|key|log|tmp|pyc|bak)|dev_data[^/]*|\.git[^/]*)(/|$)')
+SKIP = re.compile(r'(^|/)(__pycache__|\.cache|[^/]*\.(pem|key|log|tmp|pyc|bak)|dev_data[^/]*|panel-\d+(\.new)?|panel\.stamp|\.git[^/]*)(/|$)')
 
 
 def files(folder, to):
@@ -48,7 +48,7 @@ def main():
     store = folders[0] if folders else next(p for p in (os.path.join(ROOT, 'global'), os.path.join(ROOT, 'shop'))
                                                   if os.path.isfile(os.path.join(p, 'catalog.json')))
     rows = [(os.path.join(P3, 'tools', n + '.py'), f'plugin3ds/tools/{n}.py') for n in modules()]
-    rows.append((os.path.join(ROOT, 'server', 'mii3ds.py'), 'server/mii3ds.py'))
+    rows += [(os.path.join(ROOT, 'server', n + '.py'), f'server/{n}.py') for n in ('mii3ds', 'theme3ds', 'cia3ds')]     # (theme3ds: Theme Plaza's)
     rows += [(os.path.join(P3, 'tools', 'make_cert.sh'), 'plugin3ds/tools/make_cert.sh'),
              (os.path.join(P3, 'plugin3ds-release.3gx'), 'plugin3ds/plugin3ds-release.3gx'),
              (os.path.join(P3, 'app', 'eshopu-config.cia'), 'plugin3ds/app/eshopu-config.cia'),
@@ -67,7 +67,7 @@ def main():
     items = [it for it in data.get('items3ds') or [] if it['id'] not in without]
     catalog = {'title': 'eShop-U', 'items3ds': items}
     if os.path.basename(os.path.normpath(store)) != 'global':     # the global store's news come from where it is published
-        catalog.update({k: data[k] for k in ('news', 'telop3ds', 'miis3ds') if data.get(k)})
+        catalog.update({k: data[k] for k in ('news', 'telop3ds', 'miis3ds', 'themes3ds') if data.get(k)})
         for pic in sorted(set(re.findall(r'"(/img/[^"?]+)', json.dumps(catalog.get('news') or [])))):
             if os.path.isfile(os.path.join(store, *pic.strip('/').split('/'))):
                 rows.append((os.path.join(store, *pic.strip('/').split('/')), 'store' + pic))
@@ -76,6 +76,11 @@ def main():
         for pic in [it.get('icon'), it.get('banner'), *(it.get('screens') or [])]:
             if pic and pic.startswith('/img/'):
                 rows.append((os.path.join(store, *pic.strip('/').split('/')), 'store' + pic))
+    for t in catalog.get('themes3ds') or []:
+        t['permission'] = 'yes' if t.get('permission') else ''        # the owner's notes stay on this PC
+        if t['permission'] and (not t.get('off') or t.get('was')):
+            rows.append((os.path.join(store, 'files', os.path.basename(t['file'])), 'store/files/' + os.path.basename(t['file'])))
+            rows += [(os.path.join(store, *t[k].strip('/').split('/')), 'store' + t[k]) for k in ('top', 'bottom', 'icon')]
     total = 0
     with tarfile.open(OUT, 'w:gz', compresslevel=6) as tar:
         def add(rel, data, mode, when):
