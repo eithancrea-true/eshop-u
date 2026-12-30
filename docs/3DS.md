@@ -94,9 +94,43 @@ A program that fails is tried up to five times. The list is in `sd:/eshopu/later
 
 While Theme Shop or Badge Arcade is on, the console always says that there are no system updates. Turn both off in eShop-U Config to look for them.
 
-### If the console does not start after installing the patches
+## If something fails
+
+First, open **eShop-U Config** and install its newest version if it offers one. Then choose **Install everything**, wait until it ends and restart the console. That solves most of these problems.
+
+| What you see | What to do |
+|---|---|
+| **Error 007-2670** when the eShop opens, or the normal eShop opens | The plugin is not running: [see the steps](#error-007-2670-or-the-normal-eshop-opens) |
+| **Error 007-2001** when the eShop opens | The server took too long to answer or sent something wrong. Wait a minute and open the eShop again |
+| **Error 005-4069** when the eShop opens | Versions before 1.6.3 failed on consoles whose country is not Mexico. Update the plugin |
+| **Error 005-4270** when buying plays in Badge Arcade | Its purchases are not set up. Update eShop-U Config to 1.6.4 or newer, choose **Update** next to **Badge Arcade** and restart |
+| The console stops with an error when **Add funds** opens, or freezes when you press HOME in the eShop | Version 1.6.0 did this. Update the plugin |
+| **Add funds** cannot be installed in eShop-U Config | Open the eShop, enter **Add funds** once, and go back to eShop-U Config |
+| The Theme Shop "could not obtain the data" | Consoles from Europe, Australia and Japan need 1.6.2 or newer: update, choose **Install everything** and restart |
+| The console always says there are no system updates | It is normal while Theme Shop or Badge Arcade is on: [System updates](#system-updates) |
+| Nintendo Zone or Badge Arcade cannot be installed | They only work on consoles from the Americas. Badge Arcade also needs the game with its 1.3.1 update |
+| The console does not start after installing the patches | [Remove the patches](#the-console-does-not-start-after-installing-the-patches) |
+
+With your own server, see also [its list of problems](OWN_SERVER_3DS.md#if-something-fails).
+
+### Error 007-2670, or the normal eShop opens
+
+The console is still trying the old eShop, usually because the plugin is not installed or not turned on. Pretendo and Nimbus alone do not open the eShop.
+
+1. In **eShop-U Config**, choose **Install everything** and wait until it ends. **eShop plugin** must show a version number.
+2. Press L + Down + SELECT and check that **Plugin Loader** is on. It can turn itself off if the battery runs out.
+3. Hold SELECT while turning the console on, and check that **Enable loading external FIRMs and modules** and **Enable game patching** are on.
+4. In Nimbus, choose Pretendo. Then restart the console and open the eShop again.
+
+If it still fails, turn on **Debug** in eShop-U Config and open the eShop. If a small text with the plugin's version appears, the plugin is running and the problem is likely the connection: try another network. If it does not appear, the plugin is not loading: update Luma3DS and repeat the steps.
+
+### The console does not start after installing the patches
 
 Nothing is written to the console's NAND memory. Turn it off, put the SD card in a PC and delete the patches listed in the [app's guide](../plugin3ds/app/README.md#patches).
+
+### Ask for help
+
+[Open an issue](https://github.com/eithancrea-true/eshop-u/issues) with the error code, your console's model and region, the Luma3DS version and a photo of eShop-U Config's main screen. Do not send the patch files of your SD card: [some identify your console](#privacy).
 
 ## Privacy
 
