@@ -94,16 +94,32 @@ h2 { font-size: 28px; letter-spacing: -.01em; margin: 0 0 20px; font-weight: 900
 .steps ol { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .steps li { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
 .steps li b { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: #fff; background: #f2506e; font-size: 18px; }
+.steps li > div { min-width: 0; }
+.steps-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 20px; }
+.steps-top h2 { margin: 0; }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--chip); }
+.tabs[hidden], .panel[hidden], .tabbed .panel-h { display: none; }
+.tabs button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 800; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .14); }
+.steps .panel-h { font-size: 20px; margin: 20px 0 12px; }
+.steps .links { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.qr { display: block; width: 150px; height: 150px; margin-top: 12px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 12px; image-rendering: pixelated; }
 .steps h3 { margin: 4px 0 4px; font-size: 17px; }
 .steps p { margin: 0; color: var(--muted); font-size: 15px; }
 code { font: 13px/1.5 ui-monospace, Consolas, monospace; background: var(--code); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; color: var(--ink); }
 .link { font-weight: 800; text-decoration: none; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-/* screenshot */
-.shot { padding: 24px 0 40px; }
-.shot figure { margin: 0 auto; max-width: 720px; }
-.shot img { display: block; width: 100%; height: auto; border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .45); }
-.shot figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 12px; }
+/* the two consoles */
+.consoles { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 16px 0 40px; }
+.console { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
+.console > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.console-text { display: flex; flex-direction: column; flex: 1; padding: 20px 24px 24px; }
+.console h2 { margin: 0 0 10px; font-size: 24px; }
+.console ul { margin: 0 0 16px; padding: 0 0 0 20px; color: var(--muted); flex: 1; }
+.console li { margin: 0 0 6px; }
+.console li::marker { color: #f2506e; }
+.console .link { align-self: flex-start; }
+.beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; font-weight: 800; letter-spacing: 0; }
 
 /* faq */
 .faq { padding: 24px 0 64px; max-width: 760px; margin: 0 auto; }
@@ -133,11 +149,15 @@ details p { margin: 0; padding: 0 20px 18px; color: var(--muted); }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #f2506e; outline-offset: 3px; }
 
 @media (max-width: 760px) {
+  .consoles { grid-template-columns: 1fr; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1; padding: 10px 8px; }
   .steps ol { grid-template-columns: 1fr; }
   .bar { padding: 14px 16px; }
   main { padding: 0 16px; }
   .logo { height: 32px; }
-  .bar-links a[href="#faq"] { display: none; }
+  .bar-links a { white-space: nowrap; }
+  .bar-links a[href="#faq"], .bar-links a[href="/codes/"], .bar-links a[href^="https://github"] { display: none; }      /* they are at the foot too */
   .hero { padding-top: 32px; }
   .btn { width: 100%; justify-content: center; }
   .support { flex-direction: column; text-align: center; }

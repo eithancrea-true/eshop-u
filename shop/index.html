@@ -15,10 +15,10 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbf7f4">
-  <title>eShop-U</title>
-  <meta name="description" content="eShop-U brings the Wii U eShop back with homebrew apps and Aroma plugins.">
+  <title>eShop-U: the Wii U and Nintendo 3DS eShop, back with homebrew</title>
+  <meta name="description" content="eShop-U brings the Wii U and Nintendo 3DS eShop back with homebrew apps, plugins and themes.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
-  <link rel="stylesheet" href="/site/portal.css?v=5">
+  <link rel="stylesheet" href="/site/portal.css?v=6">
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -41,8 +41,8 @@
   <main>
     <section class="hero">
       <img class="hero-icon" src="/site/icon.svg" alt="" width="112" height="112">
-      <h1 data-t="hero_title">The Wii U eShop, back with homebrew.</h1>
-      <p class="lead" data-t="hero_lead">eShop-U is an Aroma plugin that reopens your console's own eShop with homebrew apps, plugins, news and reviews, looking just like the original store.</p>
+      <h1 data-t="hero_title">The Wii U and 3DS eShop, back with homebrew.</h1>
+      <p class="lead" data-t="hero_lead">eShop-U reopens your console's own Nintendo eShop with free homebrew, news and reviews. On the 3DS, the Theme Shop and more come back too.</p>
       <div class="actions">
         <a class="btn primary" href="/store/" data-choose="1"><span data-t="open_store">Open the store</span><i class="arr" aria-hidden="true"></i></a>
         <a class="btn discord" href="https://discord.gg/D8XMxQVWC" target="_blank" rel="noopener"><span data-t="join_discord">Join the Discord</span></a>
@@ -51,30 +51,71 @@
       <p class="tiny" data-t="unofficial">Unofficial fan project, not affiliated with Nintendo. Homebrew only.</p>
     </section>
 
-    <section class="steps" aria-labelledby="steps-h">
-      <h2 id="steps-h" data-t="steps_title">Three steps</h2>
-      <ol>
-        <li><b>1</b><div><h3 data-t="s1_t">Set up your Wii U</h3><p data-t="s1_p">You need Aroma, Mocha and Inkay (Pretendo Network).</p></div></li>
-        <li><b>2</b><div><h3 data-t="s2_t">Add the plugin</h3><p><span data-t="s2_p">Download eshop-u.wps from Releases and copy it to</span> <code>sd:/wiiu/environments/aroma/plugins/</code></p></div></li>
-        <li><b>3</b><div><h3 data-t="s3_t">Open the eShop</h3><p data-t="s3_p">Restart the console and open the eShop. The store loads with no setup.</p></div></li>
-      </ol>
-      <a class="link" href="https://github.com/eithancrea-true/eshop-u/releases/latest" target="_blank" rel="noopener"><span data-t="download">Download the latest release</span> &rarr;</a>
+    <section class="consoles" aria-label="Wii U, Nintendo 3DS">
+      <article class="console">
+        <img src="/site/gamepad.jpg" alt="eShop-U on a Wii U GamePad" loading="lazy" width="1200" height="900">
+        <div class="console-text">
+          <h2>Wii U</h2>
+          <ul>
+            <li data-t="w1">Homebrew apps and Aroma plugins, installed from the eShop</li>
+            <li data-t="w2">Reviews and ratings shared by every console</li>
+            <li data-t="w3">Classic eShop videos, news and a wish list</li>
+          </ul>
+          <a class="link" href="/store/"><span data-t="see_wiiu">See the Wii U store</span> &rarr;</a>
+        </div>
+      </article>
+      <article class="console">
+        <img src="/site/3ds-photo.jpg" alt="eShop-U on a Nintendo 3DS" loading="lazy" width="1000" height="753">
+        <div class="console-text">
+          <h2>Nintendo 3DS <span class="beta">Beta</span></h2>
+          <ul>
+            <li data-t="d1">Homebrew by category, installed to the HOME Menu</li>
+            <li data-t="d2">The HOME Menu's Theme Shop, with free themes</li>
+            <li data-t="d3">Badge Arcade and Nintendo Zone (Americas), and special Miis</li>
+          </ul>
+          <a class="link" href="/3ds/"><span data-t="see_3ds">See the 3DS store</span> &rarr;</a>
+        </div>
+      </article>
     </section>
 
-    <section class="shot">
-      <figure>
-        <img src="/site/gamepad.jpg" alt="eShop-U running on a Wii U GamePad" loading="lazy" width="1280" height="720">
-        <figcaption data-t="shot_cap">eShop-U on a Wii U GamePad.</figcaption>
-      </figure>
+    <section class="steps" id="install" aria-labelledby="steps-h">
+      <div class="steps-top">
+        <h2 id="steps-h" data-t="steps_title">How to install it</h2>
+        <div class="tabs" role="tablist" aria-labelledby="steps-h" hidden>
+          <button type="button" role="tab" id="tab-wiiu" aria-controls="steps-wiiu" aria-selected="true">Wii U</button>
+          <button type="button" role="tab" id="tab-3ds" aria-controls="steps-3ds" aria-selected="false">Nintendo 3DS</button>
+        </div>
+      </div>
+      <div class="panel" id="steps-wiiu" role="tabpanel" aria-labelledby="tab-wiiu">
+      <h3 class="panel-h">Wii U</h3>
+      <ol>
+        <li><b>1</b><div><h3 data-t="s1_t">Set up your Wii U</h3><p><span data-t="s1_p">You need Aroma, Mocha and Inkay (Pretendo Network).</span></p></div></li>
+        <li><b>2</b><div><h3 data-t="s2_t">Add the plugin</h3><p><span data-t="s2_p">Download eshop-u.wps from Releases and copy it to</span> <code>sd:/wiiu/environments/aroma/plugins/</code></p></div></li>
+        <li><b>3</b><div><h3 data-t="s3_t">Open the eShop</h3><p><span data-t="s3_p">Restart the console and open the eShop. The store loads with no setup.</span></p></div></li>
+      </ol>
+      <a class="link" href="https://github.com/eithancrea-true/eshop-u/releases/latest" target="_blank" rel="noopener"><span data-t="download">Download the latest release</span> &rarr;</a>
+      </div>
+      <div class="panel" id="steps-3ds" role="tabpanel" aria-labelledby="tab-3ds">
+      <h3 class="panel-h">Nintendo 3DS</h3>
+      <ol>
+        <li><b>1</b><div><h3 data-t="t1_t">Set up your 3DS</h3><p><span data-t="t1_p">You need Luma3DS and Nimbus (Pretendo Network), with Pretendo chosen in Nimbus. In Luma's settings (hold SELECT while turning it on), enable:</span> <code>Enable loading external FIRMs and modules</code> <code>Enable game patching</code></p></div></li>
+        <li><b>2</b><div><h3 data-t="t2_t">Install eShop-U Config</h3><p><span data-t="t2_p">In FBI, open Remote Install, choose Scan QR Code and point the camera at this code. Or install eshopu-config.cia from Releases.</span><img class="qr" src="/site/qr-eshopu-config.png" alt="QR code of eShop-U Config for FBI" width="225" height="225" loading="lazy"></p></div></li>
+        <li><b>3</b><div><h3 data-t="t3_t">Install everything</h3><p><span data-t="t3_p">Open eShop-U Config, choose Install everything and fix what it shows. Leave with START, which restarts the console, and open the Nintendo eShop.</span></p></div></li>
+      </ol>
+      <p class="links"><a class="link" href="https://github.com/eithancrea-true/eshop-u/releases/latest" target="_blank" rel="noopener"><span data-t="download2">Download the latest release</span> &rarr;</a>
+      <a class="link" href="https://github.com/eithancrea-true/eshop-u/blob/main/docs/3DS.md" target="_blank" rel="noopener"><span data-t="guide3ds">3DS guide and solutions</span> &rarr;</a></p>
+      </div>
     </section>
 
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h" data-t="faq_title">Questions</h2>
-      <details><summary data-t="q1">What is eShop-U?</summary><p data-t="a1">A plugin for the Aroma environment that opens the Wii U's own eShop applet and shows a homebrew store in it: apps, Aroma plugins, your installed games, archived eShop videos, news, reviews and a wish list.</p></details>
+      <details><summary data-t="q1">What is eShop-U?</summary><p data-t="a1">A fan project that reopens the Nintendo eShop of the Wii U and the Nintendo 3DS as a homebrew store. On the Wii U it is an Aroma plugin; on the 3DS, a Luma3DS plugin with an app that installs it. The shop you open is the console's own.</p></details>
       <details><summary data-t="q2">Can I get paid games with it?</summary><p data-t="a2">No. eShop-U only installs homebrew. Commercial titles are refused, and the balance is a simulation: no real money is ever charged.</p></details>
-      <details><summary data-t="q3">Do I need a PC or a server?</summary><p data-t="a3">No. The plugin comes with a default store. A PC is only needed if you want to run a store of your own with your own apps and users.</p></details>
-      <details><summary data-t="q4">Can I browse the store from my PC?</summary><p data-t="a4">Yes. Open the store here, and on any app press "Send to Wii U": the console on the same network offers to open it.</p></details>
-      <details><summary data-t="q5">Where do I get help or report a bug?</summary><p data-t="a5">Join the Discord, or open an issue on GitHub.</p></details>
+      <details><summary data-t="q3">Do I need a PC or a server?</summary><p data-t="a3">No. Both consoles use the default store with no setup. A PC is only needed if you want to run a store of your own with your own apps and users.</p></details>
+      <details><summary data-t="q4">Can I browse the store from my PC?</summary><p data-t="a4">Yes, both of them. In the Wii U store, press "Send to Wii U" on any app: the console on the same network offers to open it.</p></details>
+      <details><summary data-t="q6">Does it work on my 3DS?</summary><p data-t="a6">The 3DS version is in beta. It is confirmed on American consoles and on European New 3DS XL and New 2DS XL; Japanese consoles are not confirmed yet. Consoles whose region was changed may not work.</p></details>
+      <details><summary data-t="q7">Can I go back to Nintendo's eShop?</summary><p data-t="a7">Yes. On the 3DS, change Store in eShop-U Config. On the Wii U, turn eShop-U off in the plugin menu (L + Down + SELECT).</p></details>
+      <details><summary data-t="q5">Where do I get help or report a bug?</summary><p data-t="a5">Join the Discord and open a ticket in #help, or open an issue on GitHub.</p></details>
     </section>
 
     <section class="support" aria-labelledby="support-h">
@@ -119,6 +160,6 @@
     <a href="https://buymeacoffee.com/eithancrea" target="_blank" rel="noopener">Buy Me a Coffee</a>
   </footer>
 
-  <script src="/site/portal.js?v=6"></script>
+  <script src="/site/portal.js?v=7"></script>
 </body>
 </html>

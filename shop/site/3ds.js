@@ -1,5 +1,6 @@
 // eShop-U for 3DS (web): a two-screen store for 3DS homebrew, laid out like the 3DS eShop.
-// Catalogue: Universal-DB (https://db.universal-team.net), read live; every download links to the author's file.
+// Catalogue: Universal-DB (https://db.universal-team.net), read live, whose downloads link to the author's file, and the
+// store's own 3DS programs ("items3ds" of catalog.json), which this site serves.
 // The screens are drawn here and in 3ds.css, measured from the 3DS eShop running eShop-U; every icon is our own drawing.
 (function () {
   var DB = 'https://db.universal-team.net/data/full.json';
@@ -16,7 +17,7 @@
       cinfo: { charts: 'Charts\nSee the most popular titles or the latest updates. Pick a chart.', arrivals: 'Recent Arrivals\nCheck out the newest titles and the latest updates.',
         recent: 'Recent Arrivals\nCheck out the newest titles and the latest updates.', find: 'Search\nType a name, author or kind, narrow it down by category or file type, then touch Search.',
         stars: 'The titles with the most stars on GitHub.', updated: 'The titles updated most recently.', created: 'The newest titles in the catalogue.',
-        search: 'Titles that match your search.', wish: 'Titles you added with the notepad button on their page.', hist: 'Titles you downloaded here, latest first.', list: 'Titles in this list.',
+        search: 'Titles that match your search.', wish: 'Titles you added with the notepad button on their page.', hist: 'Titles you downloaded here, latest first.', list: 'Titles in this list.', own: 'Programs published by eShop-U, downloaded from its own server.',
         game: 'Homebrew games made by the community: platformers, puzzles, ports and much more.', utility: 'Tools to manage and customise your system.',
         app: 'Everyday apps: readers, clients, players and more.', emulator: 'Emulators to play classic systems on your 3DS.',
         media: 'Music, video, picture and drawing apps.', 'save-tool': 'Managers to back up and edit your save data.', plugin: 'Luma3DS plugins that add features to games.' },
@@ -54,15 +55,15 @@
         web: ['eShop-U Website', 'Back to the eShop-U home page.'] },
       zfit: 'Fit', zpx: 'Real pixels', full: 'Full', short: 'Short', cleared: 'Done.', emptyWish: 'Your Wish List is empty. Add titles with the notepad button on their page.', emptyHist: 'You have not downloaded anything here yet.',
       wishAdd: 'Add to Wish List', wishDel: 'Remove from Wish List',
-      about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew, not affiliated with Nintendo.\n\nThis web version is not finished yet. A version of this store that runs on the 3DS itself is being worked on.\n\nThe catalogue comes from Universal-DB, and every file downloads from its author\u2019s own page.',
-      c: { game: 'Games', utility: 'Utilities', app: 'Apps', emulator: 'Emulators', media: 'Media', 'save-tool': 'Save Tools', plugin: 'Plugins' },
+      about: 'eShop-U for 3DS is an unofficial fan store for 3DS homebrew, not affiliated with Nintendo.\n\nThis is the web version. The same store also opens on the 3DS itself, with the eShop-U plugin.\n\nMost of the catalogue comes from Universal-DB, and those files download from their author\u2019s own page. The programs published by eShop-U download from its own server.',
+      c: { own: 'From eShop-U', game: 'Games', utility: 'Utilities', app: 'Apps', emulator: 'Emulators', media: 'Media', 'save-tool': 'Save Tools', plugin: 'Plugins' },
       c1: { game: 'Game', utility: 'Utility', app: 'App', emulator: 'Emulator', media: 'Media', 'save-tool': 'Save tool', plugin: 'Plugin' } },
     es: { news: 'Noticias', noNews: 'Por ahora no hay noticias.', all: 'Todas', charts: 'Rankings', arrivals: 'Novedades', sCat: 'Categoría', sKind: 'Tipo de archivo', results: function (n) { return 'Resultados de la búsqueda: ' + n; },
       lists: { stars: 'Más populares', updated: 'Últimas actualizaciones', created: 'Programas nuevos' },
       cinfo: { charts: 'Rankings\nMira los programas más populares o los últimos actualizados. Elige un ranking.', arrivals: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.',
         recent: 'Novedades\nDescubre lo más nuevo del catálogo y las últimas actualizaciones.', find: 'Buscar\nEscribe un nombre, autor o tipo, filtra por categoría o tipo de archivo y toca Buscar.',
         stars: 'Los programas con más estrellas en GitHub.', updated: 'Los programas actualizados más recientemente.', created: 'Los programas más nuevos del catálogo.',
-        search: 'Los programas que coinciden con tu búsqueda.', wish: 'Los programas que agregaste con el botón de la libreta de su página.', hist: 'Lo que descargaste aquí, lo más reciente primero.', list: 'Los programas de esta lista.',
+        search: 'Los programas que coinciden con tu búsqueda.', wish: 'Los programas que agregaste con el botón de la libreta de su página.', hist: 'Lo que descargaste aquí, lo más reciente primero.', list: 'Los programas de esta lista.', own: 'Programas publicados por eShop-U, que se descargan de su propio servidor.',
         game: 'Juegos homebrew hechos por la comunidad: plataformas, puzles, ports y mucho más.', utility: 'Herramientas para administrar y personalizar tu consola.',
         app: 'Aplicaciones para el día a día: lectores, clientes, reproductores y más.', emulator: 'Emuladores para jugar a sistemas clásicos en tu 3DS.',
         media: 'Programas de música, video, imágenes y dibujo.', 'save-tool': 'Gestores para respaldar y editar tus partidas guardadas.', plugin: 'Plugins de Luma3DS que añaden funciones a los juegos.' },
@@ -100,8 +101,8 @@
         web: ['Web de eShop-U', 'Volver a la página principal de eShop-U.'] },
       zfit: 'Ajustar', zpx: 'Píxeles reales', full: 'Completa', short: 'Corta', cleared: 'Listo.', emptyWish: 'Tu lista de deseos está vacía.\nAgrega programas con el botón de la libreta de su página.', emptyHist: 'Todavía no descargaste nada aquí.',
       wishAdd: 'Agregar a la lista de deseos', wishDel: 'Quitar de la lista de deseos',
-      about: 'eShop-U para 3DS es una tienda no oficial de homebrew para 3DS, hecha por fans. No tiene relación con Nintendo.\n\nEsta versión web todavía no está terminada. Se está trabajando en una versión de esta tienda que funcione en la propia 3DS.\n\nEl catálogo viene de Universal-DB y cada archivo se descarga de la página de su autor.',
-      c: { game: 'Juegos', utility: 'Utilidades', app: 'Aplicaciones', emulator: 'Emuladores', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugins' },
+      about: 'eShop-U para 3DS es una tienda no oficial de homebrew para 3DS, hecha por fans. No tiene relación con Nintendo.\n\nEsta es la versión web. La misma tienda se abre también en la propia 3DS, con el plugin eShop-U.\n\nCasi todo el catálogo viene de Universal-DB, y esos archivos se descargan de la página de su autor. Los programas publicados por eShop-U se descargan de su propio servidor.',
+      c: { own: 'De eShop-U', game: 'Juegos', utility: 'Utilidades', app: 'Aplicaciones', emulator: 'Emuladores', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugins' },
       c1: { game: 'Juego', utility: 'Utilidad', app: 'Aplicación', emulator: 'Emulador', media: 'Multimedia', 'save-tool': 'Partidas guardadas', plugin: 'Plugin' } }
   };
   function L() { return TX[document.documentElement.lang] || TX.en; }
@@ -153,10 +154,15 @@
   }
 
   // ---------- data ----------
+  var catalog = fetch('../catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
   function load() {
-    fetch(DB, { cache: 'default' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-      var ids = eshopIds(d);
-      all = d.filter(function (x) {
+    Promise.all([
+      fetch(DB, { cache: 'default' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { return null; }),
+      catalog
+    ]).then(function (got) {
+      var d = got[0] || [], own = ownItems(got[1]), ids = eshopIds(d);
+      if (!got[0] && !own.length) throw new Error('no catalogue');
+      all = own.concat(d.filter(function (x) {
         var sys = (x.systems || []).map(function (s) { return String(s).toLowerCase(); });
         if (sys.indexOf('3ds') < 0) return false;
         for (var i = 0; i < (x.categories || []).length; i++) if (SKIP[x.categories[i]]) return false;
@@ -180,9 +186,10 @@
           color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#e98a2b', desc: x.description || '', long: x.long_description || x.description || '',
           cats: x.categories || [], stars: x.stars || 0, updated: x.updated || '', version: x.version || '', license: x.license_name || '',
           files: files, page: safeUrl(x.download_page), source: safeUrl(x.source), slug: x.slug, created: x.created || '', eshop: ids[x.slug] || 0 };
-      }).filter(function (x) { return x.files.length; });   // only titles with a file to download
+      }).filter(function (x) { return x.files.length; }));  // only titles with a file to download
       var byStars = sorted(all, 'stars');
       big = [{ k: 'stars', items: byStars }, { k: 'updated', items: sorted(all, 'updated') }];
+      if (own.length) big.push({ k: 'own', items: sorted(own, 'created') });
       CATS.forEach(function (c) {
         var items = byStars.filter(function (x) { return x.cats.indexOf(c) >= 0; });
         if (items.length) big.push({ k: c, items: items });
@@ -195,6 +202,17 @@
       visit('open');
     }).catch(function () { failed = true; render(); });
   }
+  // The store's own programs, with the same names and numbers as in the console's store (plugin3ds/tools/store3ds.py)
+  function ownItems(c) {
+    return ((c && c.items3ds) || []).filter(function (i) { return i && i.id && i.name && /\.cia$/i.test(i.file || ''); }).map(function (i) {
+      var tid = /^[0-9a-f]{16}$/i.test(i.title_id || '') ? parseInt(i.title_id.slice(8, 14), 16) : 0, git = /^https:\/\/github\.com\//i.test(i.url || '');
+      return { own: true, title: i.name, author: i.publisher || 'Homebrew', icon: i.icon ? siteUrl(i.icon) : '', image: '', color: '#e98a2b',
+        desc: i.description || '', long: i.description || '', cats: [i.category || 'app'], stars: 0, updated: i.updated || '', version: i.version || '',
+        license: i.license || '', files: [{ name: i.file, url: siteUrl('/files/' + encodeURIComponent(i.file)), size: i.size || 0, kind: 'cia', inner: '', ch: '', own: true }],
+        page: git ? '' : safeUrl(i.url), source: git ? safeUrl(i.url) : safeUrl(i.code), slug: 'own0-' + i.id, created: i.created || '', eshop: tid ? 50010000000000 + tid : 0 };
+    });
+  }
+  function siteUrl(p) { return new URL('..' + p, location.href.split('#')[0]).href; }
   // The 3DS store's number of each title (the same rules as plugin3ds/tools/build_catalog.py): only titles with
   // a .cia and an ID of their own are there, and that number is what its QR code carries.
   function eshopIds(raw) {
@@ -316,6 +334,7 @@
   var STARG = '<path d="M' + star5() + 'z" stroke="#fff" stroke-width=".14" stroke-linejoin="round"/>';
   // category: light and dark colour, symbol (the same as in the console's store)
   var CAT = {
+    own: ['#ff8a5c', '#a02c9c', '<path fill-rule="evenodd" d="M-.34-.42V-.56a.34.34 0 0 1 .68 0V-.42H.66L.8.9H-.8L-.66-.42zM-.18-.42H.18V-.56a.18.18 0 0 0-.36 0zM-.36-.12V.26a.36.36 0 0 0 .72 0V-.12H.14V.26a.14.14 0 0 1-.28 0V-.12z"/>'],
     updated: ['#ffb228', '#f05c00', STARG], stars: ['#ffb228', '#f05c00', STARG],
     game: ['#ff6a6e', '#c81834', '<path fill-rule="evenodd" d="M-.6-.52H.6C.9-.52.95-.2.98.2 1 .5.86.63.68.63.45.63.4.4.3.36h-.6C-.4.4-.45.63-.68.63-.86.63-1 .5-.98.2-.95-.2-.9-.52-.6-.52zM-.55-.3v.17h-.17v.18h.17v.17h.18V.05h.17v-.18h-.17V-.3z"/><g fill="#d63a50"><circle cx=".46" cy="-.24" r=".1"/><circle cx=".46" cy=".16" r=".1"/><circle cx=".26" cy="-.04" r=".1"/><circle cx=".66" cy="-.04" r=".1"/></g>'],
     app: ['#58baff', '#1260ce', '<rect x="-.86" y="-.86" width=".78" height=".78" rx=".2"/><rect x=".08" y="-.86" width=".78" height=".78" rx=".2"/><rect x="-.86" y=".08" width=".78" height=".78" rx=".2"/><rect x=".08" y=".08" width=".78" height=".78" rx=".2"/>'],
@@ -418,8 +437,7 @@
 
   // News: the notices the global panel publishes for the 3DS or for both consoles (catalog.json), in the console's dialog
   var news = [], nsel = 0;
-  fetch('../catalog.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; })
-    .then(function (d) { news = ((d && d.news) || []).filter(function (n) { return n && (n.target === '3ds' || n.target === 'all'); }); })
+  catalog.then(function (d) { news = ((d && d.news) || []).filter(function (n) { return n && (n.target === '3ds' || n.target === 'all'); }); })
     .catch(function () { news = []; });
   function newsTx(n) { var t = n.i18n && n.i18n[document.documentElement.lang]; return { title: (t && t.title) || n.title || '', body: (t && t.body) || n.body || '', date: n.date || '' }; }
   function renderNews() {
@@ -628,7 +646,7 @@
     var kinds = x.files.map(function (f) { return (f.inner || f.kind).toUpperCase(); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(' / ');
     function kv(k, v) { return v ? '<div class="dc-k"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>' : ''; }
     top.innerHTML = sbar() + '<div class="t-body dt-top"><div class="dt-ttl"><span>' + esc(x.title) + '</span></div><div class="dt-cv">' + icon(x, 'big') + '</div>' +
-      '<div class="dt-r a"><b><i class="st">★</i> ' + esc(stars(x.stars)) + ' <small>' + esc(T.gh) + '</small></b><small>' + esc(x.author) + '</small></div>' +
+      '<div class="dt-r a"><b><i class="st">★</i> ' + (x.own ? 'eShop-U' : esc(stars(x.stars)) + ' <small>' + esc(T.gh) + '</small>') + '</b><small>' + esc(x.author) + '</small></div>' +
       '<div class="dt-r b">' + esc(T.platf) + '</div><div class="dt-r c"><span>' + esc(T.rel) + '</span><span>' + esc(relYMD(x.created || x.updated)) + '</span></div>' + balance() + '</div>';
     var on = prefs.wish.indexOf(x.slug) >= 0;
     bottom.innerHTML = '<div class="bt dt2">' + sheet('<div class="dc-desc' + (dexp ? '' : ' clamp') + '">' + esc(x.long) + '</div><button class="dc-exp" data-exp="1" aria-label="+"></button><hr>' +
@@ -657,14 +675,14 @@
   }
   // ---------- the real download, in the background while the animation plays ----------
   // The file hosts send no CORS headers, so it comes through the eShop-U worker, which passes on only
-  // Universal-DB's own download links. When it's done, Save File hands over the file at once; if anything
+  // Universal-DB's own download links (the store's own programs come straight from this site). When it's done, Save File hands over the file at once; if anything
   // fails (or the file is huge, or the browser is too old), Save File is the plain link to the author's file.
   var DLPROXY = 'https://api.nshop-u.com/dl?u=', BGMAX = 256 * 1048576;
   function bgFetch(d) {
     if (!window.fetch || !window.Blob || !window.URL || !URL.createObjectURL || (d.f.size && d.f.size > BGMAX)) return;
     var ac = window.AbortController ? new AbortController() : null, b = { state: 'loading', got: 0, total: d.f.size || 0, ac: ac };
     d.bg = b;
-    fetch(DLPROXY + encodeURIComponent(d.f.url), ac ? { signal: ac.signal } : {}).then(function (r) {
+    fetch(d.f.own ? d.f.url : DLPROXY + encodeURIComponent(d.f.url), ac ? { signal: ac.signal } : {}).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       b.total = +r.headers.get('Content-Length') || b.total;
       // the catalogue had no size: use the real one, if the first row hasn't started yet
