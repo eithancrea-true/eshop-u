@@ -79,3 +79,4 @@ scripts/package_server*.py
 
 # Tests: kept on the owner's PC
 /tests/
+server/web_stats.py

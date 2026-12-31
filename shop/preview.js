@@ -1,7 +1,7 @@
 (function () {
   var body = document.body;
   var redirectForWiiU = body.getAttribute('data-wiiu-redirect') === '1';
-  // Clean page URLs (index.html only): eshop-u.surge.sh/title/<id> shows the shop at #title/<id>.
+  // Clean page URLs (index.html only): nshop-u.com/title/<id> shows the shop at #title/<id>.
   // Surge serves this page (as 200.html) for any path that is not a file.
   var usePaths = body.getAttribute('data-paths') === '1';
   // The folder the store lives in ('/store'): its pages are /store/title/<id>, /store/search...

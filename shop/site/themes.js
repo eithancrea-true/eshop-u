@@ -2,7 +2,7 @@
 // eShop-U's own are in themes/themes.json (plugin3ds/tools/site_themes.py and the global panel); Theme Plaza's come from its
 // API through API, a page at a time, and their pictures and files straight from themeplaza.art.
 (function () {
-  var API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://' + location.hostname + ':8681/eshopu/plaza/web' : 'https://eshop-u-reviews.mirnuvikiara.workers.dev/themes';
+  var API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://' + location.hostname + ':8681/eshopu/plaza/web' : 'https://api.nshop-u.com/themes';
   var PLAZA = 'https://themeplaza.art/';
   var TX = {
     en: { shop: 'Theme Shop', wel: 'Welcome to the Theme Shop', sub: function (n) { return n === 1 ? '1 free theme' : n.toLocaleString('en') + ' free themes'; }, find: 'Search by name or author',

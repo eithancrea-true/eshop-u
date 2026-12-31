@@ -73,7 +73,7 @@
         var now = new Date().getTime();
         if (now - last > 4000) {
           localStorage.setItem('eshopu.pc_event_' + what, String(now));
-          new Image().src = 'https://eshop-u-reviews.mirnuvikiara.workers.dev/event?user=' + encodeURIComponent(PC_GUEST) +
+          new Image().src = 'https://api.nshop-u.com/event?user=' + encodeURIComponent(PC_GUEST) +
             '&name=PC%20Guest&what=' + encodeURIComponent(what) + '&id=' + encodeURIComponent(item) + '&t=' + now;
         }
       } catch (e) {}
@@ -1151,7 +1151,7 @@
       // Wii U uses its same-origin local server; the plugin relays byte ranges to the Worker.
       if (!PC_WEB && ARCHIVE_PROXY) return '/__archive__' + streamPath;
       var mediaScheme = location.protocol === 'https:' ? 'https:' : 'http:';
-      return mediaScheme + '//eshop-u-archive-stream.mirnuvikiara.workers.dev' + streamPath;
+      return mediaScheme + '//api.nshop-u.com' + streamPath;
     }
     return 'https://kanzashi-movie-wup.cdn.nintendo.net/m/' + name.toLowerCase();
   }
@@ -3641,14 +3641,14 @@
   //  - Homebrew App Store apps and the default store's apps: global reviews, shared by every console
   //    (the plugin forwards them to the eShop-U reviews server).
   //  - A store on someone's own server: its own programs' reviews stay on that server.
-  var GLOBAL_SITE = 'eshop-u.surge.sh';
-  var REVIEWS_API = 'https://eshop-u-reviews.mirnuvikiara.workers.dev';
+  var GLOBAL_SITE = /^(nshop-u\.com|eshop-u\.surge\.sh)$/;      // the second one: its copy, for older plugins
+  var REVIEWS_API = 'https://api.nshop-u.com';
   var REV = {};          // item id -> server answer { me, reviews }
   var RVF = null;        // review form state
   function ident() { return '&pid=' + (PID || '') + '&user=' + encodeURIComponent((PLUG && PLUG.user) || ''); }
   function revGlobal(id) {
     var it = byId[id];
-    return data.site === GLOBAL_SITE || /^hb:/.test(id) || !!(it && (it.hb || it.global));
+    return GLOBAL_SITE.test(data.site) || /^hb:/.test(id) || !!(it && (it.hb || it.global));
   }
   function revApi(what, q, done, global) {
     var x = new XMLHttpRequest(), url;
@@ -3755,7 +3755,7 @@
     }
   }
   function loadRates() {
-    if (data.site !== GLOBAL_SITE) revApi('ratings', 'x=1', function (r) { if (r && r.ok) { RATES = r.r || {}; showRates(); } });
+    if (!GLOBAL_SITE.test(data.site)) revApi('ratings', 'x=1', function (r) { if (r && r.ok) { RATES = r.r || {}; showRates(); } });
     // This request needs the plugin bridge; boot() runs before findPlugin() completes.
     revApi('ratings', 'x=1', function (r) { if (r && r.ok) { GRATES = r.r || {}; showRates(); } }, true);
   }

@@ -2,18 +2,20 @@
 # eShop-U's 3DS server on a machine on the internet (Ubuntu 24.04 or newer). As root:
 #   ./install.sh eshopu.duckdns.org        (or the machine's public IP address)
 # Your own server, with its own accounts and without the global store's news and programs:
-#   OWN=1 ./install.sh store.example.com     (STORE=http://eshop-u.surge.sh too, to add the global ones)
+#   OWN=1 ./install.sh store.example.com     (STORE=http://nshop-u.com too, to add the global ones)
 # Again with a newer package: updates it; the consoles' data and the certificate stay.
 # WEB=80 ./install.sh ...  also answers a website's Theme Shop page there, without TLS (it needs a Theme Plaza key).
-# The 3DS speaks TLS 1.1 at most, so it needs its own port 443: no Cloudflare or other web front in between.
+# BEHIND=8444 ./install.sh ...  listens only inside the machine: a web server on port 443 passes the consoles on
+# (nginx: stream, proxy_protocol), so a website can live on the same machine.
+# The 3DS speaks TLS 1.1 at most, so it needs a port 443 without Cloudflare or another front that opens its TLS.
 set -euo pipefail
 host="${1:-}"
 [[ "$host" =~ ^[A-Za-z0-9.-]{4,25}$ ]] || { echo "usage: $0 <name or IP address, 25 characters at most>"; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "Run it as root (sudo)."; exit 1; }
 if [ "${OWN:-}" = 1 ]; then role=""; ACCOUNTS="${ACCOUNTS:-}"; STORE="${STORE:-}"; else role="--global"; fi
-STORE="${STORE-http://eshop-u.surge.sh}"         # the published store: its news and 3DS programs
+STORE="${STORE-http://nshop-u.com}"         # the published store: its news and 3DS programs
 SHARE=/var/lib/eshopu-public                     # the same, when the owner's panel runs on this machine
-ACCOUNTS="${ACCOUNTS-https://eshop-u-reviews.mirnuvikiara.workers.dev}"
+ACCOUNTS="${ACCOUNTS-https://api.nshop-u.com}"
 APP=/opt/eshop-u-3ds; DATA=/var/lib/eshop-u-3ds
 if [ -e "$SHARE/catalog.json" ]; then stores="--store $SHARE"; else stores="${STORE:+--store $STORE }--store $APP/store"; fi
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -39,7 +41,7 @@ Wants=network-online.target
 [Service]
 User=eshopu
 Environment=ESHOPU_DATA=$DATA/data.json ESHOPU_LOG= PYTHONDONTWRITEBYTECODE=1
-ExecStart=/usr/bin/python3 -u $APP/plugin3ds/tools/dev_server.py $role --host $host --port 443 --cert $DATA/cert --accounts "$ACCOUNTS" $stores${WEB:+ --web $WEB}
+ExecStart=/usr/bin/python3 -u $APP/plugin3ds/tools/dev_server.py $role --host $host --port 443 --cert $DATA/cert --accounts "$ACCOUNTS" $stores${WEB:+ --web $WEB}${BEHIND:+ --behind $BEHIND}
 Restart=always
 RestartSec=3
 AmbientCapabilities=CAP_NET_BIND_SERVICE

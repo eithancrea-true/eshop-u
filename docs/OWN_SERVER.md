@@ -1,6 +1,6 @@
 # Running your own eShop-U server
 
-An own server is optional: the plugin already uses `eshop-u.surge.sh` by default. To host your own apps, users and reviews, you need a PC with Python 3.
+An own server is optional: the plugin already uses `nshop-u.com` by default. To host your own apps, users and reviews, you need a PC with Python 3.
 
 For the Nintendo 3DS eShop, see [OWN_SERVER_3DS.md](OWN_SERVER_3DS.md).
 

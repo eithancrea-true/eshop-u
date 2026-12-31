@@ -136,7 +136,7 @@
   // ---------- visits: anonymous counts for the owner's panel (3DS traffic) ----------
   // A random id kept by this browser, the action and the title; no account, no search text, no IP (the
   // server keeps the country only). Skipped with Do Not Track and when the page runs on this PC (testing).
-  var VISITS = 'https://eshop-u-reviews.mirnuvikiara.workers.dev/visit';
+  var VISITS = 'https://api.nshop-u.com/visit';
   function visitId() {
     try {
       var v = localStorage.getItem('eshopu3ds_vid');
@@ -659,7 +659,7 @@
   // The file hosts send no CORS headers, so it comes through the eShop-U worker, which passes on only
   // Universal-DB's own download links. When it's done, Save File hands over the file at once; if anything
   // fails (or the file is huge, or the browser is too old), Save File is the plain link to the author's file.
-  var DLPROXY = 'https://eshop-u-reviews.mirnuvikiara.workers.dev/dl?u=', BGMAX = 256 * 1048576;
+  var DLPROXY = 'https://api.nshop-u.com/dl?u=', BGMAX = 256 * 1048576;
   function bgFetch(d) {
     if (!window.fetch || !window.Blob || !window.URL || !URL.createObjectURL || (d.f.size && d.f.size > BGMAX)) return;
     var ac = window.AbortController ? new AbortController() : null, b = { state: 'loading', got: 0, total: d.f.size || 0, ac: ac };

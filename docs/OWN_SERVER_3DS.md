@@ -74,7 +74,7 @@ python plugin3ds/tools/dev_server.py --host 192.168.1.20:8443 --cert plugin3ds/t
 |---|---|
 | `--host` | The address from step 1, exactly as you will type it on the console |
 | `--cert` | The folder from step 2 |
-| `--store` | Where your news and apps come from: your store's folder, or the address of a published store. Repeat it to join several, for example `--store shop --store http://eshop-u.surge.sh` to add the global ones |
+| `--store` | Where your news and apps come from: your store's folder, or the address of a published store. Repeat it to join several, for example `--store shop --store http://nshop-u.com` to add the global ones |
 | `--accounts ""` | No eShop-U accounts: each console keeps its own wish list and history on your server, and consoles cannot be linked |
 | `--port` | Only if the server must listen on a port other than the address's |
 | `--names` | Your other names, if they are not `samurai.`, `ccif.` and `eou.` in front of the address: `--names SAMURAI,CCIF,EOU`, with their port |
@@ -190,7 +190,7 @@ Your server can send its own Miis to StreetPass Mii Plaza. They arrive as specia
 
 The plugin leaves them in the Plaza when somebody opens the eShop with your server. The Plaza needs StreetPass turned on. Each console receives a Mii once, and again if you change it. Up to 8 can be sent at the same time; the others stay **Paused**.
 
-- With `--store http://eshop-u.surge.sh`, the global store's Miis are sent too.
+- With `--store http://nshop-u.com`, the global store's Miis are sent too.
 - Anybody can turn them off, or receive them at once, under **Special Miis** in eShop-U Config.
 - The panel's pictures are drawn by Nintendo's Mii Studio website: it needs internet, and only the numbers of the face are sent. Everything else works without it.
 - Use your own characters.
@@ -242,7 +242,7 @@ The name has 25 characters at most (18 for Nintendo Zone), and its subdomains (`
 | Setting | What it does |
 |---|---|
 | `OWN=1` | Your own server: no accounts, and only the news and programs in the package. Without it, the machine is set up as eShop-U's global server |
-| `STORE=http://eshop-u.surge.sh` | Adds the news and programs of a published store |
+| `STORE=http://nshop-u.com` | Adds the news and programs of a published store |
 | `ACCOUNTS=https://…` | An accounts server |
 
 The installer creates a certificate and a service without administrator rights that starts with the machine, and keeps a daily copy of the consoles' data for two weeks.

@@ -746,14 +746,34 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def proxied(sock):
+    """Reads the line "PROXY TCP4 <who> <here> <port> <port>" that nginx sends before the connection's own data."""
+    line = b''
+    while not line.endswith(b'\r\n'):
+        c = sock.recv(1)
+        if not c or len(line) > 107:
+            raise ValueError('no PROXY line')
+        line += c
+    part = line.decode('latin-1').split()
+    if part[:1] != ['PROXY']:
+        raise ValueError('no PROXY line')
+    return (part[2], int(part[4])) if len(part) == 6 else None
+
+
 class Server(http.server.ThreadingHTTPServer):
     """Each connection's TLS greeting runs in its own thread, so a slow console does not hold up the others."""
     daemon_threads = True
     tls = None
     zone = None
+    behind = False
 
     def finish_request(self, request, address):
         request.settimeout(30)
+        if self.behind:         # nginx says first who is calling (PROXY protocol)
+            try:
+                address = proxied(request) or address
+            except (OSError, ValueError):
+                return
         request.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         try:
             request = self.tls.wrap_socket(request, server_side=True)
@@ -835,6 +855,8 @@ def main():
     ap.add_argument('--names', default='', metavar='SAMURAI,CCIF,EOU', help='the other names of this server, with their port')
     ap.add_argument('--global', dest='is_global', action='store_true', help='this is the global server (shown in "About")')
     ap.add_argument('--web', type=int, default=0, metavar='PORT', help="answer the website's Theme Shop on this port, without TLS")
+    ap.add_argument('--behind', type=int, default=0, metavar='PORT',
+                    help='listen only on this port of this machine: a web front there passes the connections of --port on (PROXY protocol)')
     ap.add_argument('--no-zone', action='store_true', help='without the Nintendo Zone pages')
     ap.add_argument('--proxy-samurai', action='store_true')
     ap.add_argument('--accounts', default='http://127.0.0.1:8799',
@@ -848,7 +870,9 @@ def main():
     port = a.port or int((a.host.split(':') + ['8443'])[1])
     host = a.host or f'127.0.0.1:{port}'
     local = host.startswith('127.')
-    srv = Server(('127.0.0.1' if local else '0.0.0.0', port), Handler)
+    inner = local or a.behind
+    srv = Server(('127.0.0.1' if inner else '0.0.0.0', a.behind or port), Handler)
+    srv.behind = bool(a.behind)
     srv.public_host = host
     locale3ds.SERVER.update(kind='Global' if a.is_global else 'Propio', host=host)
     srv.names = {k: service_name(k, host) for k in ('samurai', 'ccif', 'eou')}
@@ -871,7 +895,7 @@ def main():
     panelthemes3ds.watch(srv.stores, log)
     plazashelf.watch(themesoap3ds.open_plaza, log)
     if a.web:
-        door = http.server.ThreadingHTTPServer(('127.0.0.1' if local else '0.0.0.0', a.web), Web)
+        door = http.server.ThreadingHTTPServer(('127.0.0.1' if inner else '0.0.0.0', a.web), Web)
         threading.Thread(target=door.serve_forever, daemon=True).start()
     themesoap3ds.packs()      # packing the themes takes seconds: the eShop's first request gave up (error 007-2001)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

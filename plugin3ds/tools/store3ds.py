@@ -1,7 +1,7 @@
 """What the store owner writes in the eShop-U admin panel, for the 3DS eShop: news, the grey bar's text and own apps.
 
 A source is a store folder (shop/ of your own server, or the owner's global/ folder), or the address of a
-published store such as http://eshop-u.surge.sh. All of them have the same layout:
+published store such as http://nshop-u.com. All of them have the same layout:
 
     catalog.json   "news" (target 3ds/all), "telop3ds" (one message per line), "items3ds" (own 3DS apps)
     files/, img/   the apps' .cia files and pictures

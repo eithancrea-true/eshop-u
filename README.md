@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://eshop-u.surge.sh">Website</a> ·
-  <a href="https://eshop-u.surge.sh/store/">Store</a> ·
+  <a href="https://nshop-u.com">Website</a> ·
+  <a href="https://nshop-u.com/store/">Store</a> ·
   <a href="https://discord.gg/D8XMxQVWC">Discord</a> ·
   <a href="https://buymeacoffee.com/eithancrea">Buy Me a Coffee</a>
 </p>
@@ -73,7 +73,7 @@ More pictures in the [3DS guide](docs/3DS.md#good-to-know).
 - **Global reviews:** stars and comments on Homebrew App Store apps and the default store's apps are shared by every console, signed with your account and Mii.
 - Dark mode and orange, blue, green, Pretendo purple, and Protarium red accent themes.
 - A built-in updater can download the latest stable plugin release and stage it for a safe restart.
-- **Default store** at `http://eshop-u.surge.sh`, ready with no setup, plus global apps and news for every user.
+- **Default store** at `http://nshop-u.com`, ready with no setup, plus global apps and news for every user.
 - **Your own server** with an **admin portal**: users, blocks, apps, news, reviews, and a store notice.
 
 Current plugin release: **1.7.0**. See [the release notes](CHANGELOG.md) for changes in this version.
@@ -90,7 +90,7 @@ For a ready-to-run PC server, download `eshop-u-server-v1.7.0.zip` from [Release
 
 1. Download `eshop-u.wps` from [Releases](https://github.com/eithancrea-true/eshop-u/releases) (or build it, see below).
 2. Copy it to `sd:/wiiu/environments/aroma/plugins/` and restart the console.
-3. Open the eShop. It opens the default store, `eshop-u.surge.sh`, with no setup.
+3. Open the eShop. It opens the default store, `nshop-u.com`, with no setup.
 
 The first time the console is online, the plugin gets the original eShop look by itself: it downloads
 the store's images (personal use, from a public archive of the original eShop) and reads the background
@@ -162,7 +162,7 @@ If you own any of this material and want it removed, open an issue and it will b
 
 eShop-U is free and made in spare time. If you'd like to help it keep growing, you can
 [buy me a coffee](https://buymeacoffee.com/eithancrea). More about the project at
-[eshop-u.surge.sh](https://eshop-u.surge.sh).
+[nshop-u.com](https://nshop-u.com).
 
 ## License
 

@@ -17,4 +17,4 @@ if [ -n "${DUCKDNS_TOKEN:-}" ]; then python3 -u duckdns.py "$HOST" "${SAMURAI:-}
 unset DUCKDNS_TOKEN
 exec python3 -u plugin3ds/tools/dev_server.py --global --host "$HOST$suffix" --port 8443 --cert "$DATA/cert" \
     --names "${SAMURAI:-samurai.$HOST}$suffix,${CCIF:-ccif.$HOST}$suffix,${EOU:-eou.$HOST}$suffix" \
-    --accounts "${ACCOUNTS:-https://eshop-u-reviews.mirnuvikiara.workers.dev}" --store "${STORE:-http://eshop-u.surge.sh}" --store store
+    --accounts "${ACCOUNTS:-https://api.nshop-u.com}" --store "${STORE:-http://nshop-u.com}" --store store
