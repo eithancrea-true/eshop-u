@@ -35,13 +35,13 @@
 
 // The global eShop-U server (the default). Builds can override these with -D.
 #ifndef ESHOPU_NINJA_HOST
-#define ESHOPU_NINJA_HOST "eshopu.duckdns.org"
+#define ESHOPU_NINJA_HOST "3ds.nshop-u.com"
 #endif
 #ifndef ESHOPU_SAMURAI_URL   // must start with "https://samurai" (the eShop classifies hosts by prefix)
-#define ESHOPU_SAMURAI_URL "https://samurai.eshopu.duckdns.org"
+#define ESHOPU_SAMURAI_URL "https://samurai.3ds.nshop-u.com"
 #endif
 #ifndef ESHOPU_CCIF_URL      // must start with "https://ccif"
-#define ESHOPU_CCIF_URL "https://ccif.eshopu.duckdns.org"
+#define ESHOPU_CCIF_URL "https://ccif.3ds.nshop-u.com"
 #endif
 
 // Room in the eShop for each address (length of Nintendo's original string).
@@ -79,7 +79,7 @@ static inline const char *eshopuCfgError(int err)
 // The global server after it moved (eshopu_moved.h); no host: the address of this build. ESHOPU_SERVER_NUMBER is the
 // move this build already knows: raise it with the three addresses above.
 #ifndef ESHOPU_SERVER_NUMBER
-#define ESHOPU_SERVER_NUMBER 0
+#define ESHOPU_SERVER_NUMBER 1
 #endif
 static struct { unsigned long number; char host[ESHOPU_MAX_HOST + 1]; } eshopuMoved = {ESHOPU_SERVER_NUMBER, ""};
 static inline int eshopuServerCustom(EshopuServer *s, const char *host, const char *samurai, const char *ccif);

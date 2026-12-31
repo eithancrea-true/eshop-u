@@ -370,11 +370,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pass
         return body
 
+    @property
+    def site(self):
+        """This server under the name that the console asked for (Site): an old address goes on giving the old names."""
+        name = (self.headers.get('Host') or '').partition(':')[0].lower()
+        return next((s for s in self.server.sites[1:] if s.has(name)), self.server.sites[0])
+
     def do_GET(self):
         zone = self.server.zone
         if zone and self.command == 'GET' and self.path.startswith(('/zone/', '/ds/service/')):   # Nintendo Zone
             path, _, query = self.path.partition('?')          # the query has data of the console: not logged
             code, kind, body = zone.answer(path, query) or (404, 'text/html', b'')
+            if self.site is not self.server.sites[0] and kind.startswith('text/'):
+                body = body.replace(zone.base.encode(), f'https://{self.site.host}/zone'.encode())
             log(f'Zone {code} {path[:100]}')
             return self.send_body(code, body, kind)
         log(f'GET {self.headers.get("Host")}{self.path}  UA={unnamed(self.headers.get("User-Agent"))}  Accept={self.headers.get("Accept")}')
@@ -384,7 +392,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if extra_h and verbose:
             log(f'  headers {extra_h}')
         locale3ds.read(self.path, self.headers.get('User-Agent'))
-        base = self.server.samurai_base
+        base = self.site.base
         q = dict(urllib.parse.parse_qsl(self.path.split('?', 1)[1] if '?' in self.path else ''))
         store = self.server.store
         body = b''
@@ -394,7 +402,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 log(f'  fields {sorted(urllib.parse.parse_qs(body.decode("latin-1"), keep_blank_values=True))}')
             elif body and verbose and '!open' not in path and '/services/' not in path:   # (those carry the console's identity)
                 log(f'  body {body[:300]!r}')
-        r = themesoap3ds.answer(self.command, path, body, self.server.public_host, log, self.server.shelf, self.client_address[0], self.session_id())
+        r = themesoap3ds.answer(self.command, path, body, self.site.host, log, self.server.shelf, self.client_address[0], self.session_id())
         if r:
             return self.send_body(*r)
         r = '!purchase' in path and plays3ds.purchase(path, urllib.parse.parse_qs(body.decode('latin-1')), self.who(store), store.wallets, log)
@@ -558,7 +566,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if ans is not None:
             return self.send_body(200, json.dumps(ans, ensure_ascii=False))
         if path == '/ninja/ws/service_hosts':   # where the eShop finds each of its servers: all of them are this one
-            rows = [{'name': n, 'origin_fqdn': self.server.names[h], 'cdn_fqdn': self.server.names[h]}
+            rows = [{'name': n, 'origin_fqdn': self.site.names[h], 'cdn_fqdn': self.site.names[h]}
                     for n, h in (('EOU', 'eou'), ('CCIF', 'ccif'), ('SAMURAI_CTR', 'samurai'))]
             return self.send_body(200, json.dumps({'services': {'service': rows}}))
         parts = path.strip('/').split('/')          # only plain names: nothing outside tools/mock can be read
@@ -714,7 +722,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if (self.headers.get('User-Agent') or '').startswith('MINT'):   # the purchase applet, opened from the HOME menu
                 now = cfg['session_config']['server_time']
                 cfg['session_config'].update({
-                    'id': sid, 'pid': 1, 'account_id': 'eShop-U', 'mii': {'name': 'eShop-U', 'icon_url': self.server.samurai_base + '/i/cat-app-icon.jpg'},
+                    'id': sid, 'pid': 1, 'account_id': 'eShop-U', 'mii': {'name': 'eShop-U', 'icon_url': self.site.base + '/i/cat-app-icon.jpg'},
                     'shop_account_initialized': False, 'device_link_updated': False, 'shared_titles_last_modified': now, 'age': 25,
                     'devices': {'device': [{'name': 'CTR', 'id': 4, 'initial_device_account_id': '0', 'npns_ready': True}]},
                     'parental_controls': {'parental_control': [{'device': 'CTR', 'type': k, 'value': 0}
@@ -726,7 +734,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             items = []
             for item, t in store.wish_ids(self.who(store)):
                 cid = title_of(self.server.catalog, item)
-                title = (self.server.catalog.title(cid, self.server.samurai_base) or {}).get('title') if cid else None
+                title = (self.server.catalog.title(cid, self.site.base) or {}).get('title') if cid else None
                 if title:   # only titles the 3DS eShop has (Wii U-only items stay on the Wii U)
                     items.append({'index': len(items) + 1, 'title': title,
                                   'registered_date': datetime.datetime.fromtimestamp(t).strftime('%Y-%m-%d')})
@@ -822,6 +830,18 @@ def service_name(prefix, host):
     return long if len(long) <= room else f'{prefix}-' + ''.join('%02x' % int(x) for x in name.split('.')) + f'.nip.io{port}'
 
 
+class Site:
+    """An address of this server and the names of its services."""
+    def __init__(self, host, names=''):
+        self.host = host
+        self.names = dict(zip(('samurai', 'ccif', 'eou'), names.split(','), strict=True)) if names else \
+            {k: service_name(k, host) for k in ('samurai', 'ccif', 'eou')}
+        self.base = 'https://' + self.names['samurai']
+
+    def has(self, name):
+        return name == self.host.partition(':')[0].lower() or any(name == n.partition(':')[0].lower() for n in self.names.values())
+
+
 def start_zone(srv, folder, port):
     """Nintendo Zone's pages (nzone/zone3ds.py). Its app only knows port 443: with another one, a second door is opened."""
     try:
@@ -853,6 +873,8 @@ def main():
     ap.add_argument('--verbose', action='store_true', help='log headers and bodies (they include private tokens)')
     ap.add_argument('--slow', type=int, default=0, metavar='KB', help='send programs at this many KB/s (to look at the download screen)')
     ap.add_argument('--names', default='', metavar='SAMURAI,CCIF,EOU', help='the other names of this server, with their port')
+    ap.add_argument('--also', action='append', default=[], metavar='ADDRESS',
+                    help='an earlier address that still reaches this server: its consoles go on using it (repeatable)')
     ap.add_argument('--global', dest='is_global', action='store_true', help='this is the global server (shown in "About")')
     ap.add_argument('--web', type=int, default=0, metavar='PORT', help="answer the website's Theme Shop on this port, without TLS")
     ap.add_argument('--behind', type=int, default=0, metavar='PORT',
@@ -875,10 +897,8 @@ def main():
     srv.behind = bool(a.behind)
     srv.public_host = host
     locale3ds.SERVER.update(kind='Global' if a.is_global else 'Propio', host=host)
-    srv.names = {k: service_name(k, host) for k in ('samurai', 'ccif', 'eou')}
-    if a.names:
-        srv.names = dict(zip(('samurai', 'ccif', 'eou'), a.names.split(','), strict=True))
-    srv.samurai_base, srv.proxy_samurai = 'https://' + srv.names['samurai'], a.proxy_samurai
+    srv.sites = [Site(host, a.names)] + [Site(h) for h in a.also]
+    srv.proxy_samurai = a.proxy_samurai
     srv.verbose, srv.slow = a.verbose or local, a.slow
     srv.store = Store(a.accounts)
     srv.shelf = Shelf(srv.store)
@@ -903,7 +923,8 @@ def main():
     ctx.set_ciphers('ALL:@SECLEVEL=0')
     ctx.load_cert_chain(os.path.join(a.cert, 'cert.pem'), os.path.join(a.cert, 'key.pem'))
     srv.tls = ctx
-    log(f'eShop-U 3DS server: https://{host}  catalogue {srv.samurai_base}  store {", ".join(stores)}')
+    also = ''.join('  also ' + s.host for s in srv.sites[1:])
+    log(f'eShop-U 3DS server: https://{host}  catalogue {srv.sites[0].base}{also}  store {", ".join(stores)}')
     if not a.no_zone:
         start_zone(srv, next((s for s in stores if '://' not in s), ''), port)
     srv.serve_forever()

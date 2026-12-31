@@ -7,12 +7,14 @@
 # WEB=80 ./install.sh ...  also answers a website's Theme Shop page there, without TLS (it needs a Theme Plaza key).
 # BEHIND=8444 ./install.sh ...  listens only inside the machine: a web server on port 443 passes the consoles on
 # (nginx: stream, proxy_protocol), so a website can live on the same machine.
+# ALSO=old.example.com ./install.sh new.example.com   the server moved: consoles that still use the old address go on working.
 # The 3DS speaks TLS 1.1 at most, so it needs a port 443 without Cloudflare or another front that opens its TLS.
 set -euo pipefail
 host="${1:-}"
 [[ "$host" =~ ^[A-Za-z0-9.-]{4,25}$ ]] || { echo "usage: $0 <name or IP address, 25 characters at most>"; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "Run it as root (sudo)."; exit 1; }
 if [ "${OWN:-}" = 1 ]; then role=""; ACCOUNTS="${ACCOUNTS:-}"; STORE="${STORE:-}"; else role="--global"; fi
+for h in ${ALSO:-}; do [[ "$h" =~ ^[A-Za-z0-9.-]{4,25}$ ]] || { echo "bad address in ALSO"; exit 1; }; role="$role --also $h"; done
 STORE="${STORE-http://nshop-u.com}"         # the published store: its news and 3DS programs
 SHARE=/var/lib/eshopu-public                     # the same, when the owner's panel runs on this machine
 ACCOUNTS="${ACCOUNTS-https://api.nshop-u.com}"
@@ -27,9 +29,12 @@ systemctl stop eshop-u-3ds 2>/dev/null || true
 mkdir -p "$APP" && rm -rf "$APP/plugin3ds" "$APP/server" "$APP/store"
 cp -a "$here/plugin3ds" "$here/server" "$here/store" "$APP/"
 chown -R root:root "$APP"; chown -R eshopu:eshopu "$APP/plugin3ds/tools/themes"    # it keeps packed themes there
-if [ "$(cat "$DATA/host" 2>/dev/null)" != "$host" ] || [ ! -e "$DATA/cert/key.pem" ]; then
-    rm -rf "$DATA/cert"; "$APP/plugin3ds/tools/make_cert.sh" "$host" "$DATA/cert"
-    echo "$host" > "$DATA/host"; chown -R eshopu:eshopu "$DATA"; chmod 600 "$DATA/cert/key.pem"
+names="$host${ALSO:+ $ALSO}"
+if [ "$(cat "$DATA/host" 2>/dev/null)" != "$names" ] || [ ! -e "$DATA/cert/key.pem" ]; then
+    rm -rf "$DATA/cert.new"        # with another name the key stays the same
+    KEY="$([ ! -e "$DATA/cert/key.pem" ] || echo "$DATA/cert/key.pem")" "$APP/plugin3ds/tools/make_cert.sh" "$host" "$DATA/cert.new" ${ALSO:-}
+    rm -rf "$DATA/cert"; mv "$DATA/cert.new" "$DATA/cert"
+    echo "$names" > "$DATA/host"; chown -R eshopu:eshopu "$DATA"; chmod 600 "$DATA/cert/key.pem"
 fi
 
 cat > /etc/systemd/system/eshop-u-3ds.service <<UNIT
