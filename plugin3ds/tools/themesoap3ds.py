@@ -288,7 +288,7 @@ def list_sets(asked, owned=frozenset(), row='Contents'):
             if any(f.get('FilterType') == '==' and f.get('Name') in wanted and wanted[f['Name']] != f.get('Value')
                    for f in asked.get('filters', [])):
                 continue
-            if one:
+            if one or coded:              # a code's theme that is newer than the pack on the console: 009-4900 without this
                 values['TitleVersion'] = version_now(asked.get('from'), tid.upper(), p, index)
             if one and theme.get('plaza'):        # somebody is getting it: the download comes in some seconds
                 plaza3ds.soon(theme['plaza'])
@@ -313,19 +313,12 @@ def list_sets(asked, owned=frozenset(), row='Contents'):
     return tag('ListResultTotalSize', len(rows)) + ''.join(rows[start:start + many])
 
 
-CARD_ROWS = ('Items', 'Contents', 'ECardItems')     # how the answer to ListECardItems may name its rows: see card_items
-CARD = {'try': 0, 'waiting': False}
-
-
 def card_items(asked, log):
-    """What a download code is worth: the console asks with the code's kind (ECardIdentifier, our type_code).
-    Nobody has written down this answer. It is taken to be like ListItems' (plays3ds.py); while no console has got a theme
-    with it, each new attempt uses the next form."""
-    if CARD['waiting']:
-        CARD['try'] = (CARD['try'] + 1) % len(CARD_ROWS)
-    CARD['waiting'], row = True, CARD_ROWS[CARD['try']]
-    body = list_sets(asked, row=row)
-    log(f"  code: kind {asked.get('ECardIdentifierKind')}, answered as {row}, {body.count('<TitleIncluded>')} theme(s)")
+    """What a download code is worth: the console asks with the code's kind (ECardIdentifier, our type_code), and the
+    rows are like ListItems' (plays3ds.py). It asks twice for each code: to show the theme, and again, with the pack's
+    title id, once the person accepts."""
+    body = list_sets(asked, row='Items')
+    log(f"  code: kind {asked.get('ECardIdentifierKind')}, {body.count('<TitleIncluded>')} theme(s)")
     return body
 
 
@@ -523,13 +516,15 @@ def answer(method, path, body, host, log, shelf, address, session):
         size = {'title_id': tid, 'content_size': p['contents'][index][1], 'title_version': p['version']}
         CHECKED[address] = theme['id'], time.time()
         log(f"  code of the theme {theme['id']}")
+        if theme.get('plaza'):
+            plaza3ds.soon(theme['plaza'])          # it comes while the person confirms
         return 200, json.dumps({'redeemable_card': {
             'number': form['card_number'][0], 'type_code': type_code(theme), 'reference_title_id': tid, 'title_ec_info': size, 'aoc_ec_info': size,
             'contents': {'content': [{'aoc': {
                 'id': theme['id'], 'name': loc.t(theme['name']), 'title_id': tid, 'data_title_id': tid, 'item_id': theme['id'],
                 'item_code': f"{theme['id']:08d}", 'content_indexes': {'content_index': [index], 'variation': int(tid[-2:], 16)}}}]}}},
             ensure_ascii=False), 'application/json'
-    m = re.fullmatch(r'/ninja/ws/(\w\w)/title/(\w{16})/aocs/!(?:purchase|redeem)(?:_ctr)?', path)
+    m = re.fullmatch(r'/ninja/ws/(\w\w)/title/(\w{16})/aocs?/!(purchase|redeem)(?:_ctr)?', path)
     if m:
         # the address names the shop itself (0004000000008F00; 9800 in Europe), so the pack is found by the themes asked for
         region = {'8F': 'USA', '98': 'EUR', '82': 'JPN'}.get(m.group(2)[-4:-2].upper(), region)
@@ -541,11 +536,10 @@ def answer(method, path, body, host, log, shelf, address, session):
             log('  no such theme here')
             return 404, json.dumps({'error': {'code': '2404', 'message': loc.t('eShop-U: tema no encontrado')}}), 'application/json'
         kept = shelf.add(session, address, got)
-        CARD['waiting'] = False
         log(f'  themes got: {got}' + ('' if kept else ', but the console is not known: not in its ticket'))
         if not kept:
             return 400, json.dumps({'error': {'code': '3010', 'message': loc.t('eShop-U: vuelve a abrir la Tienda de Temas')}}), 'application/json'
-        return 200, json.dumps({'transaction_results': {'transaction_result': [{
-            'transaction_id': 1, 'title_id': tid, 'ticket_id': p['ticket'], 'integrated_account': True,
-            'post_balance': loc.money(0)}]}}), 'application/json'
+        result = {'transaction_id': 1, 'title_id': tid, 'ticket_id': p['ticket'], 'integrated_account': True, 'post_balance': loc.money(0)}
+        return 200, json.dumps({'transaction_result': result} if m.group(3) == 'redeem' else      # with a download code there is only one
+                               {'transaction_results': {'transaction_result': [result]}}), 'application/json'
     return None

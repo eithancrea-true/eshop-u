@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.7.3
+
+### Nintendo 3DS (beta)
+
+- Fixed: **theme download codes** stopped with error 009-4900 in the Theme Shop.
+- **Check the setup** finds two mods that clash with eShop-U: **wumiibo**, which can make the console crash when you open Add Funds, and **BadgeCade's** files, which take the place of eShop-U's Badge Arcade. **Fix it** turns them off by renaming them (`.off`); nothing is deleted.
+- Screenshots in 27 more programs of the store, and the squashed ones of a few others repaired.
+
 ## 1.7.2
 
 ### Nintendo 3DS (beta)

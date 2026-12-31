@@ -11,7 +11,7 @@
 // 0 = off: the Wii U Menu starts no download thread and the page's /queue routes answer 404.
 #define ESHOPU_BG_DOWNLOADS 0
 // Global reviews (our own server): Homebrew App Store apps and the default store's apps.
-#define ESHOPU_VERSION "1.7.2" // the only place to change the version: menu, logs, /ping and the updater all use it
+#define ESHOPU_VERSION "1.7.3" // the only place to change the version: menu, logs, /ping and the updater all use it
 #define REVIEWS_HOST "api.nshop-u.com"
 #define LANG_MIGRATION_VER "1.4.2"
 

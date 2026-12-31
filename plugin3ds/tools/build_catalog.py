@@ -6,8 +6,9 @@ are listed for now: the eShop installs them to the HOME Menu (the plugin downloa
 it with AM, like FBI). Each title keeps its own title ID (from its CIA's unique ID). Of the DS and DSi programs only
 the ones chosen in DS are listed.
 
-    python tools/build_catalog.py [--out tools/catalog] [--no-images] [--ds | --versions]
-        --ds: only read the DS ones again; --versions: only what each CIA says of itself (title id and version)
+    python tools/build_catalog.py [--out tools/catalog] [--no-images] [--ds | --versions | --shots]
+        --ds: only read the DS ones again; --versions: only what each CIA says of itself (title id and version);
+        --shots: only the screenshots chosen in SHOTS that are missing
 
 Writes OUT/catalog.json and OUT/i/<slug>-icon.jpg / -banner.jpg (the eShop shows JPEG pictures).
 Needs Pillow for the pictures.
@@ -68,6 +69,116 @@ SAME_ID = {
 }
 # Their pictures are not their own (a Nintendo look, a photo of a product, a commercial game): ours instead.
 NO_PICTURES = {'tomodachi-life-save-editor', 'cyberplayer3ds', 'postal-1-3ds'}
+# Screenshots of the programs that have none in Universal-DB: their authors' own, from each program's page. Looked at one
+# by one: no art of commercial games, no record covers, nobody's data. Two addresses: the top screen and the bottom one.
+SHOTS = {
+    'pksm': [
+        'https://i.imgur.com/2G7zbBH.png',
+        'https://i.imgur.com/NaWoUIa.png',
+        'https://i.imgur.com/0g7O9y7.png',
+    ],
+    '3dsdl': [
+        'https://raw.githubusercontent.com/ankushKun/3dsDL/HEAD/docs/images/home.png',
+        'https://raw.githubusercontent.com/ankushKun/3dsDL/HEAD/docs/images/downloading.png',
+        'https://raw.githubusercontent.com/ankushKun/3dsDL/HEAD/docs/images/files.png',
+        'https://raw.githubusercontent.com/ankushKun/3dsDL/HEAD/docs/images/titles.png',
+    ],
+    'fourthtube': [
+        'https://raw.githubusercontent.com/windows-server-2003/ThirdTube/main/images/0.jpg',
+    ],
+    'cloudpoint': [
+        'https://raw.githubusercontent.com/dwalker109/cloudpoint/HEAD/.github/cp_titles.png',
+        'https://raw.githubusercontent.com/dwalker109/cloudpoint/HEAD/.github/cp_sync_ready.png',
+        'https://raw.githubusercontent.com/dwalker109/cloudpoint/HEAD/.github/cp_sync_conflict.png',
+    ],
+    'battery_mark_for_3ds': [
+        'https://user-images.githubusercontent.com/45873899/157168078-01f94697-6226-42f3-974f-bff92cd78b45.png',
+    ],
+    'inpost3ds': [
+        'https://github.com/user-attachments/assets/1631fafe-878a-47a7-923b-4b32244c92ec',
+    ],
+    'craftus-reloaded': [
+        'https://raw.githubusercontent.com/wiki/RSDuck/craftus_reloaded/screenshots/17t.png https://raw.githubusercontent.com/wiki/RSDuck/craftus_reloaded/screenshots/17b.png',
+        'https://raw.githubusercontent.com/wiki/RSDuck/craftus_reloaded/screenshots/15t.png',
+        'https://raw.githubusercontent.com/wiki/RSDuck/craftus_reloaded/screenshots/16t.png',
+    ],
+    'breadbox': [
+        'https://raw.githubusercontent.com/BreadChaser/BreadBox/HEAD/docs/screenshots/customize.png',
+    ],
+    'line-for-3ds': [
+        'https://raw.githubusercontent.com/Core-2-Extreme/Line_for_3DS/v2.0.0.1/screenshots/menu.png',
+    ],
+    '3dscookieclicker': [
+        'https://raw.githubusercontent.com/Creckeryop/3dsCookieClicker/HEAD/record.gif',
+    ],
+    'maps-for-nintendo-3ds': [
+        'https://raw.githubusercontent.com/Oldhimaster1/3ds-Google-Maps/HEAD/docs/media/rc3/globe.png',
+        'https://raw.githubusercontent.com/Oldhimaster1/3ds-Google-Maps/HEAD/docs/media/rc3/terrain-live.png',
+        'https://raw.githubusercontent.com/Oldhimaster1/3ds-Google-Maps/HEAD/docs/media/rc3/map-close.png',
+    ],
+    'canary3ds': [
+        'https://raw.githubusercontent.com/narayanx/Canary3DS/HEAD/meta/filebrowser_screenshot_v1.0.0.png',
+    ],
+    'atticpad': [
+        'https://raw.githubusercontent.com/atticpad/atticpad/HEAD/docs/img/3ds-session.png',
+    ],
+    'cybercamera': [
+        'https://github.com/user-attachments/assets/88e4a578-9bc8-4be8-a942-6a28ea298241',
+    ],
+    '3ds_codedit': [
+        'https://github.com/user-attachments/assets/bba5e02c-708a-48a5-81ce-03b3e19300d6',
+        'https://github.com/user-attachments/assets/4b65aa40-94bf-48b8-986c-b2fe8d6f2f98',
+    ],
+    'dualplex': [
+        'https://raw.githubusercontent.com/thoughts3rased/DualPlex/HEAD/screenshots/visualizer-top.png https://raw.githubusercontent.com/thoughts3rased/DualPlex/HEAD/screenshots/now-playing-controls-bottom.png',
+    ],
+    'pictorelay': [
+        'https://raw.githubusercontent.com/ShinMikite/PictoRelay-3DS/HEAD/screenshots/chat.png',
+        'https://raw.githubusercontent.com/ShinMikite/PictoRelay-3DS/HEAD/screenshots/draw.png',
+    ],
+    'block-blast-3ds': [
+        'https://raw.githubusercontent.com/TheFilipcom4607/BlockBlast-3DS/HEAD/screenshots/title_top.png',
+        'https://raw.githubusercontent.com/TheFilipcom4607/BlockBlast-3DS/HEAD/screenshots/over_top.png',
+    ],
+    'daemoon': [
+        'https://raw.githubusercontent.com/mirusu400/DaeMoon/HEAD/docs/screenshots/3ds-settings.png',
+    ],
+    '3ds-random-game-launcher': [
+        'https://raw.githubusercontent.com/selloa/3DS-Random-Game-Launcher/HEAD/meta/screenshot.png',
+    ],
+    'mars': [
+        'https://raw.githubusercontent.com/BotRandomness/Mars3DS/HEAD/git-res/menu.gif',
+        'https://raw.githubusercontent.com/BotRandomness/Mars3DS/HEAD/git-res/game.gif',
+        'https://raw.githubusercontent.com/BotRandomness/Mars3DS/HEAD/git-res/gameplay.gif',
+    ],
+    'lynx3ds': [
+        'https://github.com/user-attachments/assets/4cf7097d-d768-4379-9afd-becfc9d313b7',
+        'https://github.com/user-attachments/assets/e406595b-9cc1-4951-bbb0-44e512894e58',
+    ],
+    '3dbbs': [
+        'https://raw.githubusercontent.com/hmderdoc/3dBBS/HEAD/assets/screenshots/01-infocenter.gif',
+        'https://raw.githubusercontent.com/hmderdoc/3dBBS/HEAD/assets/screenshots/03-grid-floor.gif',
+        'https://raw.githubusercontent.com/hmderdoc/3dBBS/HEAD/assets/screenshots/04-avatars-chat.gif',
+    ],
+    'vibe-machine': [
+        'https://raw.githubusercontent.com/noble1911/vibe-machine/HEAD/docs/images/sound.png',
+        'https://raw.githubusercontent.com/noble1911/vibe-machine/HEAD/docs/images/synth-draw.png',
+        'https://raw.githubusercontent.com/noble1911/vibe-machine/HEAD/docs/images/mix.png',
+    ],
+    '3ds-fbge-installer': [
+        'https://raw.githubusercontent.com/AtexBg/fbge-installer/HEAD/pictures/mainMenu.bmp',
+    ],
+    'bred-editor': [
+        'https://raw.githubusercontent.com/AtexBg/bred-editor/HEAD/pictures/mainmenu.png',
+        'https://raw.githubusercontent.com/AtexBg/bred-editor/HEAD/pictures/pokestats.bmp',
+    ],
+    'aahead-unofficial-telegram': [
+        'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/conversation.png',
+        'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/light.png',
+        'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/emoji.png',
+        'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/dialogs.png',
+    ],
+}
 # Ours, for those without a description in Universal-DB.
 TEXT = {
     'ioquake3ds': 'OpenArena, a free first person shooter, on ioquake3 for the 3DS. It needs the data files of OpenArena on the SD card: see the page of the project.',
@@ -120,7 +231,7 @@ def common(x, name, f):
         'icon_src': '' if x['slug'] in NO_PICTURES else x.get('icon') or '',
         'banner_src': '' if x['slug'] in NO_PICTURES else x.get('image') or '',
         'shot_src': [s['url'] for s in x.get('screenshots') or []
-                     if isinstance(s, dict) and str(s.get('url', '')).startswith('https://')][:4],
+                     if isinstance(s, dict) and str(s.get('url', '')).startswith('https://')][:4] or SHOTS.get(x['slug'], []),
     }
 
 
@@ -260,18 +371,26 @@ def screenshot(src, out_upper, out_lower):
     """A 3DS screenshot (top screen above the bottom one, or the top one alone) -> 400x240 / 320x240 JPEGs."""
     from PIL import Image
     try:
-        im = Image.open(io.BytesIO(fetch(src, 30)))
-        im.seek(0)
+        im, *below = [Image.open(io.BytesIO(fetch(s, 30))) for s in src.split()]
+        im.seek(getattr(im, 'n_frames', 1) // 2)
         im = im.convert('RGB')
         w, h = im.size
-        lower = None
-        if w * 2 == h or (w, h) == (400, 480):        # both screens, top above bottom
+        lower = below[0].convert('RGB') if below else None
+        if (w, h) == (432, 528):                      # both, with a frame of 16 around each
+            upper, lower = im.crop((16, 16, 416, 256)), im.crop((56, 272, 376, 512))
+        elif (w, h) in ((400, 496), (800, 976)):     # both, with 16 between them
+            upper, lower = im.crop((0, 0, w, w * 3 // 5)), im.crop((w // 10, h - w * 3 // 5, w - w // 10, h))
+        elif w * 2 == h or abs(w / h - 5 / 6) < .01:  # both screens, top above bottom
             upper = im.crop((0, 0, w, h // 2))
             lower = im.crop((w // 10, h // 2, w - w // 10, h))
         elif w * 3 == h * 2:                          # a DS's two screens, 4:3 each
             upper = Image.new('RGB', (400, 240))
             upper.paste(im.crop((0, 0, w, h // 2)).resize((320, 240), Image.LANCZOS), (40, 0))
             lower = im.crop((0, h // 2, w, h))
+        elif abs(w / h - 5 / 3) > .2:                 # another shape (a console held upright): as it is, on black
+            im.thumbnail((400, 240), Image.LANCZOS)
+            upper = Image.new('RGB', (400, 240))
+            upper.paste(im, ((400 - im.width) // 2, (240 - im.height) // 2))
         else:
             upper = im
         upper = upper.resize((400, 240), Image.LANCZOS)
@@ -289,6 +408,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog'))
     ap.add_argument('--no-images', action='store_true')
     ap.add_argument('--ds', action='store_true', help='keep the 3DS programs as they are')
+    ap.add_argument('--shots', action='store_true', help='only the screenshots of SHOTS that are missing')
     ap.add_argument('--versions', action='store_true', help='only read the CIAs again')
     a = ap.parse_args()
     if a.versions:
@@ -300,6 +420,27 @@ def main():
             json.dump(d, f, ensure_ascii=False, indent=1)
         return
     os.makedirs(os.path.join(a.out, 'i'), exist_ok=True)
+
+    def shots(it):
+        it['shots'] = []
+        for n, src in enumerate(it['shot_src']):
+            up, lo = f"{it['slug']}-s{n}u.jpg", f"{it['slug']}-s{n}l.jpg"
+            r = screenshot(src, os.path.join(a.out, 'i', up), os.path.join(a.out, 'i', lo))
+            if r is not None:
+                it['shots'].append({'upper': up, 'lower': lo if r else ''})
+    if a.shots:
+        path = os.path.join(a.out, 'catalog.json')
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        todo = [it for it in d['items'] if it['slug'] in SHOTS and not it.get('shots')]
+        for it in todo:
+            it['shot_src'] = SHOTS[it['slug']]
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(shots, todo))
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        print('with screenshots now:', ', '.join(it['slug'] for it in todo if it['shots']) or 'none')
+        return
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog', 'catalog.json')
     before = set()
     if os.path.exists(here):
@@ -321,12 +462,7 @@ def main():
             ok_b = it['banner_src'] and picture(it['banner_src'], os.path.join(a.out, 'i', it['slug'] + '-banner.jpg'), (400, 240), 'banner')
             it['icon'] = it['slug'] + '-icon.jpg' if ok_i else ''
             it['banner'] = it['slug'] + '-banner.jpg' if ok_b else ''
-            it['shots'] = []
-            for n, src in enumerate(it['shot_src']):
-                up, lo = f"{it['slug']}-s{n}u.jpg", f"{it['slug']}-s{n}l.jpg"
-                r = screenshot(src, os.path.join(a.out, 'i', up), os.path.join(a.out, 'i', lo))
-                if r is not None:
-                    it['shots'].append({'upper': up, 'lower': lo if r else ''})
+            shots(it)
         with ThreadPoolExecutor(8) as pool:
             list(pool.map(pics, items))
     if not a.ds:

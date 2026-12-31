@@ -1,12 +1,13 @@
 // "Check the setup": what the eShop needs to open eShop-U, one thing after another, and how to put each one right.
 // Included by main.c.
-enum { S_LUMA, S_OPTIONS, S_LOADER, S_PLUGIN, S_STORE, S_NIMBUS, S_SERVER, S_COUNT };
+enum { S_LUMA, S_OPTIONS, S_LOADER, S_PLUGIN, S_STORE, S_NIMBUS, S_WUMIIBO, S_BADGECADE, S_SERVER, S_COUNT };
 enum { S_UNKNOWN = -1, S_BAD, S_GOOD };   // unknown: it could not be asked, or it waits for another one
 #define LUMA_OLDEST 13                     // the first with the Plugin Loader; its settings have kept their order since
 #define LUMA_INFO   0x10000
 #define NIMBUS_SSL  SD("/luma/sysmodules/0004013000002F02.ips")
 
-static int setup[S_COUNT] = {S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN};
+static int setup[S_COUNT] = {S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_GOOD, S_GOOD, S_UNKNOWN};
+static int clashSeen[S_COUNT];             // these two are only in the list once they were found
 static int leaving;                        // the app closes, and another one opens
 static int setupAt = -1;                   // the one being explained
 
@@ -51,8 +52,37 @@ static int nimbusState(void)   // its patches are there, and Pretendo is the net
     return R_FAILED(rc) ? S_UNKNOWN : net ? S_GOOD : S_BAD;      // 0: Nintendo
 }
 
+// Other people's programs that do not work next to eShop-U's. wumiibo takes the place of the system's NFC module and leaves
+// the console without room for the window of Add funds, which closes with an error; rehid is another file and does no harm.
+// BadgeCade's game files are not the ones that go with eShop-U's Badge Arcade patch.
+static const char *clashPath(int i)
+{
+    return i == S_WUMIIBO ? SD("/luma/sysmodules/0004013000004002.cxi") : SD("/luma/titles/0004000000153500/romfs");
+}
+
+static void clashScan(int i, int matters)
+{
+    struct stat st;
+    setup[i] = matters && !stat(clashPath(i), &st) ? S_BAD : S_GOOD;
+    clashSeen[i] |= setup[i] == S_BAD;
+}
+
+static int clashAside(int i)   // nothing is deleted: Luma does not look at the new name
+{
+    char to[80];
+    struct stat st;
+    for (int n = 1; n < 100; n++) {
+        if (n == 1) snprintf(to, sizeof(to), "%s.off", clashPath(i));
+        else snprintf(to, sizeof(to), "%s.off%d", clashPath(i), n);
+        if (stat(to, &st)) return !rename(clashPath(i), to);
+    }
+    return 0;
+}
+
 static void setupScan(void)    // everything but the server
 {
+    clashScan(S_WUMIIBO, 1);
+    clashScan(S_BADGECADE, badge == P_ON || badge == P_OLD);
     s64 emulator = 0, version = 0, bits = 0;
     svcGetSystemInfo(&emulator, 0x20000, 0);
     setup[S_LUMA] = setup[S_OPTIONS] = setup[S_LOADER] = setup[S_NIMBUS] = S_UNKNOWN;
@@ -90,6 +120,8 @@ static const char *setupName(int i)
     case S_PLUGIN:  return rowName(M_PLUGIN);
     case S_STORE:   return rowName(M_STORE);
     case S_NIMBUS:  return "Nimbus";
+    case S_WUMIIBO: return "wumiibo";
+    case S_BADGECADE: return "BadgeCade";
     default:        return rowName(M_SERVER);
     }
 }
@@ -128,6 +160,16 @@ static const char *setupHelp(int i)
                  "It is set to Nintendo.\n\nOpen Nimbus now? Choose Pretendo in it and let the console restart.",
                  "Il est réglé sur Nintendo.\n\nOuvrir Nimbus ? Choisissez-y Pretendo et laissez la console redémarrer.",
                  "Está em Nintendo.\n\nAbrir o Nimbus agora? Escolha Pretendo nele e deixe o console reiniciar.");
+    case S_WUMIIBO:
+        return L("Con wumiibo puesto, la consola puede fallar al abrir Añadir fondos.\n\n¿Desactivarlo? No se borra: en la SD, su archivo de luma/sysmodules pasa a terminar en .off.",
+                 "With wumiibo in place, the console can crash when Add funds opens.\n\nTurn it off? It is not deleted: on the SD card, its file in luma/sysmodules gets .off at the end.",
+                 "Avec wumiibo, la console peut planter à l'ouverture d'Ajouter des fonds.\n\nLe désactiver ? Rien n'est effacé : son fichier dans luma/sysmodules finira par .off.",
+                 "Com o wumiibo, o console pode travar ao abrir Adicionar fundos.\n\nDesativar? Nada é apagado: no SD, o arquivo dele em luma/sysmodules passa a terminar em .off.");
+    case S_BADGECADE:
+        return L("Quedan archivos de BadgeCade, y con ellos Badge Arcade falla al abrirse.\n\n¿Apartarlos? No se borran: en la SD, su carpeta romfs pasa a llamarse romfs.off.",
+                 "BadgeCade's files are still there, and with them Badge Arcade crashes when it opens.\n\nPut them aside? They are not deleted: on the SD card, their romfs folder becomes romfs.off.",
+                 "Il reste des fichiers de BadgeCade : avec eux, Badge Arcade plante au démarrage.\n\nLes écarter ? Rien n'est effacé : leur dossier romfs devient romfs.off.",
+                 "Restam arquivos do BadgeCade, e com eles o Badge Arcade trava ao abrir.\n\nSeparar? Nada é apagado: no SD, a pasta romfs deles passa a se chamar romfs.off.");
     default:
         return L("No responde. Comprueba el Wi-Fi en Configuración de la consola, o prueba con otra red.\n\nSi usas un servidor propio, mira que esté encendido.",
                  "It does not answer. Check the Wi-Fi in System Settings, or try another network.\n\nIf you use your own server, see that it is on.",
@@ -140,13 +182,17 @@ static const char *setupHelp(int i)
 static void drawSetup(void)
 {
     text(200, 12, 0.65f, COL(C_TEXT), C2D_AlignCenter, 0, "%s", rowName(M_SETUP));
+    int rows = 0, row = 0;
+    for (int i = 0; i < S_COUNT; i++) rows += (i != S_WUMIIBO && i != S_BADGECADE) || clashSeen[i];
+    const float step = rows > 7 ? 188.0f / rows : 26;
     for (int i = 0; i < S_COUNT; i++) {
-        const float y = 44 + i * 26;
+        if ((i == S_WUMIIBO || i == S_BADGECADE) && !clashSeen[i]) continue;
+        const float y = 44 + row++ * step - (26 - step) / 2;
         const int s = setup[i], color = s == S_GOOD ? C_OK : s == S_BAD ? C_ERR : C_SUB;
-        roundRect(30, y, 340, 23, 7, i == setupAt ? RGB(0x3A, 0x3A, 0x43) : CARD);
-        C2D_DrawCircleSolid(46, y + 11.5f, 0.5f, 5, COL(color));
-        text(62, y + 3, 0.52f, COL(C_TEXT), 0, 0, "%s", setupName(i));
-        text(358, y + 3, 0.5f, COL(color), C2D_AlignRight, 0, "%s", s == S_GOOD ? L("Bien", "OK", "OK", "Certo") :
+        roundRect(30, y, 340, step - 3, 7, i == setupAt ? RGB(0x3A, 0x3A, 0x43) : CARD);
+        C2D_DrawCircleSolid(46, y + (step - 3) / 2, 0.5f, 5, COL(color));
+        text(62, y + (step - 20) / 2, 0.52f, COL(C_TEXT), 0, 0, "%s", setupName(i));
+        text(358, y + (step - 20) / 2, 0.5f, COL(color), C2D_AlignRight, 0, "%s", s == S_GOOD ? L("Bien", "OK", "OK", "Certo") :
              s == S_BAD ? L("Por arreglar", "To fix", "À corriger", "A corrigir") : L("Sin comprobar", "Not checked", "Non vérifié", "Não verificado"));
     }
 }
@@ -270,7 +316,7 @@ static void setupRun(void)
     for (int i = 0; i < S_COUNT; i++) {
         if (setup[i] != S_BAD) continue;
         setupAt = i;
-        const int here = i == S_LOADER || i == S_PLUGIN || i == S_STORE || i == S_NIMBUS;       // the app can do it
+        const int here = i == S_LOADER || i == S_PLUGIN || i == S_STORE || i == S_NIMBUS || i == S_WUMIIBO || i == S_BADGECADE;       // the app can do it
         const int c = choose(setupName(i), setupHelp(i), here ? L("Arreglar", "Fix it", "Corriger", "Corrigir") : L("Entendido", "Got it", "Compris", "Entendi"),
                              here ? L("Ahora no", "Not now", "Plus tard", "Agora não") : L("Salir", "Leave", "Quitter", "Sair"));
         if (c < 0 || (!here && !c)) break;
@@ -290,6 +336,13 @@ static void setupRun(void)
             setupAt = -1;
             setupView = 0;
             return;
+        }
+        else if (i == S_WUMIIBO || i == S_BADGECADE) {
+            if (!clashAside(i)) sdError();
+            else {
+                restart |= i == S_WUMIIBO;       // the console already started with it
+                say(C_OK, "%s: %s", setupName(i), L("desactivado.", "turned off.", "désactivé.", "desativado."));
+            }
         }
         else useEshopu();
         setupScan();

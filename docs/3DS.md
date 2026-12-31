@@ -180,6 +180,13 @@ In eShop-U Config 1.7.2 or newer, **Check the setup** does it for you: choose **
 2. Hold SELECT while turning the console on, check that **Enable loading external FIRMs and modules** and **Enable game patching** are on, and press START to save.
 3. When the console has started, open the eShop again.
 
+### Mods that clash with eShop-U
+
+From 1.7.3, **Check the setup** also shows these two mods when they are on the SD card, and **Fix it** turns them off by adding `.off` to their name. To use them again, take the `.off` away.
+
+- **wumiibo** (`/luma/sysmodules/0004013000004002.cxi`): the console can crash when you open Add Funds. Restart after turning it off.
+- **BadgeCade** (`/luma/titles/0004000000153500/romfs`): its files take the place of eShop-U's Badge Arcade.
+
 ### The console does not start after installing the patches
 
 Nothing is written to the console's NAND memory. Turn it off, put the SD card in a PC and delete the patches listed in the [app's guide](../plugin3ds/app/README.md#patches).
