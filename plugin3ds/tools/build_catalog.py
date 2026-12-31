@@ -12,7 +12,7 @@ the ones chosen in DS are listed.
 Writes OUT/catalog.json and OUT/i/<slug>-icon.jpg / -banner.jpg (the eShop shows JPEG pictures).
 Needs Pillow for the pictures.
 """
-import argparse, io, json, os, re, struct, sys, time, urllib.request
+import argparse, io, json, os, re, shutil, struct, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import dsi3ds
@@ -41,6 +41,37 @@ DS = {
     'tic-tac-ds': ('tic-tac-ds.nds', '9TTA'),
     'dsi-camera': ('dsi-camera.nds', '9CMA'),
     'ds-micpassthrough': ('ds-micpassthrough.nds', '9MPA'),
+}
+# 3DS programs that are not listed, and why. Look at every new one before publishing: main() names them.
+OUT = {
+    'themezer-3ds': 'its authors have not agreed',
+    'themora-3ds_theme_downloader': "it takes Themezer's themes",
+    'balatro3ds': 'art and sound of a commercial game inside',
+    'papas-pizzeria': 'a commercial game',
+    'sonic-adventure-3ds': 'made from the code of a commercial game',
+    'th06-3ds': 'th06-3ds-native is the same game',
+    'sonic-mania': 'waits for the owner',
+    'ukrayinizator-3ds2ds': "changes the console's system programs",
+    '3ds-ua-hub': 'changes commercial games',
+    'friend-auto-add-tool': "shares the console's friend code with strangers",
+    'hackertyper3ds': 'has the title id of Castlevania II (Virtual Console)',
+    'booru3ds': 'pictures from boards that nobody reviews',
+    'flow3ds': 'waits for the owner',
+    '3ds-ai-agent-tool': 'asks for keys of paid services, waits for the owner',
+}
+# Listed programs whose title id is also a game's: the console keeps only one of the two.
+SAME_ID = {
+    'snake2ds': 'Mighty Switch Force! (Japan)',
+    'fastplaycoin': 'a Japanese game',
+    '3ds-sorting': 'another game',
+    'aurorachat-3ds': 'Kutar Magic Ball',
+}
+# Their pictures are not their own (a Nintendo look, a photo of a product, a commercial game): ours instead.
+NO_PICTURES = {'tomodachi-life-save-editor', 'cyberplayer3ds', 'postal-1-3ds'}
+# Ours, for those without a description in Universal-DB.
+TEXT = {
+    'ioquake3ds': 'OpenArena, a free first person shooter, on ioquake3 for the 3DS. It needs the data files of OpenArena on the SD card: see the page of the project.',
+    'tomodachi-life-save-editor': 'Edits the saved game of your own copy of Tomodachi Life, from a cartridge or from the SD card. It makes a backup before the first change.',
 }
 BASE_ID = 50010000000000          # eShop content ids (14 digits): BASE_ID + the CIA's unique id
 DS_BASE_ID = 50020000000000       # the same for DS programs, with their code as a number
@@ -74,8 +105,10 @@ def common(x, name, f):
         'slug': x['slug'],
         'name': (x.get('title') or x['slug'])[:60],
         'author': (x.get('author') or 'Homebrew')[:40],
-        'description': plain(x.get('long_description') or x.get('description'), 1500)
-                       or plain(x.get('description'), 1500),
+        'description': (f"Note: it has the same title ID as {SAME_ID[x['slug']]}. Do not install it if you have that game.\n\n"
+                        if x['slug'] in SAME_ID else '') +
+                       (plain(x.get('long_description') or x.get('description'), 1500)
+                        or plain(x.get('description'), 1500) or TEXT.get(x['slug'], '')),
         'categories': [c for c in x.get('categories') or [] if c in {k for k, *_ in CATEGORIES}],
         'version': x.get('version') or '',
         'updated': (x.get('updated') or x.get('created') or '')[:10],
@@ -84,7 +117,8 @@ def common(x, name, f):
         'license': x.get('license_name') or '',
         'source': x.get('source') or '',
         'cia': f['url'], 'cia_name': name, 'size': f.get('size') or 0,
-        'icon_src': x.get('icon') or '', 'banner_src': x.get('image') or '',
+        'icon_src': '' if x['slug'] in NO_PICTURES else x.get('icon') or '',
+        'banner_src': '' if x['slug'] in NO_PICTURES else x.get('image') or '',
         'shot_src': [s['url'] for s in x.get('screenshots') or []
                      if isinstance(s, dict) and str(s.get('url', '')).startswith('https://')][:4],
     }
@@ -109,16 +143,19 @@ def build_ds(raw):
 
 
 def build(raw):
-    items, seen = [], set()
+    items, seen, unknown = [], set(), []
     for x in raw:
         if '3ds' not in [str(s).lower() for s in x.get('systems') or []]:
             continue
-        if SKIP & set(x.get('categories') or []) or not x.get('slug'):
+        if SKIP & set(x.get('categories') or []) or not x.get('slug') or x['slug'] in OUT:
             continue
         cias = [(n, f) for n, f in (x.get('downloads') or {}).items()
                 if n.lower().endswith('.cia') and isinstance(f, dict) and str(f.get('url', '')).startswith('https://')]
         uids = [u for u in x.get('unique_ids') or [] if isinstance(u, int) and 0 < u < 0x100000]
-        if not cias or not uids or uids[0] in seen:
+        if not cias:
+            continue
+        if not uids or uids[0] in seen:
+            unknown.append((x, *cias[0]))
             continue
         uid = uids[0]
         seen.add(uid)
@@ -128,6 +165,20 @@ def build(raw):
             'title_id': '%016X' % (0x0004000000000000 | (uid << 8)),
             'product_code': product_code(uid), **common(x, name, f),
         })
+    # Universal-DB does not know the id of these, or gives one that is taken: the CIA says it. Not the ones that are not
+    # 3DS programs (they go to the console's memory), nor two with the same id.
+    for x, name, f in unknown:
+        try:
+            tid = cia_title(f['url'])[0]
+        except Exception as e:  # noqa: BLE001 - one program less
+            print(f"  {x['slug']}: {e}", file=sys.stderr)
+            continue
+        uid = tid >> 8 & 0xFFFFFF
+        if tid >> 32 != 0x00040000 or uid in seen:
+            print(f"  {x['slug']}: left out, title id {tid:016X}")
+            continue
+        seen.add(uid)
+        items.append({'id': BASE_ID + uid, 'title_id': f'{tid:016X}', 'product_code': product_code(uid), **common(x, name, f)})
     items.sort(key=lambda it: -it['stars'])
     return items
 
@@ -173,7 +224,9 @@ def versions(items):
 
 
 def picture(src, out, size, mode):
-    """Download a picture and save it as JPEG. mode 'icon': square, 'banner': fit inside size."""
+    """Download a picture and save it as JPEG. mode 'icon': square, 'banner': fit inside size. If its site does not answer,
+    the one from the last time stays."""
+    last = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog', 'i', os.path.basename(out))
     from PIL import Image
     try:
         im = Image.open(io.BytesIO(fetch(src, 30)))
@@ -196,7 +249,11 @@ def picture(src, out, size, mode):
         return True
     except Exception as e:
         print(f'  picture {src}: {e}', file=sys.stderr)
-        return False
+        if not os.path.exists(last):
+            return False
+        if not os.path.exists(out):
+            shutil.copyfile(last, out)
+        return True
 
 
 def screenshot(src, out_upper, out_lower):
@@ -243,6 +300,11 @@ def main():
             json.dump(d, f, ensure_ascii=False, indent=1)
         return
     os.makedirs(os.path.join(a.out, 'i'), exist_ok=True)
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog', 'catalog.json')
+    before = set()
+    if os.path.exists(here):
+        with open(here, encoding='utf-8') as f:
+            before = {it['slug'] for it in json.load(f)['items']}
     print('Universal-DB…')
     raw, kept = json.loads(fetch(DB)), []
     items = build_ds(raw)
@@ -275,6 +337,9 @@ def main():
     with open(os.path.join(a.out, 'catalog.json'), 'w', encoding='utf-8') as f:
         json.dump({'v': 1, 'at': int(time.time()), 'source': 'Universal-DB (db.universal-team.net)',
                    'categories': cats, 'items': items}, f, ensure_ascii=False, indent=1)
+    now = {it['slug'] for it in items}
+    print('new, look at them:', ', '.join(sorted(now - before)) or 'none')
+    print('gone:', ', '.join(sorted(before - now)) or 'none')
     print('done:', os.path.join(a.out, 'catalog.json'))
 
 
