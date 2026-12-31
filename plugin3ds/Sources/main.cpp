@@ -15,7 +15,7 @@
 #include "eshopu_moved.h"    // the global server's new address, signed by the owner
 #include "eshopu_config.h"   // sdmc:/3ds/eshopu/config.ini and link.txt, shared with the eShop-U Config app
 
-#define PLUGIN_VERSION "1.7.0"   // and plugin3ds.plgInfo, app/Makefile
+#define PLUGIN_VERSION "1.7.1"   // and plugin3ds.plgInfo, app/Makefile
 
 // Debug: log failed allocations (size + caller) to the emulator log before stopping.
 static void *eshopu_alloc(size_t n, void *caller)

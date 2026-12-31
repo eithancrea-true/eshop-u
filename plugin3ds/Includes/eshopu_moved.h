@@ -17,7 +17,7 @@
 #include "eshopu_config.h"
 
 #define ESHOPU_MOVED_FILE  "/3ds/eshopu/server.txt"
-#define ESHOPU_MOVED_URL   "http://eshop-u.surge.sh/server3ds.txt"
+#define ESHOPU_MOVED_URL   "http://nshop-u.com/server3ds.txt"
 #define ESHOPU_MOVED_MAX   640
 
 static const uint32_t eshopuMoveN[64] = {     // the public key's modulus, lowest word first

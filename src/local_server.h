@@ -42,7 +42,7 @@ void local_server_stop(const char *why);
 // True on the plugin's own server/download threads.
 bool local_server_own_thread();
 // Wii U Menu only (plugin context): copy the current user's Mii for the eShop page.
-int local_server_cache_mii();
+int local_server_cache_mii(bool onlyIfChanged = false);   // true: 0 when the user is still the same
 // Wii U Menu only: save the installed games (names + icons) to the SD in the background.
 void local_server_cache_titles();
 extern volatile int g_cache_result;

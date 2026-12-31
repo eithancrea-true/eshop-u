@@ -1,5 +1,20 @@
 # Release notes
 
+## 1.7.1
+
+### Wii U
+
+- The store now lives at **nshop-u.com**, with the reviews and the archived videos on the same server. Consoles that had the old address (`eshop-u.surge.sh`) in their settings change by themselves; a server of your own is left as it is.
+- Fixed: after changing user in the Wii U Menu, the store could show the previous user's name and Mii.
+
+### Nintendo 3DS (beta)
+
+- The plugin and eShop-U Config look for a new server address at **nshop-u.com**.
+
+### Website
+
+- The home page covers both consoles, and the 3DS web store also lists the programs published by eShop-U.
+
 ## 1.7.0
 
 ### Wii U

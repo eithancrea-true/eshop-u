@@ -229,7 +229,7 @@ bool parse_config_text(const char *text, Config &cfg) {
         char *key = trim(l);
         char *val = trim(eq + 1);
         if (strcmp(key, "server") == 0) {
-            snprintf(cfg.host, sizeof(cfg.host), "%s", val);
+            snprintf(cfg.host, sizeof(cfg.host), "%s", strcmp(val, OLD_GLOBAL_HOST) == 0 ? GLOBAL_HOST : val);
         } else if (strcmp(key, "port") == 0) {
             cfg.port = atoi(val);
         } else if (strcmp(key, "enabled") == 0) {
@@ -1022,10 +1022,15 @@ ON_APPLICATION_START() {
     }
 }
 
+static int g_miiAgain = 0;
+
 // The Wii U Menu gives the screen to an applet (the eShop, HOME Menu...). Nothing is written here:
 // the menu's own background work just pauses until it gets the screen back.
 ON_RELEASE_FOREGROUND() {
     if (!is_wii_u_menu()) return;
+    // The user may have been changed since the menu started, which does not start it again.
+    const int n = local_server_cache_mii(true);
+    if (n) g_miiAgain = n;   // written to the log later, in the next callback
     news_watch_pause(true);
 #if ESHOPU_BG_DOWNLOADS
     dlqueue_pause(true);
@@ -1043,6 +1048,8 @@ ON_ACQUIRED_FOREGROUND() {
     save_eshop_files();
     apply_staged_plugin_update();
     prepare_launch();
+    if (g_miiAgain) log_line("Another user: Mii copied for the eShop: %d", g_miiAgain);
+    g_miiAgain = 0;
     log_line("Wii U Menu regained focus: applet closed (instance %u -> %u)", (unsigned) before, (unsigned) g_es_instance);
     news_watch_pause(false);
 #if ESHOPU_BG_DOWNLOADS

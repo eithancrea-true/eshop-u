@@ -632,10 +632,25 @@ static volatile uint32_t s_miiLen = 0;
 static volatile uint32_t s_pid = 0;  // principal id of the current account
 static char s_miiName[48] = "";       // its Mii name, UTF-8
 
-int local_server_cache_mii() {
+static uint8_t s_miiSlot = 0;        // the user it was copied from
+static volatile bool s_miiSent = false; // this user's Mii was uploaded during this boot
+static int s_miiTries = 0;           // times it was tried
+
+int local_server_cache_mii(bool onlyIfChanged) {
     size_t size = 0;
     if (!nn::act::Initialize().IsSuccess()) return -1;
-    bool got = nn::act::GetMiiImageEx(&size, s_miiTga, sizeof(s_miiTga), 0, nn::act::GetSlotNo()).IsSuccess();
+    const uint8_t slot = nn::act::GetSlotNo();
+    if (onlyIfChanged && s_miiLen && slot == s_miiSlot && nn::act::GetPrincipalId() == s_pid) {
+        nn::act::Finalize();
+        return 0;
+    }
+    // Another user: nothing of the previous one may stay, not even when a call below fails.
+    s_miiSlot = slot;
+    s_miiLen = 0;
+    s_miiSent = false;
+    s_miiTries = 0;
+    s_user[0] = s_miiName[0] = 0;
+    bool got = nn::act::GetMiiImageEx(&size, s_miiTga, sizeof(s_miiTga), 0, slot).IsSuccess();
     char id[nn::act::AccountIdSize] = "";
     if (nn::act::GetAccountId(id).IsSuccess()) {
         int k = 0;
@@ -689,7 +704,6 @@ static void url_append(char *o, int &n, int cap, const char *s) {
     }
     o[n] = 0;
 }
-static volatile bool s_miiSent = false; // this console's Mii was uploaded during this boot
 static int mii_post();
 static void handle_grev(int c, const char *what, const char *q) {
     static const char *const OK[] = {"reviews", "review", "review_del", "ratings", "me", "inbox",
@@ -725,7 +739,6 @@ static void handle_grev(int c, const char *what, const char *q) {
         if ((got = __sync_bool_compare_and_swap(&s_grevBusy, 0, 1))) break;
     if (!got) { reply_json(c, "{\"ok\":0,\"err\":\"net\"}"); return; }
     s_grevInst  = g_es_instance;
-    static int s_miiTries = 0;
     if (!s_miiSent && s_miiTries < 2) { // this console's Mii, for the reviews on other consoles
         s_miiTries++;
         s_grevStart = OSGetTime();
