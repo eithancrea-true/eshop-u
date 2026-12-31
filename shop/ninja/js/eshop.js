@@ -673,6 +673,26 @@
     // Allow a little slack: some square icons are 256x240 or have a 1-2 px border.
     return w > 0 && h > 0 && Math.max(w, h) / Math.min(w, h) <= 1.15;
   }
+  // The site already knows the shape of the App Store's icons (global.json, hbas_icons: {s: [names], r: [names]}), so
+  // a first visit does not download two hundred icons just to measure them. Only the ones it does not list are measured.
+  var globalTried = false, shapesStarted = false;
+  function giveIconShapes(l) {
+    var kinds = ['s', 'r'], k, i, names;
+    for (k = 0; k < 2; k++) {
+      names = (l && l[kinds[k]]) || [];
+      for (i = 0; i < names.length; i++) {
+        var u = HBAS_MEDIA + '/packages/' + names[i] + '/icon.png';
+        if (ICON_SHAPES[u] !== kinds[k]) { ICON_SHAPES[u] = kinds[k]; iconShapesDirty = true; }
+      }
+    }
+    for (i = 0; i < HB.length; i++) knownIconShape(HB[i]);
+  }
+  function startIconShapes() {            // once both lists, the App Store's and the site's, have arrived (or failed)
+    if (shapesStarted || !globalTried || !HB_OK) return;
+    shapesStarted = true;
+    for (var i = 0; i < HB.length; i++) if (HB[i].icon_shape) applyIconShape(HB[i]);
+    detectHbasIconShapes();
+  }
   function detectHbasIconShapes() {
     // Only icons not measured before; the ones on screen first. Two at a time, with a short
     // pause between images, so the Wii U browser never gets hundreds of requests at once.
@@ -697,6 +717,8 @@
           function setShape(square, known) {
             if (done) return;
             done = true;
+            im.onload = im.onerror = null;
+            im = null;                          // let the browser drop the picture
             var shape = square ? 'square' : 'rectangular';
             if (known) { ICON_SHAPES[it.icon] = square ? 's' : 'r'; iconShapesDirty = true; }
             if (it.icon_shape !== shape) { it.icon_shape = shape; applyIconShape(it); }
@@ -711,8 +733,10 @@
         }(queue[next++]));
       }
     }
-    setInterval(save1, 5000);
-    if (queue.length) setTimeout(pump, 900);
+    save1();
+    if (!queue.length) return;
+    var saver = setInterval(function () { save1(); if (next >= queue.length && active === 0) clearInterval(saver); }, 5000);
+    setTimeout(pump, 900);
   }
   function loadHbas(done) {
     var x = new XMLHttpRequest();
@@ -734,7 +758,7 @@
       computeInstalled();
       fetchManifests();
       report('hbas:' + HB.length, true);
-      detectHbasIconShapes();
+      startIconShapes();
       done();
     };
     try { x.open('GET', HBAS + '/repo.json', true); x.send(null); } catch (e) { done(); }
@@ -875,9 +899,12 @@
     return '<span class="gen" style="' + bg + '"><span class="big">' + esc(it.name) + '</span><span class="sub">' + esc(it.publisher || '') + '</span></span>';
   }
   function art(it, kind) {
-    var src = kind === 'icon' ? it.icon : (kind === 'tile' ? (it.tile || it.icon) : it.banner);
+    // The console gets the small copies made when the site is published (icon_s, tile_s, banner_s): its browser
+    // has little memory for pictures, and full-size ones (1024x1024 for a 150 px icon) froze the whole eShop.
+    var f = kind === 'icon' || (kind === 'tile' && !it.tile) ? 'icon' : (kind === 'tile' ? 'tile' : 'banner');
+    var src = (!PC_WEB && kind !== 'banner' && it[f + '_s']) || it[f];     // 'banner' = the title page, at full size
     if (src) return pic(src);
-    return genArt(it, kind === 'tile' ? 'icon' : kind);
+    return genArt(it, kind === 'tile' ? 'icon' : (kind === 'feat' ? 'banner' : kind));
   }
   // 'ish-<id>' lets a later measurement find this item's elements (applyIconShape).
   function iconShapeClass(it) { return it ? ' ish-' + it.id + (it.icon_shape === 'square' ? ' icon-square' : '') + (it.n3ds ? ' n3' : '') : ''; }
@@ -1094,7 +1121,7 @@
       h += '<div class="row2">';
       for (i = 0; i < feat.length && i < 2; i++) {
         it = feat[i];
-        h += link('feat', 'title', it.id, '<span class="art" style="display:block">' + art(it, 'banner') + '</span><span class="cap" style="display:block">' + esc(it.name) + '</span>');
+        h += link('feat', 'title', it.id, '<span class="art" style="display:block">' + art(it, 'feat') + '</span><span class="cap" style="display:block">' + esc(it.name) + '</span>');
       }
       h += '</div>';
     }
@@ -4400,11 +4427,14 @@
   }
   function loadGlobal() {
     var x = new XMLHttpRequest();
-    try { x.open('GET', '/__global__/global.json?t=' + new Date().getTime(), true); } catch (e) { return; }
+    try { x.open('GET', '/__global__/global.json?t=' + new Date().getTime(), true); } catch (e) { globalTried = true; startIconShapes(); return; }
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
       var g = null;
       if (x.status === 200) { try { g = JSON.parse(x.responseText); } catch (e) {} }
+      if (g) giveIconShapes(g.hbas_icons);
+      globalTried = true;
+      startIconShapes();
       report('global:' + (g ? 'ok' : 'http-' + x.status), true);
       if (g && g.news_rev) { GREV = g.news_rev; newsSeen(); }
       if (g) {
@@ -4433,6 +4463,7 @@
         it.id = 'g:' + src.id;
         it.global = true;
         it.icon = gpath(it.icon); it.banner = gpath(it.banner); it.tile = gpath(it.tile);
+        it.icon_s = gpath(it.icon_s); it.banner_s = gpath(it.banner_s); it.tile_s = gpath(it.tile_s);
         if (it.screens) { var sc = []; for (k = 0; k < it.screens.length; k++) sc.push(gpath(it.screens[k])); it.screens = sc; }
         if (it.download) {
           var d = {};
