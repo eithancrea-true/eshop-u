@@ -172,9 +172,11 @@ If it still fails, turn on **Debug** in eShop-U Config and open the eShop. If a 
 
 The console reaches eShop-U and refuses its certificate. Update the plugin to 1.6.7 or newer: the eShop then accepts it by itself.
 
-With an older plugin, or if the Theme Shop or **Add funds** still fail, Nimbus's patches are not working. Installing Nimbus is not enough: it copies its patches when you open it.
+With an older plugin, or if the Theme Shop or **Add funds** still fail, Nimbus's patches are not working. Installing Nimbus's `.cia` is not enough: it copies its patches when you open it, and only if the `3ds/nimbus/update` folder of its `.zip` is on the SD card. Without them the console can be on Pretendo and still fail, for example after changing the SD card.
 
-1. Update [Nimbus](https://github.com/PretendoNetwork/nimbus/releases), open it once and choose Pretendo.
+In eShop-U Config 1.7.2 or newer, **Check the setup** does it for you: choose **Fix it** on Nimbus, and when Nimbus says that it has been updated, press START to restart. By hand:
+
+1. Download the `.zip` of [Nimbus](https://github.com/PretendoNetwork/nimbus/releases), copy everything in it to the SD card, open Nimbus once, let the console restart and choose Pretendo.
 2. Hold SELECT while turning the console on, check that **Enable loading external FIRMs and modules** and **Enable game patching** are on, and press START to save.
 3. When the console has started, open the eShop again.
 

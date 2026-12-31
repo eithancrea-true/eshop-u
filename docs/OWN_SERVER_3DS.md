@@ -18,7 +18,8 @@ Only offer homebrew of your own, or with a license that allows redistribution. N
 
 - A PC with Python 3 and Pillow (`pip install pillow`), always on while the store is in use.
 - `openssl` (included with Git for Windows, in Git Bash; and with Linux and macOS).
-- `eshop-u-3ds-server-v1.7.1.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
+- `eshop-u-3ds-server-v1.7.2.zip` from the [latest release](https://github.com/eithancrea-true/eshop-u/releases/latest). Extract it and run every command from its folder. It has the server, the admin portal, the plugin, eShop-U Config and these guides.
+- The package includes [Nimbus](https://github.com/PretendoNetwork/nimbus) 2.2.0 by Pretendo Network, unchanged (GPL-3.0, source code in that link): your server gives it to the consoles that lack its patches.
 - A 3DS with Luma3DS, Nimbus, the eShop-U plugin and the **eShop-U Config** app.
 
 ## 1. Choose the address

@@ -23,7 +23,7 @@ _Static_assert(sizeof(Message) == 0x70 && sizeof(Box) == 0x20 && sizeof(Info) ==
 _Static_assert(sizeof(SpecialMii) == 266, "server's layout");
 
 // the Plaza's message, from the start of its body
-enum { B_MII = 0x36BC, B_COUNTRY = 0x3760, B_REGION = 0x3B60, B_GREETING = 0x3F70, B_REPLIES = 0x3F92, B_RATED = 0x4482, B_PUZZLES = 0x45C4 };
+enum { B_MII = 0x36BC, B_COUNTRY = 0x3760, B_REGION = 0x3B60, B_HAT = 0x3F66, B_GREETING = 0x3F70, B_REPLIES = 0x3F92, B_RATED = 0x4482, B_PUZZLES = 0x45C4, B_NOW = 0x7280 };
 
 static Handle cec;
 
@@ -129,7 +129,7 @@ int miisRead(const u8 *data, u32 len, SpecialMii *out)
     memcpy(&n, data + 4, 4);
     if (n > MIIS_MOST || len != 8 + n * sizeof(SpecialMii)) return 0;
     memcpy(out, data + 8, n * sizeof(SpecialMii));
-    for (u32 i = 0; i < n; i++) out[i].greeting[16] = out[i].country[31] = out[i].region[31] = 0;
+    for (u32 i = 0; i < n; i++) out[i].country[31] = out[i].region[31] = 0;
     return n;
 }
 
@@ -189,7 +189,12 @@ static int deliver(const SpecialMii *it, Result *why)
     memcpy(body + 0x30, eshopu_config_smdh + 8, 0x2000);
     memset(body + 0x14, 0, 0x1C);       // no program number: it is not in the eShop as such
     memcpy(body + 0x2030, eshopu_config_smdh + 0x2038, 0x1688);
-    memcpy(body + B_GREETING, it->greeting, 34);
+    memcpy(body + B_GREETING, it->greeting, 32);
+    memset(body + B_GREETING + 32, 0, 2);
+    if (it->greeting[16]) {      // a Plaza that was never updated has the shorter message and only the first hats
+        const u32 hat = it->greeting[16] - 1;
+        body[B_HAT] = hat < (own->body >= B_NOW ? 204 : 76) ? hat : 0;
+    }
     memset(body + B_REPLIES, 0, B_RATED + 2 + 320 - B_REPLIES);     // the user's own replies and votes
 
     memcpy(m->id, it->id, 8);

@@ -300,7 +300,8 @@ def log(line):
         f.write(f'[{stamp}] {line}\n')
 
 
-SIGNED = {'/eshopu/plugin3ds/eshopu.3gx.sig': sign3ds.PLUGIN, '/eshopu/app/eshopu-config.cia.sig': sign3ds.APP}
+SIGNED = {'/eshopu/plugin3ds/eshopu.3gx.sig': sign3ds.PLUGIN, '/eshopu/app/eshopu-config.cia.sig': sign3ds.APP,
+          '/eshopu/nimbus/nimbus.zip.sig': sign3ds.NIMBUS}
 PRIVATE = ('cookie', 'authorization', 'x-nintendo-tin', 'x-eshopu-console')   # never logged: they say which console or account it is
 
 
@@ -461,6 +462,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_body(200 if j['ok'] else 404, json.dumps(j, separators=(',', ':')))
         if path == '/eshopu/app/eshopu-config.cia':
             return self.send_file(selfapp3ds.CIA)
+        if path in ('/eshopu/nimbus/version', '/eshopu/nimbus/nimbus.zip'):   # eShop-U Config: Nimbus's patches are missing
+            version = sign3ds.number(sign3ds.NIMBUS)
+            if not version:
+                return self.send_body(404, json.dumps({'ok': 0, 'err': 'none'}))
+            return self.send_file(sign3ds.NIMBUS) if path.endswith('.zip') else self.send_body(200, json.dumps({'ok': 1, 'version': version}))
         if path == '/eshopu/themes/have':   # eShop-U Config: the HOME Menu themes on the console's SD card
             device, ids = self.headers.get('X-EshopU-Console') or '', themesoap3ds.on_card(self.headers.get('X-EshopU-Themes') or '')
             if not re.fullmatch(r'[1-9]\d{9,19}', device):

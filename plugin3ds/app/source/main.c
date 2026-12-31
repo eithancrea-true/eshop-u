@@ -1416,6 +1416,7 @@ int main(void)
             if (i >= 0) { sel = i; go = 1; }
         }
         if (go) { sfx(SFX_OK); runMenu(sel); }
+        if (leaving) break;
         if (asked && newAddress) {
             newAddress = 0;
             serverMoved();

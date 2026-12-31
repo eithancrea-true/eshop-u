@@ -9,6 +9,9 @@ obj/
 *.wps.sig
 *.strip.elf
 
+# Nimbus's release, passed on by the 3DS server (tools/sign3ds.py nimbus)
+plugin3ds/nimbus/
+
 # Private keys and certificates: never publish
 *.key
 *.pem

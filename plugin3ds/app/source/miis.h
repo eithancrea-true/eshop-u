@@ -13,6 +13,7 @@ extern "C" {
 enum { MIIS_FAIL = -1, MIIS_NOPLAZA = -2, MIIS_FULL = -3, MIIS_BUSY = -4 };
 
 typedef struct { u8 id[8], mii[0x60]; u16 greeting[17], country[32], region[32]; } SpecialMii;
+// greeting[16] is not a letter: the hat plus one, or 0 for the hat of this console's player
 
 int miisRead(const u8 *data, u32 len, SpecialMii *out);   // how many (0: none, or not a list)
 void miiKey(const SpecialMii *m, char out[17]);           // its id as text

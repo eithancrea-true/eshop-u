@@ -7,6 +7,7 @@ enum { S_UNKNOWN = -1, S_BAD, S_GOOD };   // unknown: it could not be asked, or 
 #define NIMBUS_SSL  SD("/luma/sysmodules/0004013000002F02.ips")
 
 static int setup[S_COUNT] = {S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN, S_UNKNOWN};
+static int leaving;                        // the app closes, and another one opens
 static int setupAt = -1;                   // the one being explained
 
 // ---- Luma's Plugin Loader: port plg:ldr, 2: is it on?, 3: turn it on or off (Luma saves it) ----------------------
@@ -36,10 +37,13 @@ static int loaderState(void)
 static int loaderOn(void) { return loaderCall(IPC_MakeHeader(3, 1, 0), 1, NULL) && loaderState() != S_BAD; }
 
 // ---- the checks ----------------------------------------------------------------------------------
+static int nimbusFiles;        // its patches are on the SD card
+
 static int nimbusState(void)   // its patches are there, and Pretendo is the network in use
 {
     struct stat st;
-    if (stat(NIMBUS_SSL, &st)) return S_BAD;
+    nimbusFiles = !stat(NIMBUS_SSL, &st);
+    if (!nimbusFiles) return S_BAD;
     u8 net = 0, type, number;
     if (R_FAILED(frdInit(true))) return S_UNKNOWN;
     const Result rc = FRD_GetServerTypes(&net, &type, &number);
@@ -115,10 +119,15 @@ static const char *setupHelp(int i)
         return L("La eShop está puesta para abrir la tienda de Nintendo.\n\n¿Volver a eShop-U?", "The eShop is set to open Nintendo's store.\n\nGo back to eShop-U?",
                  "L'eShop est réglé pour ouvrir la boutique de Nintendo.\n\nRevenir à eShop-U ?", "A eShop está configurada para abrir a loja da Nintendo.\n\nVoltar ao eShop-U?");
     case S_NIMBUS:
-        return L("Faltan sus parches, o está puesto en Nintendo.\n\nAbre Nimbus, elige Pretendo y deja que la consola se reinicie. Si no lo tienes, instálalo desde pretendo.network.",
-                 "Its patches are missing, or it is set to Nintendo.\n\nOpen Nimbus, choose Pretendo and let the console restart. If you do not have it, get it from pretendo.network.",
-                 "Ses patchs manquent, ou il est réglé sur Nintendo.\n\nOuvrez Nimbus, choisissez Pretendo et laissez la console redémarrer. Sinon, installez-le depuis pretendo.network.",
-                 "Faltam os patches dele, ou está em Nintendo.\n\nAbra o Nimbus, escolha Pretendo e deixe o console reiniciar. Se não o tem, instale em pretendo.network.");
+        if (!nimbusFiles)
+            return L("Faltan sus parches en la SD, aunque uses Pretendo.\n\n¿Ponerlos ahora? Se abrirá Nimbus: cuando diga que se ha actualizado, pulsa START y la consola se reinicia.",
+                     "Its patches are not on the SD card, even if you use Pretendo.\n\nPut them now? Nimbus will open: when it says it has been updated, press START and the console restarts.",
+                     "Ses patchs ne sont pas sur la SD, même si vous utilisez Pretendo.\n\nLes mettre ? Nimbus s'ouvrira : quand il dira qu'il est à jour, appuyez sur START pour redémarrer.",
+                     "Faltam os patches no SD, mesmo usando o Pretendo.\n\nColocar agora? O Nimbus vai abrir: quando disser que foi atualizado, aperte START e o console reinicia.");
+        return L("Está puesto en Nintendo.\n\n¿Abrir Nimbus ahora? Elige Pretendo en él y deja que la consola se reinicie.",
+                 "It is set to Nintendo.\n\nOpen Nimbus now? Choose Pretendo in it and let the console restart.",
+                 "Il est réglé sur Nintendo.\n\nOuvrir Nimbus ? Choisissez-y Pretendo et laissez la console redémarrer.",
+                 "Está em Nintendo.\n\nAbrir o Nimbus agora? Escolha Pretendo nele e deixe o console reiniciar.");
     default:
         return L("No responde. Comprueba el Wi-Fi en Configuración de la consola, o prueba con otra red.\n\nSi usas un servidor propio, mira que esté encendido.",
                  "It does not answer. Check the Wi-Fi in System Settings, or try another network.\n\nIf you use your own server, see that it is on.",
@@ -142,6 +151,112 @@ static void drawSetup(void)
     }
 }
 
+// ---- Nimbus --------------------------------------------------------------------------------------
+// Nimbus puts its own patches in Luma's folder when it opens, and repairs the Pretendo account while at it, but only if
+// its .zip's 3ds/nimbus/update is on the SD card: whoever installed the .cia alone never gets them. The server passes on
+// Nimbus's own .zip, signed by eShop-U's owner; the files go where Nimbus looks for them, and Nimbus does the rest.
+#define NIMBUS_TITLE 0x000400000D40D200ULL
+#define NIMBUS_DIR   "/3ds/nimbus/update"
+#define NIMBUS_MAX   (6 * 1024 * 1024)
+
+static int nimbusThere(void)
+{
+    u64 id = NIMBUS_TITLE;
+    AM_TitleEntry entry;
+    if (R_FAILED(amInit())) return 0;
+    const int there = R_SUCCEEDED(AM_GetTitleInfo(MEDIATYPE_SD, 1, &id, &entry));
+    amExit();
+    return there;
+}
+
+static Result ciaInstall(const u8 *data, u32 len)
+{
+    Handle cia = 0;
+    Result rc = amInit();
+    if (R_FAILED(rc)) return rc;
+    rc = AM_StartCiaInstall(MEDIATYPE_SD, &cia);
+    if (R_SUCCEEDED(rc)) {
+        for (u32 at = 0, n; at < len && R_SUCCEEDED(rc); at += n) {
+            u32 written = 0;
+            n = len - at > 0x10000 ? 0x10000 : len - at;
+            rc = FSFILE_Write(cia, &written, at, data + at, n, 0);
+            if (R_SUCCEEDED(rc) && written != n) rc = -1;
+        }
+        if (R_SUCCEEDED(rc)) rc = AM_FinishCiaInstall(cia);
+        else AM_CancelCIAInstall(cia);
+    }
+    amExit();
+    return rc;
+}
+
+// Its files from the .zip to the SD card. update.txt, which tells Nimbus to use them, goes last: never half of them.
+static int nimbusUnpack(const u8 *zip, u32 len)
+{
+    static const char *const files[] = {"0004013000003202.ips", "0004013000003802.ips", "0004013000002902.ips", "0004013000002E02.ips",
+                                        "0004013000002F02.ips", "000400300000BC02.ips", "000400300000BD02.ips", "000400300000BE02.ips",
+                                        "nimbus.3gx", "juxt-prod.pem"};
+    mkdir(SD("/3ds"), 0777);
+    mkdir(SD("/3ds/nimbus"), 0777);
+    mkdir(SD(NIMBUS_DIR), 0777);
+    remove(SD(NIMBUS_DIR "/update.txt"));
+    for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
+        char path[80];
+        size_t size = 0;
+        u8 *data = zipFile(zip, len, files[i], NIMBUS_MAX, &size);
+        snprintf(path, sizeof(path), SD(NIMBUS_DIR "/%s"), files[i]);
+        const int ok = data && writeFile(path, data, size);
+        free(data);
+        if (!ok) return 0;
+    }
+    return writeFile(SD(NIMBUS_DIR "/update.txt"), "\n", 1);
+}
+
+static int nimbusFix(void)     // 1: this app has to close, and Nimbus opens
+{
+    int there = nimbusThere();
+    if (!nimbusFiles || !there) {
+        char answer[128], ver[24] = "";
+        u8 *zip = NULL, sha[32];
+        u32 len = 0;
+        busy(L("Descargando Nimbus…", "Downloading Nimbus…", "Téléchargement de Nimbus…", "Baixando o Nimbus…"));
+        int ok = httpGet("/eshopu/nimbus/version", answer, sizeof(answer)) == 200 && jsonString(answer, "version", ver, sizeof(ver)) &&
+                 httpFetch("/eshopu/nimbus/nimbus.zip", &zip, &len, NIMBUS_MAX) == 200 && zip;
+        if (ok) {
+            eshopuSha256(zip, len, sha);
+            ok = ownerSigned("/eshopu/nimbus/nimbus.zip.sig", "nimbus", ver, sha);
+        }
+        if (!ok) {
+            done();
+            free(zip);
+            say(C_ERR, "%s", L("No se pudo descargar: copia el .zip de Nimbus a la SD.", "Could not download it: copy Nimbus's .zip to the SD card.",
+                               "Échec : copiez le .zip de Nimbus sur la carte SD.", "Falhou: copie o .zip do Nimbus para o cartão SD."));
+            return 0;
+        }
+        busy(L("Instalando Nimbus…", "Installing Nimbus…", "Installation de Nimbus…", "Instalando o Nimbus…"));
+        size_t size = 0;
+        u8 *cia = zipFile(zip, len, "nimbus.cia", NIMBUS_MAX, &size);
+        const Result rc = cia ? ciaInstall(cia, size) : -1;
+        free(cia);
+        there |= R_SUCCEEDED(rc);      // the console refuses the version it already has: that one will do
+        ok = there && nimbusUnpack(zip, len);
+        free(zip);
+        done();
+        if (!there) {
+            say(C_ERR, "%s (%08lX)", L("No se pudo instalar Nimbus.", "Could not install Nimbus.", "Installation de Nimbus impossible.",
+                                       "Não foi possível instalar o Nimbus."), (unsigned long) rc);
+            return 0;
+        }
+        if (!ok) { sdError(); return 0; }
+    }
+    if (envIsHomebrew()) {
+        say(C_WARN, "%s", L("Sal y abre Nimbus en el menú HOME.", "Leave, and open Nimbus on the HOME Menu.",
+                            "Quittez et ouvrez Nimbus dans le menu HOME.", "Saia e abra o Nimbus no menu HOME."));
+        return 0;
+    }
+    aptSetChainloader(NIMBUS_TITLE, MEDIATYPE_SD);
+    return 1;
+}
+
 // ---- doing it ------------------------------------------------------------------------------------
 static void setupRun(void)
 {
@@ -155,7 +270,7 @@ static void setupRun(void)
     for (int i = 0; i < S_COUNT; i++) {
         if (setup[i] != S_BAD) continue;
         setupAt = i;
-        const int here = i == S_LOADER || i == S_PLUGIN || i == S_STORE;       // the app can do it
+        const int here = i == S_LOADER || i == S_PLUGIN || i == S_STORE || i == S_NIMBUS;       // the app can do it
         const int c = choose(setupName(i), setupHelp(i), here ? L("Arreglar", "Fix it", "Corriger", "Corrigir") : L("Entendido", "Got it", "Compris", "Entendi"),
                              here ? L("Ahora no", "Not now", "Plus tard", "Agora não") : L("Salir", "Leave", "Quitter", "Sair"));
         if (c < 0 || (!here && !c)) break;
@@ -169,6 +284,13 @@ static void setupRun(void)
                                                 "Échec : activez-le avec L + Bas + SELECT.", "Falhou: ative com L + Baixo + SELECT."));
         }
         else if (i == S_PLUGIN) installPlugin(1);
+        else if (i == S_NIMBUS) {
+            if (!nimbusFix()) break;
+            leaving = 1;
+            setupAt = -1;
+            setupView = 0;
+            return;
+        }
         else useEshopu();
         setupScan();
     }

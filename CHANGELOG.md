@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.7.2
+
+### Nintendo 3DS (beta)
+
+- eShop-U Config repairs **Nimbus** by itself. If its patches are missing from the SD card, which can happen even on Pretendo and stops the Theme Shop, choose **Check the setup** and then **Fix it**: the app downloads Nimbus, installs it and opens it. When Nimbus says that it has been updated, press START to restart.
+- **Check the setup** now tells apart missing Nimbus patches from a console set to Nintendo.
+
 ## 1.7.1
 
 ### Wii U

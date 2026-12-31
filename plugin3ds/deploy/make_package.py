@@ -57,6 +57,7 @@ def main():
              (os.path.join(P3, 'app', 'eshopu-config.version'), 'plugin3ds/app/eshopu-config.version'),
              (os.path.join(P3, 'app', 'cia', 'base.bin'), 'plugin3ds/app/cia/base.bin'),
              *((os.path.join(HERE, n), n) for n in ('install.sh', 'Dockerfile', 'start.sh', 'duckdns.py'))]
+    rows += [(os.path.join(P3, 'nimbus', n), 'plugin3ds/nimbus/' + n) for n in ('nimbus.zip', 'nimbus.zip.sig') if os.path.isfile(os.path.join(P3, 'nimbus', n))]
     rows += [(os.path.join(P3, 'nzone', n), 'plugin3ds/nzone/' + n) for n in ('zone3ds.py', 'zonepeers.py')]
     if os.path.isfile(os.path.join(store, 'zone.json')):
         rows.append((os.path.join(store, 'zone.json'), 'store/zone.json'))

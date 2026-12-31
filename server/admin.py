@@ -809,7 +809,7 @@ def miis3ds(c):
 
 def api_miis3ds(q):
     face = [[k, normal, most, mii3ds.LEAST.get(k, 0)] for k, (normal, most) in mii3ds.LOOK.items()]
-    return {"ok": 1, "miis": miis3ds(catalog()), "face": face, "colors": mii3ds.COLORS, "most": mii3ds.MOST}
+    return {"ok": 1, "miis": miis3ds(catalog()), "face": face, "colors": mii3ds.COLORS, "hats": mii3ds.HATS, "most": mii3ds.MOST}
 
 
 def api_mii3ds_save(q):

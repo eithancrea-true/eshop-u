@@ -1,8 +1,9 @@
 """Special Miis for StreetPass Mii Plaza on the 3DS (golden trousers): what the panel saves and the console receives.
 
-catalog.json "miis3ds": [{id, name, greeting, country, region, color, birthday, female, look, off}, ...]. Shared by the admin
+catalog.json "miis3ds": [{id, name, greeting, country, region, color, birthday, female, look, hat, off}, ...]. Shared by the admin
 panel and the 3DS server (plugin3ds/tools/miis3ds.py). Only made-up characters or the owner's own, never Nintendo's.
 Layout of a Mii: NetPass's server (GPL-3.0, https://gitlab.com/3ds-netpass/netpass-server), src/types/mii.rs.
+Numbers of the hats: ctrpass (MIT, https://github.com/finthetechguy/ctrpass), titles/mii-plaza.toml.
 """
 import binascii
 import hashlib
@@ -28,6 +29,7 @@ FACE = (("height", 8, 64, 127), ("build", 8, 64, 127),
         ("glasses", 4, 0, 8), ("glasses_color", 3, 0, 5), ("glasses_size", 4, 4, 7), ("glasses_y", 5, 10, 20),
         ("mole", 1, 0, 1), ("mole_size", 4, 4, 8), ("mole_x", 5, 2, 16), ("mole_y", 5, 20, 30), ("-", 1, 0, 0))
 LOOK = {n: (normal, most) for n, _, normal, most in FACE if n != "-"}
+HATS = [n for n in range(204) if n not in (69, 75, 168, 169)]       # 0: none. The Plaza refuses those four
 LEAST = {"brow_y": 3}        # the others start at 0
 
 # eShop-U's own, until the global panel saves others
@@ -71,6 +73,10 @@ def clean(q, old=None):
         it["female"] = True
     if q.get("off"):
         it["off"] = True
+    if q.get("hat") is not None:         # without it, the Mii wears the hat of the player who receives it
+        if isinstance(q["hat"], bool) or q["hat"] not in HATS:
+            raise ValueError("That hat does not exist.")
+        it["hat"] = q["hat"]
     look = q.get("look") if isinstance(q.get("look"), dict) else {}
     it["look"] = {}
     for key, (normal, most) in LOOK.items():
@@ -118,7 +124,9 @@ def unpack(b):
 
 def entry(it):
     """For the console: an id that changes with the Mii (whoever has it gets it again), the Mii and its texts."""
-    body = pack(it) + text(it.get("greeting"), 17) + text(it.get("country"), 32) + text(it.get("region"), 32)
+    # the hat plus one goes in the greeting's last letter, always a zero before: plugins older than 1.7.2 clear it
+    hat = it["hat"] + 1 if it.get("hat") in HATS else 0
+    body = pack(it) + text(it.get("greeting"), 17)[:32] + struct.pack("<H", hat) + text(it.get("country"), 32) + text(it.get("region"), 32)
     return hashlib.sha256(body).digest()[:8] + body
 
 
