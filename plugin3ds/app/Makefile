@@ -6,10 +6,10 @@ TARGET   := eshopu-config
 APP_NAME := eShop-U Config
 APP_DESC := Sets up eShop-U: plugin, patches and server
 APP_AUTH := eShop-U
-APP_VERSION ?= 1.6.9
+APP_VERSION ?= 1.7.0
 # The .cia's own version number. It only goes up, one more in each release: consoles refuse a lower or equal one.
 # (Before 1.6.0 it was made from APP_VERSION, and the last one, 1.10.1, was 1185.)
-APP_BUILD ?= 1195
+APP_BUILD ?= 1197
 include $(DEVKITARM)/3ds_rules
 
 ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
@@ -46,7 +46,7 @@ romfs/zone-offline.jpg: art/zone-offline.jpg
 	@mkdir -p romfs
 	cp $< $@
 
-$(TARGET).elf: source/main.c source/plaza.h source/plazaview.h source/plazapics.h source/scroll.h source/sfx.h source/hometheme.c source/hometheme.h source/themeadd.c source/themeadd.h source/unpack.c source/unpack.h source/zonepatch.h source/zonefind.h source/miis.c source/miis.h source/patches.c source/patches.h source/svc_ex.s ../Includes/eshopu_config.h ../Includes/eshopu_notices.h ../Includes/eshopu_config_smdh.h
+$(TARGET).elf: source/main.c source/plaza.h source/plazaview.h source/setup.h source/plazapics.h source/scroll.h source/sfx.h source/hometheme.c source/hometheme.h source/themeadd.c source/themeadd.h source/unpack.c source/unpack.h source/zonepatch.h source/zonefind.h source/miis.c source/miis.h source/patches.c source/patches.h source/svc_ex.s ../Includes/eshopu_config.h ../Includes/eshopu_notices.h ../Includes/eshopu_config_smdh.h
 	$(CC) $(CFLAGS) source/main.c source/hometheme.c source/themeadd.c source/miis.c source/patches.c source/unpack.c source/svc_ex.s $(LDFLAGS) -lcitro2d -lcitro3d -lctru -lm -o $@
 
 $(TARGET).smdh: icon.png Makefile

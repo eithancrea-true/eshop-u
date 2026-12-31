@@ -399,7 +399,7 @@ def for_app(ident, region, device, said, address, shelf, log):
              for i, c in re.findall(r'(\d{1,4})-([0-9A-Fa-f]{8})\b', rows)}
     parts = []
     for i in (0, index):
-        if (i, p['contents'][i][0]) in there:
+        if i and (i, p['contents'][i][0]) in there:     # content 0 always goes: the app sees whether it is needed (themeadd.c)
             continue
         data = p['files'][f"{p['contents'][i][0]:08X}"]
         if isinstance(data, pack3ds.Later):

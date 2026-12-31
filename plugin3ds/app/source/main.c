@@ -238,6 +238,12 @@ static int isTarget(int i)   // install for every eShop the console has (all thr
     return any ? eshopInstalled[i] : 1;
 }
 
+static int pluginMissing(u32 v)   // one of those eShops is without the plugin, or has one older than this
+{
+    for (int i = 0; i < ESHOP_COUNT; i++) if (isTarget(i) && (!pluginVer[i] || pluginVer[i] < v)) return 1;
+    return 0;
+}
+
 // ---- eShop-U server ----------------------------------------------------------------------------
 // GET https://<server>/<path>, or a whole http:// address, into a malloc'ed buffer (NUL-terminated, *len bytes). HTTP status or 0.
 // extra: more header fields (name, value, name, value, NULL), or NULL.
@@ -468,7 +474,7 @@ static void text(float x, float y, float size, u32 color, u32 flags, float wrap,
 #include "scroll.h"
 
 // ---- UI ------------------------------------------------------------------------------------------
-enum { M_ALL, M_STORE, M_PLUGIN, M_THEMES, M_APPLET, M_BADGE, M_ZONE, M_SERVER, M_ZONESERVER, M_MIIS, M_NOTICES, M_DEBUG, M_PLAZA, M_COUNT };
+enum { M_SETUP, M_ALL, M_STORE, M_PLUGIN, M_THEMES, M_APPLET, M_BADGE, M_ZONE, M_SERVER, M_ZONESERVER, M_MIIS, M_NOTICES, M_DEBUG, M_PLAZA, M_COUNT };
 #define ROWS (M_COUNT - !plazaThere)       // Theme Plaza: only with a server that has it
 static int sel;
 static const char *busyText;                       // a blocking action is running
@@ -477,6 +483,10 @@ static int dlgChoice = 1;                          // 1: the first one highlight
 
 static Scroll menuScroll = {.pitch = 45, .row = 41, .pad = 4, .height = 217};
 
+static int setupView;                              // the setup is being checked: its list is on the top screen
+static int setupBad(void);
+static void drawSetup(void);
+
 static const char *yes(void) { return L("Sí", "Yes", "Oui", "Sim"); }
 static const char *no(void) { return "No"; }
 static u32 newest(void) { return bundledVer > serverVer ? bundledVer : serverVer; }
@@ -484,6 +494,7 @@ static u32 newest(void) { return bundledVer > serverVer ? bundledVer : serverVer
 static const char *rowName(int i)
 {
     switch (i) {
+    case M_SETUP:  return L("Revisar la instalación", "Check the setup", "Vérifier l'installation", "Verificar a instalação");
     case M_ALL:    return L("Instalar todo", "Install everything", "Tout installer", "Instalar tudo");
     case M_STORE:  return L("Tienda", "Store", "Boutique", "Loja");
     case M_PLUGIN: return L("Plugin de la eShop", "eShop plugin", "Plugin de l'eShop", "Plugin da eShop");
@@ -539,6 +550,11 @@ static void rowValue(int i, char *out, size_t size, int *color)
     } else if (i == M_PLAZA) {
         snprintf(out, size, "%s", L("Buscar temas", "Browse themes", "Voir les thèmes", "Buscar temas"));
         *color = C_INFO;
+    } else if (i == M_SETUP) {
+        const int bad = setupBad();
+        snprintf(out, size, bad ? L("Por arreglar: %d", "To fix: %d", "À corriger : %d", "A corrigir: %d") :
+                 L("Todo en orden", "All in order", "Tout est en ordre", "Tudo em ordem"), bad);
+        *color = bad ? C_WARN : C_OK;
     } else if (i == M_ALL) {
         snprintf(out, size, "%s", L("El plugin y los parches, de una vez", "The plugin and the patches, at once", "Le plugin et les patchs, d'un coup", "O plugin e os patches, de uma vez"));
     } else if (i == M_APPLET && applet == P_MISSING && appletPending()) {
@@ -560,6 +576,7 @@ static void drawTop(C3D_RenderTarget *target, float eye)
     C2D_TargetClear(target, BACK);
     C2D_SceneBegin(target);
     if (plazaView) { drawPlazaTop(); return; }
+    if (setupView) { drawSetup(); return; }
     const float t = (float) (osGetTime() % 6283) / 1000.0f, up = 2.5f * sinf(t);
     // the wall, far behind: a few quiet squares
     for (int i = 0; i < 6; i++)
@@ -950,7 +967,7 @@ static void installPlugin(int all)
                 "Aucun plugin dans l'app ni sur le serveur.", "Nenhum plugin no app nem no servidor.")); return; }
 
     char body[160];
-    if (all && inst >= best) return;
+    if (all && inst >= best && !pluginMissing(best)) return;
     if (!all) {
         snprintf(body, sizeof(body), inst >= best ? L("Ya tienes la v%s, la más reciente. ¿Instalarla de nuevo?", "You have v%s, the latest. Install it again?",
                  "Vous avez la v%s, la plus récente. La réinstaller ?", "Você já tem a v%s, a mais recente. Instalar de novo?") :
@@ -1013,7 +1030,7 @@ static void installPlugin(int all)
     if (fail || !ok) { sdError(); return; }
     say(C_OK, "Plugin v%s: %s", verText(installedVer()), L("instalado.", "installed.",
                 "installé.", "instalado."));
-    say(C_TEXT, "%s", L("Activa el Plugin Loader (L + Abajo + SELECT).", "Turn on the Plugin Loader (L + Down + SELECT).",
+    if (!all) say(C_TEXT, "%s", L("Activa el Plugin Loader (L + Abajo + SELECT).", "Turn on the Plugin Loader (L + Down + SELECT).",
                 "Activez le Plugin Loader (L + Bas + SELECT).", "Ative o Plugin Loader (L + Baixo + SELECT)."));
 }
 
@@ -1225,6 +1242,8 @@ static void pickStore(void)
                                      "Revenir à eShop-U ? Les patchs en pause sont remis.", "Voltar ao eShop-U? Os patches em pausa são recolocados."))) useEshopu();
 }
 
+#include "setup.h"
+
 static void installAll(void)
 {
     if (!ask(rowName(M_ALL), themesNote())) return;
@@ -1240,6 +1259,8 @@ static void installAll(void)
     if (applet == P_MISSING)
         say(C_WARN, "%s", L("Falta Añadir fondos: ábrelo una vez en la eShop.", "Add funds is left: open it once in the eShop.",
                             "Reste Ajouter des fonds : ouvrez-le dans l'eShop.", "Falta Adicionar fundos: abra uma vez na eShop."));
+    setupScan();
+    if (setupBad()) setupRun();
 }
 
 // ---- special Miis ---------------------------------------------------------------------------------
@@ -1322,7 +1343,8 @@ static void runMenu(int i)
         scanPatches();
         if (i != M_ALL) return;
     }
-    if (i == M_ALL) installAll();
+    if (i == M_SETUP) setupRun();
+    else if (i == M_ALL) installAll();
     else if (i == M_STORE) pickStore();
     else if (i == M_PLUGIN) installPlugin(0);
     else if (i == M_SERVER) pickServer();
@@ -1332,6 +1354,7 @@ static void runMenu(int i)
     else if (i == M_NOTICES || i == M_DEBUG) toggleOption(i);
     else togglePatch(i);
     scanPatches();
+    setupScan();
 }
 
 int main(void)
@@ -1360,10 +1383,13 @@ int main(void)
     appletRegion((u32) strtoull(kEshops[here].tid, NULL, 16));
     scanPlugins();
     scanPatches();
+    setupScan();
     if (serverErr) say(C_ERR, "%s", L("config.ini no válido: se usa el servidor global.", "Invalid config.ini: using the global server.",
                                       "config.ini non valide : serveur global utilisé.", "config.ini inválido: usando o servidor global."));
     else if (appletRenewed) say(C_WARN, "%s", L("Añadir fondos se renueva: ábrelo una vez en la eShop.", "Add funds is being renewed: open it once in the eShop.",
                                                 "Ajouter des fonds change : ouvrez-le une fois dans l'eShop.", "Adicionar fundos mudou: abra uma vez na eShop."));
+    else if (setupBad()) say(C_WARN, "%s", L("Falta algo: elige Revisar la instalación.", "Something is missing: choose Check the setup.",
+                                             "Il manque quelque chose : Vérifier l'installation.", "Falta algo: escolha Verificar a instalação."));
 
     // While the main thread draws, or waits in a question: core 0, a little below it.
     s32 prio = 0x30;

@@ -49,12 +49,12 @@ If you had an earlier beta (up to 1.8.1 or 1.10.1), this version is newer: the n
 1. Hold SELECT while turning the console on. In Luma's settings, turn on **Enable loading external FIRMs and modules** and **Enable game patching**.
 2. Install `eshopu-config.cia` with FBI (by QR code or from the SD card), or copy `eshopu-config.3dsx` to `sd:/3ds/`.
 3. Open **eShop-U Config** and choose **Install everything**.
-4. Press L + Down + SELECT to open Rosalina and turn on **Plugin Loader**.
+4. If something is left, the app shows it: choose **Fix it** to turn on the **Plugin Loader**, or follow what it says. You can look again with **Check the setup**.
 5. Leave the app with START, which restarts the console, and open the Nintendo eShop.
 
 ### Only the plugin
 
-1. Do steps 1 and 4 above.
+1. Do step 1 above. Then press L + Down + SELECT to open Rosalina and turn on **Plugin Loader**.
 2. Copy `eshopu.3gx` to the folder of your console's region, making it if needed:
    - Americas: `sd:/luma/plugins/0004001000021900/`
    - Europe: `sd:/luma/plugins/0004001000022900/`
@@ -128,7 +128,7 @@ While Theme Shop or Badge Arcade is on, the console always says that there are n
 
 ## If something fails
 
-First, open **eShop-U Config** and install its newest version if it offers one. Then choose **Install everything**, wait until it ends and restart the console. That solves most of these problems.
+First, open **eShop-U Config** and install its newest version if it offers one. Then choose **Check the setup**: it says what is missing and fixes what it can. If all is in order, choose **Install everything**, wait until it ends and restart the console. That solves most of these problems.
 
 | What you see | What to do |
 |---|---|
@@ -137,6 +137,7 @@ First, open **eShop-U Config** and install its newest version if it offers one. 
 | **Error 007-2001** when the eShop opens | The server took too long to answer or sent something wrong. Wait a minute and open the eShop again |
 | **Error 007-2404** when the eShop opens or after its terms | The server did not have the text of that notice. The global server has it since 2026-12-30: open the eShop again. If you use your own server, download its package again |
 | **Error 005-4069** when the eShop opens | Versions before 1.6.3 failed on consoles whose country is not Mexico. Update the plugin |
+| **Error 005-4305** when the eShop opens | It seems to come from Nintendo's server, so the plugin may not be running: [see the steps](#error-007-2670-or-the-normal-eshop-opens). Seen on consoles with a changed region |
 | **Error 005-4270** when buying plays in Badge Arcade | Its purchases are not set up. Update eShop-U Config to 1.6.4 or newer, choose **Update** next to **Badge Arcade** and restart |
 | The console stops with an error when **Add funds** opens, or freezes when you press HOME in the eShop | Version 1.6.0 did this. Update the plugin |
 | An **ErrDisp** error screen with process `hid` and code `0xd8601837` when **Add funds** or another system screen opens | A [known conflict](https://github.com/hax0kartik/wumiibo/issues/67) between **wumiibo** (the amiibo emulator) and 3GX plugins. If you use wumiibo, turn the console off, move `luma/sysmodules/0004013000004002.cxi` out of that folder and try again. Keep the file: putting it back turns wumiibo on again |
@@ -157,6 +158,8 @@ With your own server, see also [its list of problems](OWN_SERVER_3DS.md#if-somet
 ### Error 007-2670, or the normal eShop opens
 
 The console is still trying the old eShop, usually because the plugin is not installed or not turned on. Pretendo and Nimbus alone do not open the eShop.
+
+In eShop-U Config 1.7.0 or newer, **Check the setup** looks at all of this for you. By hand:
 
 1. In **eShop-U Config**, choose **Install everything** and wait until it ends. **eShop plugin** must show a version number.
 2. Press L + Down + SELECT and check that **Plugin Loader** is on. It can turn itself off if the battery runs out.

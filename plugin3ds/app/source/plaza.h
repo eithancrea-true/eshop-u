@@ -245,8 +245,8 @@ static void plazaInstall(PlazaTheme *t, u8 **file, u32 *fileLen)
         st = httpFetchWith(path, extra, &data, &len, PLAZA_ZIP);
         fetchNews = NULL;
     }
-    free(said);
     if (st != 200) {
+        free(said);
         free(data);
         done();
         if (ask(L("No se pudo añadir a tu lista", "Could not add it to your list", "Ajout impossible", "Não foi possível adicionar"),
@@ -255,7 +255,10 @@ static void plazaInstall(PlazaTheme *t, u8 **file, u32 *fileLen)
         return;
     }
     busy(L("Instalando el tema…", "Installing the theme…", "Installation du thème…", "Instalando o tema…"));
-    const int r = themeAdd(data, len, &step, &why);
+    char trail[256];
+    const int r = themeAdd(data, len, said, &step, &why, trail, sizeof(trail));
+    free(said);
+    writeText(SD(ESHOPU_CONFIG_DIR), SD(ESHOPU_CONFIG_DIR "/theme-install.txt"), trail);
     free(data);
     done();
     if (r) plazaSay(C_OK, "%s", L("Instalado. Ajustes del menú HOME > Cambiar tema.", "Installed. HOME Menu Settings > Change Theme.",

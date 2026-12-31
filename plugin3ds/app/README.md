@@ -4,6 +4,7 @@ Homebrew app that gets a 3DS ready for **eShop-U** from one place. Requirements 
 
 | Option | What it does |
 |---|---|
+| **Check the setup** | Looks at what eShop-U needs (Luma3DS and its settings, Plugin Loader, plugin, store, Nimbus, server) and fixes what it can |
 | **Install everything** | The plugin and every patch the console can use |
 | **Store** | Which store the eShop opens: eShop-U or Nintendo's. With Nintendo's the plugin changes nothing, and Theme Shop, Add funds and Badge Arcade's purchases are paused until you go back. If you use Nimbus, choose Nintendo in it to use your account |
 | **eShop plugin** | Installs the newest version: the one in the app or the server's |

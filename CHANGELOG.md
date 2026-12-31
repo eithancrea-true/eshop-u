@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.7.0
+
+### Wii U
+
+- Same as 1.6.9, with the new number so that both consoles match.
+
+### Nintendo 3DS (beta)
+
+- New: **Check the setup** in eShop-U Config. It looks at Luma3DS, its settings, the Plugin Loader, the plugin, the chosen store, Nimbus and the server, says what is missing and how to put it right. It turns on the **Plugin Loader** and installs the plugin by itself. It also opens after **Install everything** if something is left.
+- Fixed: **Install everything** did not install the plugin again when one region's eShop had it and another did not, as can happen on region-changed consoles.
+- Fixed: a theme from **Theme Plaza** could stop with "The console did not take the theme" (D8A08004) when its pack was already on the console.
+
+If you host your own 3DS server with a Theme Plaza key, download its package again to get this last fix.
+
 ## 1.6.9
 
 ### Wii U
