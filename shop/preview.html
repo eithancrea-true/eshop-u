@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    // The old address: browsers go on to the new one. Consoles stay (plugins before 1.7.1 have it inside).
+    if (location.hostname === 'eshop-u.surge.sh' && !/Nintendo/i.test(navigator.userAgent || '')) {
+      location.replace('https://nshop-u.com' + location.pathname + location.search + location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17191d">
   <title>eShop U Preview</title>

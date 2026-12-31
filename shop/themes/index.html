@@ -3,6 +3,12 @@
 <head>
   <meta charset="utf-8">
   <script>
+    // The old address: browsers go on to the new one. Consoles stay (plugins before 1.7.1 have it inside).
+    if (location.hostname === 'eshop-u.surge.sh' && !/Nintendo/i.test(navigator.userAgent || '')) {
+      location.replace('https://nshop-u.com' + location.pathname + location.search + location.hash);
+    }
+  </script>
+  <script>
     (function () {
       var l = null;
       try { l = localStorage.getItem('eshopu.site_lang'); } catch (e) {}
