@@ -41,6 +41,7 @@ PROGRAMS = {'USA': 0x000400100002CD00, 'EUR': 0x000400100002CE00, 'JPN': 0x00040
 TITLE = 'eShop-U: Tienda de Temas'
 TOP, LIST, DETAILS = 0x10001, 0x10002, 0x10004        # kinds of page
 TOP_DATA, LIST_NAME, LIST_DATA = 2000000000, 5179, 5190   # the numbers the consoles know
+LIST_LAST = 491          # the highest number (after its pack's) seen to work in the list: with 730 to 803 every HOME menu stopped
 LIST_MOST, LIST_OURS = 40, 10      # themes in the list (spotpass.bin packs files of up to 256 KB), and how many are ours at most
 PACKED = 662             # bytes pack() adds to a page
 PLAZA_PAGE = 0xA30 + plazashelf.PAGE_MOST      # every page of a Theme Plaza theme
@@ -120,8 +121,8 @@ def lists():
     ours, plaza = themes(), [t for t in plazashelf.themes() if not t.get('retired')]
     if plaza:
         ours, many = ours[:LIST_OURS], LIST_MOST - min(len(ours), LIST_OURS)
-        fresh = sorted((t for t in plaza if t.get('new')), key=lambda t: (front(t), -t['plaza']))[:many // 2]
-        rest = [t for t in plaza if t not in fresh]
+        fresh = sorted((t for t in plaza if t.get('new') and t['id'] % 1000000 <= LIST_LAST), key=lambda t: (front(t), -t['plaza']))[:many // 2]
+        rest = [t for t in plaza if t not in fresh and t['id'] % 1000000 <= LIST_LAST]
         many -= len(fresh)
         at = today() * many % max(len(rest), 1)
         ours = fresh + (rest[at:] + rest[:at])[:many] + ours
