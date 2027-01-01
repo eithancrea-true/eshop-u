@@ -8,12 +8,12 @@ the ones chosen in DS are listed.
 
     python tools/build_catalog.py [--out tools/catalog] [--no-images] [--ds | --versions | --shots]
         --ds: only read the DS ones again; --versions: only what each CIA says of itself (title id and version);
-        --shots: only the screenshots chosen in SHOTS that are missing
+        --shots: only the screenshots that are missing: the ones chosen in SHOTS and our own captures (tools/captures)
 
 Writes OUT/catalog.json and OUT/i/<slug>-icon.jpg / -banner.jpg (the eShop shows JPEG pictures).
 Needs Pillow for the pictures.
 """
-import argparse, io, json, os, re, shutil, struct, sys, time, urllib.request
+import argparse, glob, io, json, os, re, shutil, struct, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import dsi3ds
@@ -68,6 +68,7 @@ SAME_ID = {
     'aurorachat-3ds': 'Kutar Magic Ball',
 }
 # Their pictures are not their own (a Nintendo look, a photo of a product, a commercial game): ours instead.
+CAPTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'captures')
 NO_PICTURES = {'tomodachi-life-save-editor', 'cyberplayer3ds', 'postal-1-3ds'}
 # Screenshots of the programs that have none in Universal-DB: their authors' own, from each program's page. Looked at one
 # by one: no art of commercial games, no record covers, nobody's data. Two addresses: the top screen and the bottom one.
@@ -177,6 +178,43 @@ SHOTS = {
         'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/light.png',
         'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/emoji.png',
         'https://raw.githubusercontent.com/Memetrix/telegram-3ds/HEAD/docs/images/dialogs.png',
+    ],
+    'blockamok-remix': [
+        'https://raw.githubusercontent.com/Mode8fx/blockamok/HEAD/screenshot-widescreen.png',
+    ],
+    'dssh': [
+        'https://raw.githubusercontent.com/Fishason/DSSH/HEAD/docs/media/poster.jpg',
+    ],
+    'hermes-3ds': [
+        'https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/01-chat.png#80,252,800,480 https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/01-chat.png#160,804,640,480',
+        'https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/02-voice.png#80,252,800,480 https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/02-voice.png#160,804,640,480',
+        'https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/03-camera.png#80,252,800,480 https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/03-camera.png#160,804,640,480',
+        'https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/06-control.png#80,252,800,480 https://raw.githubusercontent.com/rndaom/Hermes3DS/HEAD/docs/media/screens/06-control.png#160,804,640,480',
+    ],
+    'mail3ds': [
+        'https://raw.githubusercontent.com/BladeWheat/Mail3DS/HEAD/screenshots/01-accounts.png#118,64,534,320 https://raw.githubusercontent.com/BladeWheat/Mail3DS/HEAD/screenshots/01-accounts.png#172,474,427,320',
+    ],
+    'mivf-player': [
+        'https://raw.githubusercontent.com/Oldhimaster1/MIVF/HEAD/docs/images/azahar/azahar_library_top.png https://raw.githubusercontent.com/Oldhimaster1/MIVF/HEAD/docs/images/azahar/azahar_library_bot.png',
+    ],
+    'noteroom': [
+        'https://raw.githubusercontent.com/SprtnDio/NoteRoom/HEAD/images/NoteRoom_05.04.26_04.23.24.693.png',
+        'https://raw.githubusercontent.com/SprtnDio/NoteRoom/HEAD/images/NoteRoom_05.04.26_04.21.54.546.png',
+    ],
+    'resharp3ds': [
+        'https://github.com/user-attachments/assets/b2cb4130-4031-4ebe-82b8-81a6ff7dcc66#922,82,740,444 https://github.com/user-attachments/assets/b2cb4130-4031-4ebe-82b8-81a6ff7dcc66#996,526,592,444',
+    ],
+    'roku-remote-3ds': [
+        'https://raw.githubusercontent.com/nohsaidnottoplay-blip/Roku-Remote-3DS/HEAD/Screen-preview.png#10,30,400,240 https://raw.githubusercontent.com/nohsaidnottoplay-blip/Roku-Remote-3DS/HEAD/Screen-preview.png#50,290,320,240',
+        'https://raw.githubusercontent.com/nohsaidnottoplay-blip/Roku-Remote-3DS/HEAD/Screen-preview.png#430,30,400,240 https://raw.githubusercontent.com/nohsaidnottoplay-blip/Roku-Remote-3DS/HEAD/Screen-preview.png#470,290,320,240',
+    ],
+    'topos_3ds-video-player': [
+        'https://raw.githubusercontent.com/mockmodular/topos_3ds-video-player/HEAD/screenshots/multiple_audio_tracks.png',
+        'https://raw.githubusercontent.com/mockmodular/topos_3ds-video-player/HEAD/screenshots/night_mode.png',
+    ],
+    'trekt_3d': [
+        'https://raw.githubusercontent.com/Manurocker95/TRekt_3D/HEAD/Screenshots/TitleScreen.png',
+        'https://raw.githubusercontent.com/Manurocker95/TRekt_3D/HEAD/Screenshots/Game.png',
     ],
 }
 # Ours, for those without a description in Universal-DB.
@@ -367,12 +405,31 @@ def picture(src, out, size, mode):
         return True
 
 
+def captures(slug):
+    """Our own captures of the program running (tools/captures/<slug>-<n>.png), for the ones with no picture anywhere."""
+    return sorted(glob.glob(os.path.join(CAPTURES, glob.escape(slug) + '-[0-9].png')))
+
+
 def screenshot(src, out_upper, out_lower):
     """A 3DS screenshot (top screen above the bottom one, or the top one alone) -> 400x240 / 320x240 JPEGs."""
     from PIL import Image
     try:
-        im, *below = [Image.open(io.BytesIO(fetch(s, 30))) for s in src.split()]
-        im.seek(getattr(im, 'n_frames', 1) // 2)
+        if os.path.exists(src):                       # one of our captures: the exact pixels of both screens
+            im = Image.open(src).convert('RGB')
+            im.crop((0, 0, 400, 240)).save(out_upper, 'JPEG', quality=88)
+            if im.height > 240:
+                im.crop((40, 240, 360, 480)).save(out_lower, 'JPEG', quality=88)
+            return im.height > 240
+
+        def load(s):                                  # "address#x,y,width,height" takes only that part of the picture
+            url, _, part = s.partition('#')
+            im = Image.open(io.BytesIO(fetch(url, 30)))
+            im.seek(getattr(im, 'n_frames', 1) // 2)
+            if part:
+                x, y, w, h = map(int, part.split(','))
+                im = im.convert('RGB').crop((x, y, x + w, y + h))
+            return im
+        im, *below = [load(s) for s in src.split()]
         im = im.convert('RGB')
         w, h = im.size
         lower = below[0].convert('RGB') if below else None
@@ -408,7 +465,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog'))
     ap.add_argument('--no-images', action='store_true')
     ap.add_argument('--ds', action='store_true', help='keep the 3DS programs as they are')
-    ap.add_argument('--shots', action='store_true', help='only the screenshots of SHOTS that are missing')
+    ap.add_argument('--shots', action='store_true', help='only the screenshots that are missing')
     ap.add_argument('--versions', action='store_true', help='only read the CIAs again')
     a = ap.parse_args()
     if a.versions:
@@ -423,7 +480,7 @@ def main():
 
     def shots(it):
         it['shots'] = []
-        for n, src in enumerate(it['shot_src']):
+        for n, src in enumerate(it['shot_src'] or captures(it['slug'])):
             up, lo = f"{it['slug']}-s{n}u.jpg", f"{it['slug']}-s{n}l.jpg"
             r = screenshot(src, os.path.join(a.out, 'i', up), os.path.join(a.out, 'i', lo))
             if r is not None:
@@ -432,9 +489,9 @@ def main():
         path = os.path.join(a.out, 'catalog.json')
         with open(path, encoding='utf-8') as f:
             d = json.load(f)
-        todo = [it for it in d['items'] if it['slug'] in SHOTS and not it.get('shots')]
+        todo = [it for it in d['items'] if not it.get('shots') and (it['slug'] in SHOTS or captures(it['slug']))]
         for it in todo:
-            it['shot_src'] = SHOTS[it['slug']]
+            it['shot_src'] = SHOTS.get(it['slug'], [])
         with ThreadPoolExecutor(8) as pool:
             list(pool.map(shots, todo))
         with open(path, 'w', encoding='utf-8') as f:
